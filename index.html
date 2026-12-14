@@ -178,10 +178,11 @@ let environmentTime = 0;
 // SISTEMA DE EVENTOS ESPECIAIS
 let specialEvent = null;
 let specialEventTimer = 0;
-let specialEventDuration = 0;
+let specialEventDuration = 600;
 let nextSpecialEvent = 0;
+let eventWarning = null;
+let eventWarningTimer = 0;
 let eventHazards = [];
-let eventWarnings = [];
 let eventFlash = 0;
 
 const biomes = [
@@ -367,13 +368,12 @@ function generateMap() {
   weatherTimer = 0;
   environmentTime = 0;
 
-  // Reinicia eventos especiais em cada novo mundo.
   specialEvent = null;
   specialEventTimer = 0;
-  specialEventDuration = 0;
+  eventWarning = null;
+  eventWarningTimer = 0;
   nextSpecialEvent = Math.floor(random(750,1150));
   eventHazards = [];
-  eventWarnings = [];
   eventFlash = 0;
 
   riverBase = random(350,390);
@@ -585,7 +585,9 @@ function updateEnvironment() {
   environmentTime++;
   weatherTimer++;
 
-  if (weatherTimer >= 4) {
+  const interval = specialEvent ? 2 : 4;
+
+  if (weatherTimer >= interval) {
     spawnEnvironmentEffect();
     weatherTimer = 0;
   }
@@ -735,63 +737,89 @@ function drawRiverEffects() {
   }
 }
 
-// INICIA UM EVENTO ESPECIAL
-function startSpecialEvent() {
-  if (specialEvent || gameOver || victory) return;
+// AVISO E INÍCIO DOS EVENTOS
+function startEventWarning() {
+  if (specialEvent || eventWarning || gameOver || victory) return;
 
   const type = biome.decoration;
 
   if (type==="leaf") {
-    specialEvent = "storm";
-    specialEventDuration = 600;
-    message.textContent = "TEMPestade TROPICAL! A VISIBILIDADE DIMINUI!";
+    eventWarning = "storm";
+    message.textContent = "ALERTA: UMA TEMPESTADE TROPICAL ESTÁ CHEGANDO!";
   } else if (type==="lava") {
-    specialEvent = "eruption";
-    specialEventDuration = 600;
-    message.textContent = "ERUPÇÃO! CUIDADO COM AS PEDRAS INCANDESCENTES!";
+    eventWarning = "eruption";
+    message.textContent = "ALERTA: O VULCÃO ESTÁ ENTRANDO EM ERUPÇÃO!";
   } else if (type==="snow") {
-    specialEvent = "blizzard";
-    specialEventDuration = 600;
-    message.textContent = "NEVASCA! OS MONSTROS ESTÃO DIFÍCEIS DE ENXERGAR!";
+    eventWarning = "blizzard";
+    message.textContent = "ALERTA: UMA NEVASCA ESTÁ SE APROXIMANDO!";
   } else {
-    specialEvent = "sandstorm";
-    specialEventDuration = 600;
-    message.textContent = "TEMPESTADE DE AREIA! VISIBILIDADE REDUZIDA!";
+    eventWarning = "sandstorm";
+    message.textContent = "ALERTA: UMA TEMPESTADE DE AREIA ESTÁ CHEGANDO!";
   }
 
-  specialEventTimer = specialEventDuration;
-  eventHazards = [];
-  eventWarnings = [];
+  eventWarningTimer = 180;
 }
 
-// FINALIZA EVENTO
+function startSpecialEvent() {
+  if (!eventWarning || gameOver || victory) return;
+
+  specialEvent = eventWarning;
+  eventWarning = null;
+  eventWarningTimer = 0;
+  specialEventDuration = 600;
+  specialEventTimer = specialEventDuration;
+  eventHazards = [];
+
+  if (specialEvent==="storm") {
+    message.textContent = "TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
+  } else if (specialEvent==="eruption") {
+    message.textContent = "ERUPÇÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
+  } else if (specialEvent==="blizzard") {
+    message.textContent = "NEVASCA! CUIDADO COM OS MONSTROS!";
+  } else {
+    message.textContent = "TEMPESTADE DE AREIA! ENXERGUE COM CUIDADO!";
+  }
+}
+
 function endSpecialEvent() {
   specialEvent = null;
   specialEventTimer = 0;
   eventHazards = [];
-  eventWarnings = [];
   eventFlash = 0;
 
   message.textContent = "O EVENTO ESPECIAL TERMINOU! CONTINUE!";
   nextSpecialEvent = gameTime + Math.floor(random(1000,1600));
 }
 
-// PEDRAS DA ERUPÇÃO
+// PEDRAS INCANDESCENTES
 function createEruptionWarning() {
   const x = random(55,W-55);
   const y = random(65,H-55);
 
-  eventWarnings.push({
-    x,y,
-    timer: 55,
-    radius: random(20,30)
+  eventHazards.push({
+    x,
+    y,
+    radius: random(20,30),
+    warning: 55,
+    falling: false,
+    fallTimer: 0,
+    life: 0,
+    hit: false
   });
 }
 
 function updateSpecialEvent() {
   if (!specialEvent) {
-    if (gameTime >= nextSpecialEvent) {
-      startSpecialEvent();
+    if (!eventWarning && gameTime >= nextSpecialEvent) {
+      startEventWarning();
+    }
+
+    if (eventWarning) {
+      eventWarningTimer--;
+
+      if (eventWarningTimer <= 0) {
+        startSpecialEvent();
+      }
     }
     return;
   }
@@ -799,43 +827,45 @@ function updateSpecialEvent() {
   specialEventTimer--;
 
   if (specialEvent==="eruption") {
-    if (specialEventTimer%65===0 ||
-        (eventWarnings.length===0 && eventHazards.length===0)) {
+    if (specialEventTimer%85===0 && eventHazards.length<5) {
       createEruptionWarning();
-    }
-
-    for (let i=eventWarnings.length-1;i>=0;i--) {
-      const w = eventWarnings[i];
-      w.timer--;
-
-      if (w.timer<=0) {
-        eventHazards.push({
-          x:w.x,
-          y:w.y,
-          radius:w.radius,
-          life:32,
-          maxLife:32,
-          hit:false
-        });
-
-        createParticles(w.x,w.y,"#ff8a20",15);
-        eventWarnings.splice(i,1);
-      }
     }
 
     for (let i=eventHazards.length-1;i>=0;i--) {
       const h = eventHazards[i];
-      h.life--;
 
-      if (!h.hit &&
-          distance(player.x,player.y,h.x,h.y)<h.radius+player.r) {
-        h.hit = true;
-        endGame(false);
-        message.textContent = "VOCE FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";
-        return;
+      if (!h.falling) {
+        h.warning--;
+
+        if (h.warning<=0) {
+          h.falling = true;
+          h.fallTimer = 18;
+        }
+      } else {
+        h.fallTimer--;
+
+        if (h.fallTimer<=0) {
+          h.falling = false;
+          h.life = 30;
+
+          createParticles(h.x,h.y,"#ff8a20",20);
+          createParticles(h.x,h.y,"#ffcf45",12);
+
+          if (!h.hit &&
+              distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5) {
+            h.hit = true;
+            endGame(false);
+            message.textContent = "VOCE FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";
+            return;
+          }
+        }
       }
 
-      if (h.life<=0) {
+      if (h.life>0) {
+        h.life--;
+      }
+
+      if (!h.falling && h.warning<=0 && h.life<=0) {
         eventHazards.splice(i,1);
       }
     }
@@ -846,56 +876,110 @@ function updateSpecialEvent() {
   }
 }
 
-// EFEITOS VISUAIS DOS EVENTOS
+// DESENHA OS AVISOS E PEDRAS
 function drawEventHazards() {
-  for (const w of eventWarnings) {
-    const pulse = 1+Math.sin(environmentTime/3)*0.15;
-
-    ctx.save();
-    ctx.globalAlpha = 0.65;
-    ctx.strokeStyle = "#ff3b20";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(w.x,w.y,w.radius*pulse,0,Math.PI*2);
-    ctx.stroke();
-
-    ctx.fillStyle = "#ff4b20";
-    ctx.globalAlpha = 0.25;
-    ctx.beginPath();
-    ctx.arc(w.x,w.y,w.radius,0,Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-  }
-
   for (const h of eventHazards) {
     ctx.save();
-    ctx.globalAlpha = Math.min(1,h.life/12);
 
-    ctx.fillStyle = "#ff4b16";
-    ctx.shadowColor = "#ff5a12";
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);
-    ctx.fill();
+    if (!h.falling && h.warning>0) {
+      const pulse = 1+Math.sin(environmentTime/3)*0.15;
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ffcf45";
-    ctx.beginPath();
-    ctx.arc(h.x-4,h.y-5,h.radius*0.48,0,Math.PI*2);
-    ctx.fill();
+      ctx.strokeStyle = "#ff3322";
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(h.x,h.y,h.radius*pulse,0,Math.PI*2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff4b20";
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.fillStyle = "white";
+      ctx.font = "bold 10px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("CUIDADO!",h.x,h.y-h.radius-8);
+    }
+
+    if (h.falling) {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#ff9c2e";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(h.x-12,h.y-45);
+      ctx.lineTo(h.x,h.y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff4b16";
+      ctx.shadowColor = "#ff5a12";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(h.x,h.y,12,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ffdb56";
+      ctx.beginPath();
+      ctx.arc(h.x-3,h.y-4,6,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    if (!h.falling && h.life>0) {
+      ctx.globalAlpha = h.life/30;
+      ctx.fillStyle = "#ff4b16";
+      ctx.shadowColor = "#ff5a12";
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
+
+  ctx.textAlign = "left";
 }
 
-// CAMADA DE VISIBILIDADE DOS EVENTOS
+// AVISOS GERAIS
+function drawEventWarning() {
+  if (!eventWarning) return;
+
+  const pulse = 0.75 + Math.sin(environmentTime/5)*0.25;
+
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = "#ff3025";
+  ctx.fillRect(160,55,480,42);
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(160,55,480,42);
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 17px Arial";
+  ctx.textAlign = "center";
+
+  let text = "EVENTO SE APROXIMANDO!";
+
+  if (eventWarning==="storm") text = "TEMPESTADE TROPICAL CHEGANDO!";
+  if (eventWarning==="eruption") text = "ERUPÇÃO VULCÂNICA IMINENTE!";
+  if (eventWarning==="blizzard") text = "NEVASCA SE APROXIMANDO!";
+  if (eventWarning==="sandstorm") text = "TEMPESTADE DE AREIA CHEGANDO!";
+
+  ctx.fillText(text,W/2,82);
+  ctx.restore();
+  ctx.textAlign = "left";
+}
+
+// EFEITOS VISUAIS DOS EVENTOS
 function drawSpecialEventEffects() {
   if (!specialEvent) return;
 
   ctx.save();
 
   if (specialEvent==="storm") {
-    // Escurece as bordas durante a tempestade.
     const gradient = ctx.createRadialGradient(
       player.x,player.y,90,
       player.x,player.y,390
@@ -905,11 +989,10 @@ function drawSpecialEventEffects() {
     ctx.fillStyle = gradient;
     ctx.fillRect(0,0,W,H);
 
-    // Chuva intensa.
     ctx.strokeStyle = "rgba(205,235,255,0.65)";
     ctx.lineWidth = 2;
 
-    for (let i=0;i<100;i++) {
+    for (let i=0;i<110;i++) {
       const x = (i*83+environmentTime*5)%W;
       const y = (i*47+environmentTime*9)%H;
       ctx.beginPath();
@@ -925,8 +1008,7 @@ function drawSpecialEventEffects() {
   }
 
   if (specialEvent==="blizzard") {
-    // Nevasca deixa o cenário esbranquiçado.
-    ctx.fillStyle = "rgba(220,245,255,0.34)";
+    ctx.fillStyle = "rgba(220,245,255,0.28)";
     ctx.fillRect(0,0,W,H);
 
     const gradient = ctx.createRadialGradient(
@@ -941,7 +1023,7 @@ function drawSpecialEventEffects() {
     ctx.strokeStyle = "rgba(255,255,255,0.75)";
     ctx.lineWidth = 2;
 
-    for (let i=0;i<90;i++) {
+    for (let i=0;i<110;i++) {
       const x = (i*97+environmentTime*4)%W;
       const y = (i*59+environmentTime*7)%H;
       ctx.beginPath();
@@ -952,7 +1034,6 @@ function drawSpecialEventEffects() {
   }
 
   if (specialEvent==="sandstorm") {
-    // Areia reduz bastante a visão.
     ctx.fillStyle = "rgba(192,145,75,0.38)";
     ctx.fillRect(0,0,W,H);
 
@@ -968,7 +1049,7 @@ function drawSpecialEventEffects() {
     ctx.strokeStyle = "rgba(255,225,165,0.65)";
     ctx.lineWidth = 3;
 
-    for (let i=0;i<110;i++) {
+    for (let i=0;i<120;i++) {
       const x = (i*73+environmentTime*7)%W;
       const y = (i*43+environmentTime*2)%H;
       ctx.beginPath();
@@ -1021,7 +1102,6 @@ function drawBackground() {
   }
   ctx.stroke();
 
-  // RIO OU CANAL DE LAVA
   ctx.beginPath();
   for (let x=0;x<=W;x+=5) {
     const y = riverY(x);
@@ -1201,6 +1281,19 @@ function drawPlayer() {
 function drawMonster(monster) {
   if (!monster.alive || monster.teleporting) return;
 
+  // Na nevasca, monstros distantes ficam quase invisíveis.
+  let monsterAlpha = 1;
+
+  if (specialEvent==="blizzard") {
+    const d = distance(player.x,player.y,monster.x,monster.y);
+
+    if (d>150) monsterAlpha = 0.16;
+    else if (d>95) monsterAlpha = 0.5;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = monsterAlpha;
+
   ctx.fillStyle = "#31512c";
   ctx.beginPath();
   ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);
@@ -1231,7 +1324,7 @@ function drawMonster(monster) {
   ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle = "#333";
+  ctx.fillStyle = "red";
   ctx.fillRect(monster.x-20,monster.y-30,40,6);
 
   ctx.fillStyle = "#ef4444";
@@ -1244,6 +1337,7 @@ function drawMonster(monster) {
   ctx.font = "bold 10px Arial";
   ctx.textAlign = "center";
   ctx.fillText(monster.name,monster.x,monster.y-35);
+  ctx.restore();
   ctx.textAlign = "left";
 }
 
@@ -1763,7 +1857,6 @@ function draw() {
   drawCore();
   drawMeteors();
   drawParticles();
-  drawEventHazards();
 
   for (const monster of monsters) {
     drawMonster(monster);
@@ -1771,11 +1864,12 @@ function draw() {
 
   drawPlayer();
 
-  // Efeitos de clima são desenhados sobre o cenário.
+  // Efeitos climáticos sobre o cenário.
   drawSpecialEventEffects();
 
-  // Avisos e indicadores ficam visíveis por cima dos efeitos.
+  // Pedras e avisos desenhados por cima do clima.
   drawEventHazards();
+  drawEventWarning();
   drawEventStatus();
 
   ctx.fillStyle="white";
