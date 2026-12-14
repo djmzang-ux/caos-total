@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CAOS TOTAL</title>
-
 <style>
 * {
   box-sizing: border-box;
@@ -14,7 +13,6 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-
 body {
   margin: 0;
   background: #101820;
@@ -24,19 +22,16 @@ body {
   overflow: hidden;
   touch-action: none;
 }
-
 h1 {
   margin: 8px 0 2px;
   font-size: 25px;
   letter-spacing: 2px;
 }
-
 #info {
   font-size: 13px;
   margin-bottom: 5px;
   color: #d9f99d;
 }
-
 canvas {
   display: block;
   width: min(100vw, 800px);
@@ -47,7 +42,6 @@ canvas {
   border: 2px solid #263b2a;
   touch-action: none;
 }
-
 #controls {
   width: 100%;
   max-width: 800px;
@@ -58,14 +52,12 @@ canvas {
   padding: 0 18px;
   gap: 10px;
 }
-
 .pad {
   display: grid;
   grid-template-columns: 48px 48px 48px;
   grid-template-rows: 48px 48px 48px;
   gap: 4px;
 }
-
 button {
   border: 2px solid #ffffff55;
   border-radius: 12px;
@@ -75,22 +67,18 @@ button {
   font-weight: bold;
   touch-action: none;
 }
-
 button:active {
   background: #52758b;
 }
-
 .empty {
   visibility: hidden;
 }
-
 #action {
   width: 105px;
   height: 65px;
   background: #c0392b;
   font-size: 15px;
 }
-
 #message {
   font-size: 13px;
   color: #fef3c7;
@@ -98,7 +86,6 @@ button:active {
 }
 </style>
 </head>
-
 <body>
 
 <h1>CAOS TOTAL</h1>
@@ -118,7 +105,6 @@ button:active {
     <button data-dir="down">▼</button>
     <button class="empty"></button>
   </div>
-
   <button id="action">ATAQUE</button>
 </div>
 
@@ -154,19 +140,47 @@ const player = {
   attackAnimation: 0
 };
 
-const monster = {
-  x: 170,
-  y: 145,
-  r: 17,
-  speed: 0.85,
-  health: 3,
-  maxHealth: 3,
-  alive: true,
-  respawnTimer: 0,
-  hitFlash: 0,
-  knockbackX: 0,
-  knockbackY: 0
-};
+// OS DOIS MONSTROS
+const monsters = [
+  {
+    name: "RASTEJANTE",
+    x: 170,
+    y: 145,
+    spawnX: 170,
+    spawnY: 145,
+    r: 17,
+    speed: 1.15,
+    health: 3,
+    maxHealth: 3,
+    alive: true,
+    respawnTimer: 0,
+    hitFlash: 0,
+    knockbackX: 0,
+    knockbackY: 0,
+    color: "#a52bb5",
+    darkColor: "#54115e",
+    patrolOffset: 0
+  },
+  {
+    name: "BRUTAMONTE",
+    x: 600,
+    y: 210,
+    spawnX: 600,
+    spawnY: 210,
+    r: 17,
+    speed: 0.85,
+    health: 5,
+    maxHealth: 5,
+    alive: true,
+    respawnTimer: 0,
+    hitFlash: 0,
+    knockbackX: 0,
+    knockbackY: 0,
+    color: "#9b5a2e",
+    darkColor: "#593018",
+    patrolOffset: 90
+  }
+];
 
 const core = {
   x: 390,
@@ -180,7 +194,7 @@ const exit = {
   r: 24
 };
 
-// Rio e ponte
+// RIO E PONTE
 function riverY(x) {
   return 430 - 0.12 * x + 20 * Math.sin(x / 110);
 }
@@ -193,7 +207,6 @@ const bridge = {
 
 function bridgeBounds() {
   const center = riverY(bridge.x);
-
   return {
     left: bridge.x - bridge.width / 2,
     right: bridge.x + bridge.width / 2,
@@ -202,7 +215,7 @@ function bridgeBounds() {
   };
 }
 
-// Vegetação
+// VEGETAÇÃO
 const trees = [
   {x:50,y:250},{x:105,y:340},{x:160,y:225},
   {x:220,y:100},{x:260,y:360},{x:320,y:165},
@@ -260,7 +273,6 @@ function drawBackground() {
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
-
   ctx.strokeStyle = "#176ba0";
   ctx.lineWidth = 68;
   ctx.lineCap = "round";
@@ -272,7 +284,6 @@ function drawBackground() {
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
-
   ctx.strokeStyle = "#36a9d6";
   ctx.lineWidth = 52;
   ctx.stroke();
@@ -365,13 +376,11 @@ function drawRocks() {
 }
 
 function drawPlayer() {
-  // Sombra
   ctx.fillStyle = "#31512c";
   ctx.beginPath();
   ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);
   ctx.fill();
 
-  // Corpo
   ctx.fillStyle = "#163d8a";
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);
@@ -382,7 +391,6 @@ function drawPlayer() {
   ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
   ctx.fill();
 
-  // Olhos
   ctx.fillStyle = "white";
   ctx.beginPath();
   ctx.arc(
@@ -392,7 +400,6 @@ function drawPlayer() {
   );
   ctx.fill();
 
-  // Animação visual do golpe
   if (player.attackAnimation>0) {
     const angle = Math.atan2(player.facingY,player.facingX);
 
@@ -411,23 +418,31 @@ function drawPlayer() {
   }
 }
 
-function drawMonster() {
+// DESENHO DOS MONSTROS
+function drawMonster(monster) {
   if (!monster.alive) return;
 
-  // Sombra
   ctx.fillStyle = "#31512c";
   ctx.beginPath();
-  ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);
+  ctx.ellipse(
+    monster.x,monster.y+12,19,7,0,0,Math.PI*2
+  );
   ctx.fill();
 
-  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : "#54115e";
+  ctx.fillStyle =
+    monster.hitFlash>0 ? "#ffffff" : monster.darkColor;
   ctx.beginPath();
-  ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);
+  ctx.arc(
+    monster.x,monster.y,monster.r+3,0,Math.PI*2
+  );
   ctx.fill();
 
-  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : "#a52bb5";
+  ctx.fillStyle =
+    monster.hitFlash>0 ? "#ffffff" : monster.color;
   ctx.beginPath();
-  ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);
+  ctx.arc(
+    monster.x,monster.y,monster.r,0,Math.PI*2
+  );
   ctx.fill();
 
   ctx.fillStyle = "red";
@@ -447,6 +462,12 @@ function drawMonster() {
     40*(monster.health/monster.maxHealth),
     6
   );
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 10px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(monster.name,monster.x,monster.y-35);
+  ctx.textAlign = "left";
 }
 
 function drawCore() {
@@ -520,7 +541,6 @@ function createParticles(x,y,color,amount) {
 function updateParticles() {
   for (let i=particles.length-1;i>=0;i--) {
     const p = particles[i];
-
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
@@ -531,7 +551,7 @@ function updateParticles() {
   }
 }
 
-// Colisões do jogador
+// COLISÕES DO JOGADOR
 function canMoveTo(x,y) {
   if (x<25 || x>W-25 || y<25 || y>H-25) {
     return false;
@@ -566,7 +586,7 @@ function canMoveTo(x,y) {
   return true;
 }
 
-// Movimento
+// MOVIMENTO DO JOGADOR
 function movePlayer() {
   let dx = 0;
   let dy = 0;
@@ -598,7 +618,7 @@ function movePlayer() {
   }
 }
 
-// COMBATE CORPO A CORPO
+// COMBATE: ACERTA O MONSTRO MAIS PRÓXIMO
 function attack() {
   if (gameOver || victory) return;
   if (player.attackCooldown>0) return;
@@ -613,61 +633,72 @@ function attack() {
     7
   );
 
-  if (!monster.alive) return;
+  let target = null;
+  let nearestDistance = 58;
 
-  const d = distance(
-    player.x,player.y,
-    monster.x,monster.y
-  );
+  for (const monster of monsters) {
+    if (!monster.alive) continue;
 
-  // Alcance do golpe
-  if (d>58) {
-    message.textContent = "Você atacou, mas não acertou o monstro!";
+    const d = distance(
+      player.x,player.y,
+      monster.x,monster.y
+    );
+
+    if (d<=nearestDistance) {
+      nearestDistance=d;
+      target=monster;
+    }
+  }
+
+  if (!target) {
+    message.textContent =
+      "Você atacou, mas não acertou nenhum monstro!";
     return;
   }
 
-  monster.health--;
-  monster.hitFlash=8;
+  target.health--;
+  target.hitFlash=8;
 
-  // Empurra o monstro para longe
-  let dx = monster.x-player.x;
-  let dy = monster.y-player.y;
+  let dx = target.x-player.x;
+  let dy = target.y-player.y;
   const length = Math.hypot(dx,dy) || 1;
 
-  monster.knockbackX=(dx/length)*12;
-  monster.knockbackY=(dy/length)*12;
+  target.knockbackX=(dx/length)*12;
+  target.knockbackY=(dy/length)*12;
 
-  createParticles(monster.x,monster.y,"#e879f9",14);
+  createParticles(target.x,target.y,target.color,14);
 
-  if (monster.health<=0) {
-    monster.alive=false;
-    monster.respawnTimer=480;
+  if (target.health<=0) {
+    target.alive=false;
+    target.respawnTimer=480;
 
-    createParticles(monster.x,monster.y,"#d946ef",30);
+    createParticles(target.x,target.y,target.color,30);
 
     message.textContent =
-      "RASTEJANTE DERROTADO! Cuidado, ele pode voltar!";
+      target.name+" DERROTADO! ELE PODE VOLTAR!";
   } else {
     message.textContent =
-      "ACERTOU! Vida do monstro: "+monster.health+"/3";
+      target.name+" ATINGIDO! VIDA: "+
+      target.health+"/"+target.maxHealth;
   }
 }
 
-// Movimento do monstro
-function moveMonster() {
+// MOVIMENTO E COMPORTAMENTO DOS MONSTROS
+function moveMonster(monster) {
   if (!monster.alive) {
     monster.respawnTimer--;
 
     if (monster.respawnTimer<=0) {
       monster.alive=true;
       monster.health=monster.maxHealth;
-      monster.x=170;
-      monster.y=145;
+      monster.x=monster.spawnX;
+      monster.y=monster.spawnY;
       monster.hitFlash=0;
       monster.knockbackX=0;
       monster.knockbackY=0;
 
-      message.textContent = "UM NOVO RASTEJANTE APARECEU!";
+      message.textContent =
+        "UM "+monster.name+" APARECEU NOVAMENTE!";
     }
 
     return;
@@ -690,14 +721,20 @@ function moveMonster() {
     return;
   }
 
-  // Antes do núcleo, patrulha.
+  // Antes do núcleo, os monstros patrulham.
   if (!coreCollected) {
-    monster.x+=Math.sin(gameTime/40)*0.35;
-    monster.y+=Math.cos(gameTime/45)*0.35;
+    monster.x+=Math.sin(
+      (gameTime+monster.patrolOffset)/40
+    )*0.35;
+
+    monster.y+=Math.cos(
+      (gameTime+monster.patrolOffset)/45
+    )*0.35;
+
     return;
   }
 
-  // Depois do núcleo, persegue o jogador.
+  // Depois do núcleo, perseguem o jogador.
   const dx=player.x-monster.x;
   const dy=player.y-monster.y;
   const d=Math.hypot(dx,dy);
@@ -720,12 +757,15 @@ function moveMonster() {
     }
   }
 
-  if (distance(player.x,player.y,monster.x,monster.y)
-      <player.r+monster.r) {
+  if (distance(
+    player.x,player.y,
+    monster.x,monster.y
+  )<player.r+monster.r) {
     endGame(false);
   }
 }
 
+// METEOROS
 function createMeteor() {
   const x=70+Math.random()*660;
   const y=50+Math.random()*400;
@@ -747,6 +787,7 @@ function updateMeteors() {
   }
 }
 
+// ATUALIZAÇÃO DO JOGO
 function updateGame() {
   if (gameOver || victory) return;
 
@@ -761,7 +802,10 @@ function updateGame() {
   }
 
   movePlayer();
-  moveMonster();
+
+  for (const monster of monsters) {
+    moveMonster(monster);
+  }
 
   // Coleta automática do núcleo
   if (!coreCollected &&
@@ -770,8 +814,7 @@ function updateGame() {
 
     coreCollected=true;
     message.textContent =
-      "NÚCLEO RECUPERADO! CORRA PARA A SAÍDA!";
-    monster.speed=1.15;
+      "NÚCLEO RECUPERADO! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
 
   // Saída
@@ -808,6 +851,7 @@ function endGame(won) {
   }
 }
 
+// DESENHO GERAL
 function draw() {
   drawBackground();
   drawTrees();
@@ -816,7 +860,11 @@ function draw() {
   drawCore();
   drawMeteors();
   drawParticles();
-  drawMonster();
+
+  for (const monster of monsters) {
+    drawMonster(monster);
+  }
+
   drawPlayer();
 
   ctx.fillStyle="white";
@@ -826,11 +874,18 @@ function draw() {
     15,25
   );
 
-  if (monster.alive) {
-    ctx.fillStyle="white";
-    ctx.font="12px Arial";
-    ctx.fillText("RASTEJANTE: "+monster.health+"/3",15,45);
-  }
+  ctx.font="12px Arial";
+  ctx.fillText(
+    "RASTEJANTE: "+(monsters[0].alive ?
+    monsters[0].health+"/3" : "DERROTADO"),
+    15,45
+  );
+
+  ctx.fillText(
+    "BRUTAMONTE: "+(monsters[1].alive ?
+    monsters[1].health+"/5" : "DERROTADO"),
+    15,62
+  );
 
   if (gameOver || victory) {
     ctx.fillStyle="#000000aa";
@@ -855,7 +910,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Controles de movimento para iPhone
+// CONTROLES PARA IPHONE
 document.querySelectorAll("[data-dir]").forEach(button => {
   const dir=button.dataset.dir;
 
@@ -875,14 +930,14 @@ document.querySelectorAll("[data-dir]").forEach(button => {
   button.addEventListener("lostpointercapture",release);
 });
 
-// Botão de ataque
+// BOTÃO DE ATAQUE
 document.getElementById("action")
 .addEventListener("pointerdown",e=>{
   e.preventDefault();
   attack();
 });
 
-// Teclado para testes em computador
+// TECLADO PARA TESTES
 window.addEventListener("keydown",e=>{
   if (e.key==="ArrowUp" || e.key==="w") keys.up=true;
   if (e.key==="ArrowDown" || e.key==="s") keys.down=true;
