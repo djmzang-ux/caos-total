@@ -32,9 +32,14 @@ h1 {
   margin-bottom: 5px;
   color: #d9f99d;
 }
+#gameArea {
+  position: relative;
+  width: min(100vw, 800px);
+  margin: auto;
+}
 canvas {
   display: block;
-  width: min(100vw, 800px);
+  width: 100%;
   height: auto;
   max-height: 62vh;
   margin: auto;
@@ -84,32 +89,35 @@ button:active {
   color: #fef3c7;
   min-height: 18px;
 }
+
+/* BOTAO DE RENASCER DENTRO DO MAPA */
 #restartPanel {
   display: none;
-  position: fixed;
-  z-index: 50;
+  position: absolute;
+  z-index: 10;
   left: 50%;
   top: 50%;
   transform: translate(-50%,-50%);
-  width: min(85vw,320px);
+  width: min(75%, 340px);
 }
 #restartPanel.show {
   display: block;
 }
 #restartButton {
   width: 100%;
-  height: 62px;
-  background: #16a34a;
-  border: 3px solid #b7f7c5;
-  border-radius: 15px;
+  min-height: 62px;
+  padding: 10px;
+  background: linear-gradient(#22c55e,#15803d);
+  border: 3px solid #bbf7d0;
+  border-radius: 16px;
   color: white;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: bold;
   box-shadow: 0 5px 0 #14532d;
 }
 #restartButton:active {
-  background: #15803d;
   transform: translateY(3px);
+  box-shadow: 0 2px 0 #14532d;
 }
 </style>
 </head>
@@ -118,7 +126,12 @@ button:active {
 <h1>CAOS TOTAL</h1>
 <div id="info">ILHA DA ERUPÇÃO — SOBREVIVA AO CAOS!</div>
 
-<canvas id="game" width="800" height="540"></canvas>
+<div id="gameArea">
+  <canvas id="game" width="800" height="540"></canvas>
+  <div id="restartPanel">
+    <button id="restartButton">RENASCER</button>
+  </div>
+</div>
 
 <div id="controls">
   <div class="pad">
@@ -137,10 +150,6 @@ button:active {
 
 <div id="message">
   Recupere o núcleo, ataque os monstros e alcance a saída!
-</div>
-
-<div id="restartPanel">
-  <button id="restartButton">RENASCER</button>
 </div>
 
 <script>
@@ -321,6 +330,7 @@ function drawBackground() {
   ctx.quadraticCurveTo(570,350,735,465);
   ctx.stroke();
 
+  // RIO
   ctx.beginPath();
   for (let x=0; x<=W; x+=5) {
     const y = riverY(x);
@@ -342,6 +352,7 @@ function drawBackground() {
   ctx.lineWidth = 52;
   ctx.stroke();
 
+  // PONTE
   const b = bridgeBounds();
 
   ctx.fillStyle = "#5a351d";
@@ -359,6 +370,7 @@ function drawBackground() {
     ctx.stroke();
   }
 
+  // VULCAO
   ctx.fillStyle = "#514337";
   ctx.beginPath();
   ctx.moveTo(610,25);
@@ -378,6 +390,7 @@ function drawBackground() {
   ctx.arc(650,78,13,0,Math.PI*2);
   ctx.fill();
 
+  // MONTANHAS
   ctx.fillStyle = "#52634a";
 
   ctx.beginPath();
@@ -607,6 +620,7 @@ function updateParticles() {
   }
 }
 
+// COLISOES DO JOGADOR
 function canMoveTo(x,y) {
   if (x<25 || x>W-25 || y<25 || y>H-25) {
     return false;
@@ -641,6 +655,7 @@ function canMoveTo(x,y) {
   return true;
 }
 
+// MOVIMENTO DO JOGADOR
 function movePlayer() {
   let dx = 0;
   let dy = 0;
@@ -738,6 +753,7 @@ function attack() {
   }
 }
 
+// TELETRANSPORTE DO SALTADOR
 function findTeleportPosition(monster) {
   for (let i=0; i<70; i++) {
     const angle = Math.random()*Math.PI*2;
@@ -856,6 +872,7 @@ function updateSaltador(monster) {
   return true;
 }
 
+// MOVIMENTO DOS MONSTROS
 function moveMonster(monster) {
   if (!monster.alive) {
     monster.respawnTimer--;
