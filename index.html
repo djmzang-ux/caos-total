@@ -47,6 +47,30 @@ canvas {
   border: 2px solid #263b2a;
   touch-action: none;
 }
+#restartPanel {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+#restartPanel.show {
+  display: flex;
+}
+#restartButton {
+  width: min(90%, 420px);
+  min-height: 76px;
+  background: #16a34a;
+  border: 5px solid #a7f3bd;
+  border-radius: 28px;
+  color: white;
+  font-size: clamp(20px, 5vw, 30px);
+  font-weight: bold;
+  box-shadow: 0 7px 0 #14532d;
+  touch-action: manipulation;
+}
 #controls {
   width: 100%;
   max-width: 800px;
@@ -88,36 +112,6 @@ button:active {
   font-size: 13px;
   color: #fef3c7;
   min-height: 18px;
-}
-
-/* BOTAO DE RENASCER DENTRO DO MAPA */
-#restartPanel {
-  display: none;
-  position: absolute;
-  z-index: 10;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%,-50%);
-  width: min(75%, 340px);
-}
-#restartPanel.show {
-  display: block;
-}
-#restartButton {
-  width: 100%;
-  min-height: 62px;
-  padding: 10px;
-  background: linear-gradient(#22c55e,#15803d);
-  border: 3px solid #bbf7d0;
-  border-radius: 16px;
-  color: white;
-  font-size: 20px;
-  font-weight: bold;
-  box-shadow: 0 5px 0 #14532d;
-}
-#restartButton:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 #14532d;
 }
 </style>
 </head>
@@ -186,60 +180,36 @@ const player = {
 const monsters = [
   {
     name: "RASTEJANTE",
-    x: 170,
-    y: 145,
-    spawnX: 170,
-    spawnY: 145,
-    r: 17,
-    speed: 1.15,
-    health: 3,
-    maxHealth: 3,
-    alive: true,
-    respawnTimer: 0,
-    hitFlash: 0,
-    knockbackX: 0,
-    knockbackY: 0,
-    color: "#a52bb5",
-    darkColor: "#54115e",
+    x: 170, y: 145,
+    spawnX: 170, spawnY: 145,
+    r: 17, speed: 1.15,
+    health: 3, maxHealth: 3,
+    alive: true, respawnTimer: 0,
+    hitFlash: 0, knockbackX: 0, knockbackY: 0,
+    color: "#a52bb5", darkColor: "#54115e",
     patrolOffset: 0
   },
   {
     name: "BRUTAMONTE",
-    x: 600,
-    y: 210,
-    spawnX: 600,
-    spawnY: 210,
-    r: 17,
-    speed: 0.85,
-    health: 5,
-    maxHealth: 5,
-    alive: true,
-    respawnTimer: 0,
-    hitFlash: 0,
-    knockbackX: 0,
-    knockbackY: 0,
-    color: "#9b5a2e",
-    darkColor: "#593018",
+    x: 600, y: 210,
+    spawnX: 600, spawnY: 210,
+    r: 17, speed: 0.85,
+    health: 5, maxHealth: 5,
+    alive: true, respawnTimer: 0,
+    hitFlash: 0, knockbackX: 0, knockbackY: 0,
+    color: "#9b5a2e", darkColor: "#593018",
     patrolOffset: 90
   },
   {
     name: "SALTADOR",
     kind: "saltador",
-    x: 320,
-    y: 250,
-    spawnX: 320,
-    spawnY: 250,
-    r: 15,
-    speed: 0,
-    health: 2,
-    maxHealth: 2,
-    alive: true,
-    respawnTimer: 0,
-    hitFlash: 0,
-    knockbackX: 0,
-    knockbackY: 0,
-    color: "#bd55ff",
-    darkColor: "#6516a0",
+    x: 320, y: 250,
+    spawnX: 320, spawnY: 250,
+    r: 15, speed: 0,
+    health: 2, maxHealth: 2,
+    alive: true, respawnTimer: 0,
+    hitFlash: 0, knockbackX: 0, knockbackY: 0,
+    color: "#bd55ff", darkColor: "#6516a0",
     patrolOffset: 180,
     teleporting: false,
     teleportTimer: 0,
@@ -247,17 +217,8 @@ const monsters = [
   }
 ];
 
-const core = {
-  x: 390,
-  y: 265,
-  r: 12
-};
-
-const exit = {
-  x: 735,
-  y: 465,
-  r: 24
-};
+const core = { x: 390, y: 265, r: 12 };
+const exit = { x: 735, y: 465, r: 24 };
 
 // RIO E PONTE
 function riverY(x) {
@@ -321,6 +282,7 @@ function drawBackground() {
     ctx.fillRect(x,y,3,3);
   }
 
+  // Trilhas
   ctx.strokeStyle = "#b99a62";
   ctx.lineWidth = 35;
   ctx.lineCap = "round";
@@ -330,7 +292,7 @@ function drawBackground() {
   ctx.quadraticCurveTo(570,350,735,465);
   ctx.stroke();
 
-  // RIO
+  // Rio
   ctx.beginPath();
   for (let x=0; x<=W; x+=5) {
     const y = riverY(x);
@@ -352,12 +314,10 @@ function drawBackground() {
   ctx.lineWidth = 52;
   ctx.stroke();
 
-  // PONTE
+  // Ponte
   const b = bridgeBounds();
-
   ctx.fillStyle = "#5a351d";
   ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
-
   ctx.fillStyle = "#ad7740";
   ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
 
@@ -370,7 +330,7 @@ function drawBackground() {
     ctx.stroke();
   }
 
-  // VULCAO
+  // Vulcao
   ctx.fillStyle = "#514337";
   ctx.beginPath();
   ctx.moveTo(610,25);
@@ -390,9 +350,8 @@ function drawBackground() {
   ctx.arc(650,78,13,0,Math.PI*2);
   ctx.fill();
 
-  // MONTANHAS
+  // Montanhas
   ctx.fillStyle = "#52634a";
-
   ctx.beginPath();
   ctx.moveTo(0,0);
   ctx.lineTo(80,0);
@@ -466,18 +425,15 @@ function drawPlayer() {
 
   if (player.attackAnimation>0) {
     const angle = Math.atan2(player.facingY,player.facingX);
-
     ctx.save();
     ctx.translate(player.x,player.y);
     ctx.rotate(angle);
-
     ctx.strokeStyle = "#fff06a";
     ctx.lineWidth = 7;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.arc(0,0,39,-0.85,0.85);
     ctx.stroke();
-
     ctx.restore();
   }
 }
@@ -487,9 +443,7 @@ function drawMonster(monster) {
 
   ctx.fillStyle = "#31512c";
   ctx.beginPath();
-  ctx.ellipse(
-    monster.x,monster.y+12,19,7,0,0,Math.PI*2
-  );
+  ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);
   ctx.fill();
 
   if (monster.kind === "saltador") {
@@ -497,20 +451,14 @@ function drawMonster(monster) {
     ctx.shadowBlur = 15;
   }
 
-  ctx.fillStyle =
-    monster.hitFlash>0 ? "#ffffff" : monster.darkColor;
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : monster.darkColor;
   ctx.beginPath();
-  ctx.arc(
-    monster.x,monster.y,monster.r+3,0,Math.PI*2
-  );
+  ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle =
-    monster.hitFlash>0 ? "#ffffff" : monster.color;
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : monster.color;
   ctx.beginPath();
-  ctx.arc(
-    monster.x,monster.y,monster.r,0,Math.PI*2
-  );
+  ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);
   ctx.fill();
 
   ctx.shadowBlur = 0;
@@ -526,10 +474,8 @@ function drawMonster(monster) {
 
   ctx.fillStyle = "#ef4444";
   ctx.fillRect(
-    monster.x-20,
-    monster.y-30,
-    40*(monster.health/monster.maxHealth),
-    6
+    monster.x-20,monster.y-30,
+    40*(monster.health/monster.maxHealth),6
   );
 
   ctx.fillStyle = "white";
@@ -541,7 +487,6 @@ function drawMonster(monster) {
 
 function drawCore() {
   if (coreCollected) return;
-
   ctx.fillStyle = "#ffdb32";
   ctx.shadowColor = "#fff000";
   ctx.shadowBlur = 20;
@@ -595,7 +540,6 @@ function createParticles(x,y,color,amount) {
   for (let i=0;i<amount;i++) {
     const angle = Math.random()*Math.PI*2;
     const speed = 1+Math.random()*3;
-
     particles.push({
       x,y,
       vx:Math.cos(angle)*speed,
@@ -613,33 +557,23 @@ function updateParticles() {
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
-
-    if (p.life<=0) {
-      particles.splice(i,1);
-    }
+    if (p.life<=0) particles.splice(i,1);
   }
 }
 
 // COLISOES DO JOGADOR
 function canMoveTo(x,y) {
-  if (x<25 || x>W-25 || y<25 || y>H-25) {
-    return false;
-  }
+  if (x<25 || x>W-25 || y<25 || y>H-25) return false;
 
   for (const t of trees) {
-    if (distance(x,y,t.x,t.y-4)<player.r+13) {
-      return false;
-    }
+    if (distance(x,y,t.x,t.y-4)<player.r+13) return false;
   }
 
   for (const r of rocks) {
-    if (distance(x,y,r.x,r.y)<player.r+r.s*.65) {
-      return false;
-    }
+    if (distance(x,y,r.x,r.y)<player.r+r.s*.65) return false;
   }
 
   const b = bridgeBounds();
-
   const onBridge =
     x>=b.left-player.r &&
     x<=b.right+player.r &&
@@ -647,11 +581,7 @@ function canMoveTo(x,y) {
     y<=b.bottom+player.r;
 
   if (onBridge) return true;
-
-  if (Math.abs(y-riverY(x))<34) {
-    return false;
-  }
-
+  if (Math.abs(y-riverY(x))<34) return false;
   return true;
 }
 
@@ -678,13 +608,8 @@ function movePlayer() {
   const nx = player.x+dx*player.speed;
   const ny = player.y+dy*player.speed;
 
-  if (canMoveTo(nx,player.y)) {
-    player.x=nx;
-  }
-
-  if (canMoveTo(player.x,ny)) {
-    player.y=ny;
-  }
+  if (canMoveTo(nx,player.y)) player.x=nx;
+  if (canMoveTo(player.x,ny)) player.y=ny;
 }
 
 // COMBATE
@@ -698,8 +623,7 @@ function attack() {
   createParticles(
     player.x+player.facingX*25,
     player.y+player.facingY*25,
-    "#ffe66d",
-    7
+    "#ffe66d",7
   );
 
   let target = null;
@@ -708,11 +632,7 @@ function attack() {
   for (const monster of monsters) {
     if (!monster.alive || monster.teleporting) continue;
 
-    const d = distance(
-      player.x,player.y,
-      monster.x,monster.y
-    );
-
+    const d = distance(player.x,player.y,monster.x,monster.y);
     if (d<=nearestDistance) {
       nearestDistance=d;
       target=monster;
@@ -720,8 +640,7 @@ function attack() {
   }
 
   if (!target) {
-    message.textContent =
-      "Você atacou, mas não acertou nenhum monstro!";
+    message.textContent = "Você atacou, mas não acertou nenhum monstro!";
     return;
   }
 
@@ -741,11 +660,8 @@ function attack() {
     target.alive=false;
     target.respawnTimer=480;
     target.teleporting=false;
-
     createParticles(target.x,target.y,target.color,30);
-
-    message.textContent =
-      target.name+" DERROTADO! ELE PODE VOLTAR!";
+    message.textContent = target.name+" DERROTADO! ELE PODE VOLTAR!";
   } else {
     message.textContent =
       target.name+" ATINGIDO! VIDA: "+
@@ -753,22 +669,16 @@ function attack() {
   }
 }
 
-// TELETRANSPORTE DO SALTADOR
+// LOCAL SEGURO PARA TELETRANSPORTE
 function findTeleportPosition(monster) {
   for (let i=0; i<70; i++) {
     const angle = Math.random()*Math.PI*2;
     const radius = 85+Math.random()*45;
-
     const x = player.x+Math.cos(angle)*radius;
     const y = player.y+Math.sin(angle)*radius;
 
-    if (x<35 || x>W-35 || y<35 || y>H-35) {
-      continue;
-    }
-
-    if (distance(x,y,player.x,player.y)<75) {
-      continue;
-    }
+    if (x<35 || x>W-35 || y<35 || y>H-35) continue;
+    if (distance(x,y,player.x,player.y)<75) continue;
 
     let blocked = false;
 
@@ -778,7 +688,6 @@ function findTeleportPosition(monster) {
         break;
       }
     }
-
     if (blocked) continue;
 
     for (const r of rocks) {
@@ -787,38 +696,30 @@ function findTeleportPosition(monster) {
         break;
       }
     }
-
     if (blocked) continue;
 
     for (const other of monsters) {
       if (other===monster || !other.alive) continue;
-
       if (distance(x,y,other.x,other.y)<monster.r+other.r+8) {
         blocked=true;
         break;
       }
     }
-
     if (blocked) continue;
 
     const b = bridgeBounds();
-
     const onBridge =
-      x>=b.left &&
-      x<=b.right &&
-      y>=b.top &&
-      y<=b.bottom;
+      x>=b.left && x<=b.right &&
+      y>=b.top && y<=b.bottom;
 
-    if (Math.abs(y-riverY(x))<34 && !onBridge) {
-      continue;
-    }
+    if (Math.abs(y-riverY(x))<34 && !onBridge) continue;
 
     return {x,y};
   }
-
   return null;
 }
 
+// COMPORTAMENTO DO SALTADOR
 function updateSaltador(monster) {
   if (!coreCollected) return false;
 
@@ -831,44 +732,30 @@ function updateSaltador(monster) {
       if (position) {
         monster.x=position.x;
         monster.y=position.y;
-
-        createParticles(
-          monster.x,monster.y,"#bd55ff",28
-        );
-
+        createParticles(monster.x,monster.y,"#bd55ff",28);
         monster.teleporting=false;
         monster.teleportCooldown=105;
-
-        message.textContent =
-          "O SALTADOR SE TELEPORTOU!";
+        message.textContent="O SALTADOR SE TELEPORTOU!";
       } else {
         monster.teleportTimer=12;
       }
     }
-
     return true;
   }
 
   if (monster.teleportCooldown>0) {
     monster.teleportCooldown--;
 
-    if (distance(
-      player.x,player.y,
-      monster.x,monster.y
-    )<player.r+monster.r) {
+    if (distance(player.x,player.y,monster.x,monster.y)
+        <player.r+monster.r) {
       endGame(false);
     }
-
     return true;
   }
 
   monster.teleporting=true;
   monster.teleportTimer=18;
-
-  createParticles(
-    monster.x,monster.y,"#bd55ff",28
-  );
-
+  createParticles(monster.x,monster.y,"#bd55ff",28);
   return true;
 }
 
@@ -892,26 +779,19 @@ function moveMonster(monster) {
         monster.teleportCooldown=80;
       }
 
-      message.textContent =
-        "UM "+monster.name+" APARECEU NOVAMENTE!";
+      message.textContent="UM "+monster.name+" APARECEU NOVAMENTE!";
     }
-
     return;
   }
 
-  if (monster.hitFlash>0) {
-    monster.hitFlash--;
-  }
+  if (monster.hitFlash>0) monster.hitFlash--;
 
   if (Math.abs(monster.knockbackX)>0.2 ||
       Math.abs(monster.knockbackY)>0.2) {
-
     monster.x+=monster.knockbackX;
     monster.y+=monster.knockbackY;
-
     monster.knockbackX*=0.65;
     monster.knockbackY*=0.65;
-
     return;
   }
 
@@ -920,14 +800,8 @@ function moveMonster(monster) {
   }
 
   if (!coreCollected) {
-    monster.x+=Math.sin(
-      (gameTime+monster.patrolOffset)/40
-    )*0.35;
-
-    monster.y+=Math.cos(
-      (gameTime+monster.patrolOffset)/45
-    )*0.35;
-
+    monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
+    monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;
     return;
   }
 
@@ -938,14 +812,11 @@ function moveMonster(monster) {
   if (d>0) {
     const nx=monster.x+dx/d*monster.speed;
     const ny=monster.y+dy/d*monster.speed;
-
     const b=bridgeBounds();
 
     const onBridge =
-      nx>=b.left &&
-      nx<=b.right &&
-      ny>=b.top &&
-      ny<=b.bottom;
+      nx>=b.left && nx<=b.right &&
+      ny>=b.top && ny<=b.bottom;
 
     if (Math.abs(ny-riverY(nx))>34 || onBridge) {
       monster.x=nx;
@@ -953,10 +824,8 @@ function moveMonster(monster) {
     }
   }
 
-  if (distance(
-    player.x,player.y,
-    monster.x,monster.y
-  )<player.r+monster.r) {
+  if (distance(player.x,player.y,monster.x,monster.y)
+      <player.r+monster.r) {
     endGame(false);
   }
 }
@@ -977,9 +846,7 @@ function updateMeteors() {
       endGame(false);
     }
 
-    if (m.life<=0) {
-      meteors.splice(i,1);
-    }
+    if (m.life<=0) meteors.splice(i,1);
   }
 }
 
@@ -989,38 +856,31 @@ function updateGame() {
 
   gameTime++;
 
-  if (player.attackCooldown>0) {
-    player.attackCooldown--;
-  }
-
-  if (player.attackAnimation>0) {
-    player.attackAnimation--;
-  }
+  if (player.attackCooldown>0) player.attackCooldown--;
+  if (player.attackAnimation>0) player.attackAnimation--;
 
   movePlayer();
 
   for (const monster of monsters) {
     moveMonster(monster);
+    if (gameOver) return;
   }
 
   if (!coreCollected &&
-      distance(player.x,player.y,core.x,core.y)
-      <player.r+core.r) {
-
+      distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
     message.textContent =
       "NUCLEO RECUPERADO! OS MONSTROS ESTAO ATRAS DE VOCE!";
   }
 
   if (coreCollected &&
-      distance(player.x,player.y,exit.x,exit.y)
-      <player.r+exit.r) {
+      distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r) {
     endGame(true);
+    return;
   }
 
   if (gameTime>1200) {
     meteorTimer++;
-
     if (meteorTimer>170) {
       createMeteor();
       meteorTimer=0;
@@ -1036,8 +896,6 @@ function updateGame() {
 function endGame(won) {
   if (gameOver || victory) return;
 
-  keys = {};
-
   if (won) {
     victory=true;
     message.textContent="MISSAO CONCLUIDA! VOCE SOBREVIVEU!";
@@ -1048,10 +906,11 @@ function endGame(won) {
     restartButton.textContent="RENASCER";
   }
 
+  keys={};
   restartPanel.classList.add("show");
 }
 
-// RENASCIMENTO E REINICIO
+// REINICIAR PARTIDA SEM RECARREGAR A PAGINA
 function restartGame() {
   gameOver=false;
   victory=false;
@@ -1088,16 +947,9 @@ function restartGame() {
   }
 
   restartPanel.classList.remove("show");
-
   message.textContent =
     "Recupere o núcleo, ataque os monstros e alcance a saída!";
 }
-
-restartButton.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  e.stopPropagation();
-  restartGame();
-});
 
 // DESENHO GERAL
 function draw() {
@@ -1123,7 +975,6 @@ function draw() {
   );
 
   ctx.font="12px Arial";
-
   ctx.fillText(
     "RASTEJANTE: "+(monsters[0].alive ?
     monsters[0].health+"/3" : "DERROTADO"),
@@ -1150,12 +1001,10 @@ function draw() {
     ctx.fillStyle=victory ? "#9cff76" : "#ff7777";
     ctx.font="bold 34px Arial";
     ctx.textAlign="center";
-
     ctx.fillText(
       victory ? "MISSAO CONCLUIDA!" : "ELIMINADO!",
       W/2,H/2
     );
-
     ctx.textAlign="left";
   }
 }
@@ -1191,6 +1040,13 @@ document.getElementById("action")
 .addEventListener("pointerdown",e=>{
   e.preventDefault();
   attack();
+});
+
+// BOTAO DE RENASCER / JOGAR NOVAMENTE
+restartButton.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  restartGame();
 });
 
 // TECLADO PARA TESTES
