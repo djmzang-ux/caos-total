@@ -7,29 +7,63 @@
 <title>CAOS TOTAL</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101923;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
-header{padding:12px;background:#182735;font-size:22px;font-weight:bold;letter-spacing:3px}
-#info{display:flex;justify-content:space-around;padding:10px;font-size:12px}
-canvas{display:block;width:100%;max-height:64vh;background:#356c43;touch-action:none}
-#controls{display:flex;justify-content:space-between;align-items:center;padding:10px 20px}
-.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:3px}
-button{border:0;border-radius:12px;background:#344c60;color:white;font-size:22px;font-weight:bold;touch-action:none}
+body{
+ margin:0;background:#101923;color:white;
+ font-family:Arial;text-align:center;
+ overflow:hidden;touch-action:none
+}
+header{
+ padding:12px;background:#182735;
+ font-size:22px;font-weight:bold;letter-spacing:3px
+}
+#info{
+ display:flex;justify-content:space-around;
+ padding:10px;font-size:12px
+}
+canvas{
+ display:block;width:100%;max-height:64vh;
+ background:#70a951;touch-action:none
+}
+#controls{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:10px 20px
+}
+.pad{
+ display:grid;
+ grid-template-columns:48px 48px 48px;
+ grid-template-rows:48px 48px 48px;gap:3px
+}
+button{
+ border:0;border-radius:12px;background:#344c60;
+ color:white;font-size:22px;font-weight:bold;
+ touch-action:none
+}
 .pad button:nth-child(1){grid-column:2}
 .pad button:nth-child(2){grid-column:1;grid-row:2}
 .pad button:nth-child(3){grid-column:2;grid-row:2}
 .pad button:nth-child(4){grid-column:3;grid-row:2}
-#action{width:90px;height:90px;background:#e66b32;font-size:13px}
-#message{padding:5px;color:#ffdc75;font-size:13px}
+#action{
+ width:90px;height:90px;background:#e66b32;
+ font-size:13px
+}
+#message{
+ padding:5px;color:#ffdc75;font-size:13px
+}
 </style>
 </head>
 <body>
+
 <header>⚡ CAOS TOTAL</header>
+
 <div id="info">
 <span id="energy">NÚCLEO: NÃO COLETADO</span>
 <span id="time">TEMPO: 0</span>
 </div>
+
 <canvas id="game" width="800" height="540"></canvas>
+
 <div id="message">Explore a ilha e encontre o núcleo!</div>
+
 <div id="controls">
 <div class="pad">
 <button data-dir="up">▲</button>
@@ -39,185 +73,447 @@ button{border:0;border-radius:12px;background:#344c60;color:white;font-size:22px
 </div>
 <button id="action">PEGAR<br>NÚCLEO</button>
 </div>
+
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
+
 const W=800,H=540;
+
 let player={x:110,y:270,r:16,speed:3.5};
 let monster={x:680,y:300,r:23,speed:1.25};
 let core={x:385,y:260,active:true};
 let exit={x:735,y:455,r:34};
-let keys={},collected=false,won=false,lost=false;
-let seconds=0,eventTimer=0,meteor=null;
-let trees=[],rocks=[],particles=[];
-let message=document.getElementById("message");
-let energy=document.getElementById("energy");
-let time=document.getElementById("time");
 
-function rand(seed){let x=Math.sin(seed*127.1)*43758.5453;return x-Math.floor(x)}
+let keys={};
+let collected=false;
+let won=false;
+let lost=false;
+let seconds=0;
+let eventTimer=0;
+let meteor=null;
+let trees=[];
+let rocks=[];
+
+const message=document.getElementById("message");
+const energy=document.getElementById("energy");
+const time=document.getElementById("time");
+
+function rand(seed){
+ let x=Math.sin(seed*127.1)*43758.5453;
+ return x-Math.floor(x);
+}
+
+function clamp(v,a,b){
+ return Math.max(a,Math.min(b,v));
+}
+
+function dist(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+// ÁRVORES
 for(let i=0;i<65;i++){
-let x=35+rand(i+2)*730,y=35+rand(i+90)*470;
-if(Math.hypot(x-110,y-270)>70&&Math.hypot(x-385,y-260)>65&&Math.hypot(x-735,y-455)>65){
-trees.push({x,y,s:13+rand(i+150)*10});
+ let x=35+rand(i+2)*730;
+ let y=35+rand(i+90)*470;
+
+ let safe=
+ Math.hypot(x-110,y-270)>70 &&
+ Math.hypot(x-385,y-260)>65 &&
+ Math.hypot(x-735,y-455)>65 &&
+ !(x>580&&x<700&&y>340&&y<490);
+
+ if(safe){
+  trees.push({
+   x,y,
+   s:13+rand(i+150)*10
+  });
+ }
 }
-}
+
+// PEDRAS
 for(let i=0;i<24;i++){
-rocks.push({x:35+rand(i+300)*730,y:35+rand(i+400)*470,s:5+rand(i+500)*9});
-}
-function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+ let x=35+rand(i+300)*730;
+ let y=35+rand(i+400)*470;
 
+ if(!(x>580&&x<700&&y>340&&y<490)){
+  rocks.push({
+   x,y,
+   s:5+rand(i+500)*9
+  });
+ }
+}
+
+// CONTROLES
 function moveStart(e){
-e.preventDefault();keys[e.currentTarget.dataset.dir]=true;
+ e.preventDefault();
+ keys[e.currentTarget.dataset.dir]=true;
 }
+
 function moveStop(e){
-e.preventDefault();keys[e.currentTarget.dataset.dir]=false;
+ e.preventDefault();
+ keys[e.currentTarget.dataset.dir]=false;
 }
+
 document.querySelectorAll("[data-dir]").forEach(b=>{
-b.addEventListener("pointerdown",moveStart);
-b.addEventListener("pointerup",moveStop);
-b.addEventListener("pointerleave",moveStop);
-b.addEventListener("pointercancel",moveStop);
-});
-document.addEventListener("keydown",e=>{
-let k={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key];
-if(k)keys[k]=true;
-});
-document.addEventListener("keyup",e=>{
-let k={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key];
-if(k)keys[k]=false;
-});
-document.getElementById("action").addEventListener("pointerdown",e=>{
-e.preventDefault();
-if(won||lost){location.reload();return}
-if(core.active&&dist(player,core)<60){
-core.active=false;collected=true;
-energy.textContent="NÚCLEO: COLETADO";
-message.textContent="Núcleo recuperado! Corra até a saída!";
-}
+ b.addEventListener("pointerdown",moveStart);
+ b.addEventListener("pointerup",moveStop);
+ b.addEventListener("pointerleave",moveStop);
+ b.addEventListener("pointercancel",moveStop);
 });
 
+document.addEventListener("keydown",e=>{
+ let k={
+  ArrowUp:"up",ArrowDown:"down",
+  ArrowLeft:"left",ArrowRight:"right",
+  w:"up",s:"down",a:"left",d:"right"
+ }[e.key];
+
+ if(k)keys[k]=true;
+});
+
+document.addEventListener("keyup",e=>{
+ let k={
+  ArrowUp:"up",ArrowDown:"down",
+  ArrowLeft:"left",ArrowRight:"right",
+  w:"up",s:"down",a:"left",d:"right"
+ }[e.key];
+
+ if(k)keys[k]=false;
+});
+
+// BOTÃO DE AÇÃO
+document.getElementById("action").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+
+ if(won||lost){
+  location.reload();
+  return;
+ }
+
+ if(core.active&&dist(player,core)<60){
+  core.active=false;
+  collected=true;
+  energy.textContent="NÚCLEO: COLETADO";
+  message.textContent="Núcleo recuperado! Corra até a saída!";
+ }
+});
+
+// COLISÕES COM ÁRVORES E PEDRAS
+function canMoveTo(x,y){
+
+ for(const t of trees){
+  if(Math.hypot(x-t.x,y-(t.y+7))<player.r+10){
+   return false;
+  }
+ }
+
+ for(const r of rocks){
+  if(Math.hypot(x-r.x,y-r.y)<player.r+r.s*.65){
+   return false;
+  }
+ }
+
+ // O rio só pode ser atravessado pela ponte.
+ // A ponte fica na região x=615 a 680.
+ if(x>570&&x<710&&y>350&&y<490){
+  return true;
+ }
+
+ // Proteção das margens do rio.
+ // Centro aproximado do rio em cada região.
+ let riverCenter=385-0.00045*x+0.0000012*x*x;
+ if(x<340){
+  riverCenter=385-0.00045*x+0.0000012*x*x;
+ }else{
+  riverCenter=420-0.00035*(x-340)-0.0008*(x-340)*(x-340)/10;
+ }
+
+ // Bloqueio da água na região de travessia.
+ if(x>0&&x<800){
+  let riverY=385+35*Math.sin((x/800)*Math.PI*2);
+  if(Math.abs(y-riverY)<31){
+   return false;
+  }
+ }
+
+ return true;
+}
+
+// DESENHO
 function circle(x,y,r,color){
-ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-ctx.fillStyle=color;ctx.fill();
+ ctx.beginPath();
+ ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fillStyle=color;
+ ctx.fill();
 }
+
 function tree(t){
-ctx.fillStyle="#563b25";
-ctx.fillRect(t.x-4,t.y-2,8,17);
-circle(t.x,t.y-9,t.s,"#174b32");
-circle(t.x-7,t.y-13,t.s*.62,"#267044");
-circle(t.x+7,t.y-14,t.s*.55,"#39864b");
+ ctx.fillStyle="#563b25";
+ ctx.fillRect(t.x-4,t.y-2,8,17);
+
+ circle(t.x,t.y-9,t.s,"#174b32");
+ circle(t.x-7,t.y-13,t.s*.62,"#267044");
+ circle(t.x+7,t.y-14,t.s*.55,"#39864b");
 }
+
 function drawVolcano(){
-ctx.fillStyle="#5b493e";
-ctx.beginPath();
-ctx.moveTo(420,160);ctx.lineTo(535,28);ctx.lineTo(660,160);ctx.closePath();ctx.fill();
-ctx.fillStyle="#372e2a";
-ctx.beginPath();
-ctx.moveTo(510,58);ctx.lineTo(535,28);ctx.lineTo(563,58);ctx.lineTo(550,65);ctx.lineTo(525,65);ctx.closePath();ctx.fill();
-ctx.fillStyle="#d84c27";
-ctx.beginPath();
-ctx.moveTo(520,60);ctx.lineTo(535,40);ctx.lineTo(552,60);ctx.lineTo(543,72);ctx.lineTo(529,72);ctx.closePath();ctx.fill();
-circle(535,39,8,"#ffb13b");
+ ctx.fillStyle="#5b493e";
+ ctx.beginPath();
+ ctx.moveTo(420,160);
+ ctx.lineTo(535,28);
+ ctx.lineTo(660,160);
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.fillStyle="#372e2a";
+ ctx.beginPath();
+ ctx.moveTo(510,58);
+ ctx.lineTo(535,28);
+ ctx.lineTo(563,58);
+ ctx.lineTo(550,65);
+ ctx.lineTo(525,65);
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.fillStyle="#d84c27";
+ ctx.beginPath();
+ ctx.moveTo(520,60);
+ ctx.lineTo(535,40);
+ ctx.lineTo(552,60);
+ ctx.lineTo(543,72);
+ ctx.lineTo(529,72);
+ ctx.closePath();
+ ctx.fill();
+
+ circle(535,39,8,"#ffb13b");
 }
+
 function drawRiver(){
-ctx.beginPath();
-ctx.moveTo(0,385);
-ctx.bezierCurveTo(180,330,180,470,340,420);
-ctx.bezierCurveTo(490,370,500,500,800,380);
-ctx.lineWidth=48;ctx.strokeStyle="#267fa5";ctx.stroke();
-ctx.lineWidth=32;ctx.strokeStyle="#43b9ce";ctx.stroke();
-ctx.lineWidth=3;ctx.strokeStyle="#9be7e9";
-ctx.setLineDash([15,25]);ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();
+ ctx.moveTo(0,385);
+ ctx.bezierCurveTo(180,330,180,470,340,420);
+ ctx.bezierCurveTo(490,370,500,500,800,380);
+
+ ctx.lineWidth=48;
+ ctx.strokeStyle="#267fa5";
+ ctx.stroke();
+
+ ctx.lineWidth=32;
+ ctx.strokeStyle="#43b9ce";
+ ctx.stroke();
+
+ ctx.lineWidth=3;
+ ctx.strokeStyle="#9be7e9";
+ ctx.setLineDash([15,25]);
+ ctx.stroke();
+ ctx.setLineDash([]);
 }
+
+// PONTE DE MADEIRA
+function drawBridge(){
+
+ ctx.fillStyle="#65452d";
+ ctx.fillRect(615,350,65,125);
+
+ ctx.fillStyle="#9b673d";
+ ctx.fillRect(620,350,55,125);
+
+ ctx.strokeStyle="#d6a36a";
+ ctx.lineWidth=4;
+
+ for(let y=355;y<475;y+=15){
+  ctx.beginPath();
+  ctx.moveTo(620,y);
+  ctx.lineTo(675,y);
+  ctx.stroke();
+ }
+
+ ctx.fillStyle="#54351f";
+ ctx.fillRect(612,348,7,130);
+ ctx.fillRect(676,348,7,130);
+
+ ctx.strokeStyle="#c18b50";
+ ctx.lineWidth=5;
+
+ ctx.beginPath();
+ ctx.moveTo(612,350);
+ ctx.lineTo(612,475);
+ ctx.moveTo(683,350);
+ ctx.lineTo(683,475);
+ ctx.stroke();
+}
+
 function draw(){
-ctx.clearRect(0,0,W,H);
-ctx.fillStyle="#70a951";ctx.fillRect(0,0,W,H);
-// áreas de grama
-for(let i=0;i<180;i++){
-circle(rand(i+700)*W,rand(i+900)*H,2,"#83bd5b");
+
+ ctx.clearRect(0,0,W,H);
+
+ // GRAMA
+ ctx.fillStyle="#70a951";
+ ctx.fillRect(0,0,W,H);
+
+ for(let i=0;i<180;i++){
+  circle(rand(i+700)*W,rand(i+900)*H,2,"#83bd5b");
+ }
+
+ // BORDA DA ILHA
+ ctx.strokeStyle="#d5c28a";
+ ctx.lineWidth=18;
+ ctx.strokeRect(8,8,W-16,H-16);
+
+ // VULCÃO
+ drawVolcano();
+
+ // RIO
+ drawRiver();
+
+ // TRILHA
+ ctx.beginPath();
+ ctx.moveTo(80,250);
+ ctx.bezierCurveTo(250,180,310,350,450,280);
+ ctx.bezierCurveTo(570,220,620,350,740,455);
+
+ ctx.strokeStyle="#b89b68";
+ ctx.lineWidth=26;
+ ctx.stroke();
+
+ ctx.strokeStyle="#d3b47a";
+ ctx.lineWidth=17;
+ ctx.stroke();
+
+ // PONTE
+ drawBridge();
+
+ // PEDRAS
+ rocks.forEach(r=>{
+  circle(r.x,r.y,r.s,"#777d70");
+  circle(r.x-2,r.y-2,r.s*.55,"#a0a18b");
+ });
+
+ // ÁRVORES
+ trees.forEach(tree);
+
+ // SAÍDA
+ circle(exit.x,exit.y,42,"#236ca0");
+ circle(exit.x,exit.y,32,"#56c4e9");
+
+ ctx.fillStyle="white";
+ ctx.font="bold 16px Arial";
+ ctx.fillText("SAÍDA",exit.x-25,exit.y+5);
+
+ // NÚCLEO
+ if(core.active){
+  circle(core.x,core.y,27,"#f0a928");
+  circle(core.x,core.y,16,"#ffe778");
+  circle(core.x,core.y,7,"white");
+
+  ctx.fillStyle="white";
+  ctx.font="bold 15px Arial";
+  ctx.fillText("NÚCLEO",core.x-32,core.y-38);
+ }
+
+ // METEORO
+ if(meteor){
+  circle(meteor.x,meteor.y,35,"#e65c30");
+  circle(meteor.x,meteor.y,19,"#ffbd40");
+
+  ctx.strokeStyle="#ffdf7b";
+  ctx.lineWidth=5;
+  ctx.beginPath();
+  ctx.arc(meteor.x,meteor.y,45,0,Math.PI*2);
+  ctx.stroke();
+ }
+
+ // CRIATURA
+ circle(monster.x,monster.y,monster.r,"#a33eb8");
+ circle(monster.x-8,monster.y-5,5,"white");
+ circle(monster.x+8,monster.y-5,5,"white");
+ circle(monster.x-8,monster.y-5,2,"#222");
+ circle(monster.x+8,monster.y-5,2,"#222");
+
+ // JOGADOR
+ circle(player.x,player.y,player.r,"#168fc9");
+ circle(player.x-5,player.y-5,4,"white");
+ circle(player.x+5,player.y-5,4,"white");
+ circle(player.x-5,player.y-5,2,"#173c56");
+ circle(player.x+5,player.y-5,2,"#173c56");
 }
-// borda da ilha
-ctx.strokeStyle="#d5c28a";ctx.lineWidth=18;
-ctx.strokeRect(8,8,W-16,H-16);
-drawVolcano();
-drawRiver();
-// trilha de terra
-ctx.beginPath();
-ctx.moveTo(80,250);ctx.bezierCurveTo(250,180,310,350,450,280);
-ctx.bezierCurveTo(570,220,620,350,740,455);
-ctx.strokeStyle="#b89b68";ctx.lineWidth=26;ctx.stroke();
-ctx.strokeStyle="#d3b47a";ctx.lineWidth=17;ctx.stroke();
-// pedras
-rocks.forEach(r=>{circle(r.x,r.y,r.s,"#777d70");circle(r.x-2,r.y-2,r.s*.55,"#a0a18b")});
-// árvores
-trees.forEach(tree);
-// saída
-circle(exit.x,exit.y,42,"#236ca0");
-circle(exit.x,exit.y,32,"#56c4e9");
-ctx.fillStyle="white";ctx.font="bold 16px Arial";
-ctx.fillText("SAÍDA",exit.x-25,exit.y+5);
-// núcleo
-if(core.active){
-circle(core.x,core.y,27,"#f0a928");
-circle(core.x,core.y,16,"#ffe778");
-circle(core.x,core.y,7,"white");
-ctx.fillStyle="white";ctx.font="bold 15px Arial";
-ctx.fillText("NÚCLEO",core.x-32,core.y-38);
-}
-// meteoro
-if(meteor){
-circle(meteor.x,meteor.y,35,"#e65c30");
-circle(meteor.x,meteor.y,19,"#ffbd40");
-ctx.strokeStyle="#ffdf7b";ctx.lineWidth=5;
-ctx.beginPath();ctx.arc(meteor.x,meteor.y,45,0,Math.PI*2);ctx.stroke();
-}
-// criatura
-circle(monster.x,monster.y,monster.r,"#a33eb8");
-circle(monster.x-8,monster.y-5,5,"white");
-circle(monster.x+8,monster.y-5,5,"white");
-circle(monster.x-8,monster.y-5,2,"#222");
-circle(monster.x+8,monster.y-5,2,"#222");
-// jogador
-circle(player.x,player.y,player.r,"#168fc9");
-circle(player.x-5,player.y-5,4,"white");
-circle(player.x+5,player.y-5,4,"white");
-circle(player.x-5,player.y-5,2,"#173c56");
-circle(player.x+5,player.y-5,2,"#173c56");
-}
+
+// ATUALIZAÇÃO DO JOGO
 function update(){
-if(!won&&!lost){
-let dx=(keys.right?1:0)-(keys.left?1:0);
-let dy=(keys.down?1:0)-(keys.up?1:0);
-let len=Math.hypot(dx,dy)||1;
-player.x=clamp(player.x+dx/len*player.speed,30,W-30);
-player.y=clamp(player.y+dy/len*player.speed,30,H-30);
-let mx=player.x-monster.x,my=player.y-monster.y;
-let d=Math.hypot(mx,my)||1;
-monster.x+=mx/d*monster.speed;
-monster.y+=my/d*monster.speed;
-if(dist(player,monster)<player.r+monster.r){
-lost=true;message.textContent="A criatura pegou você! Toque no botão para recomeçar.";
+
+ if(!won&&!lost){
+
+  let dx=(keys.right?1:0)-(keys.left?1:0);
+  let dy=(keys.down?1:0)-(keys.up?1:0);
+  let len=Math.hypot(dx,dy)||1;
+
+  let nextX=clamp(player.x+dx/len*player.speed,30,W-30);
+  let nextY=clamp(player.y+dy/len*player.speed,30,H-30);
+
+  // COLISÃO SEPARADA POR EIXO
+  if(canMoveTo(nextX,player.y)){
+   player.x=nextX;
+  }
+
+  if(canMoveTo(player.x,nextY)){
+   player.y=nextY;
+  }
+
+  // MOVIMENTO DA CRIATURA
+  let mx=player.x-monster.x;
+  let my=player.y-monster.y;
+  let d=Math.hypot(mx,my)||1;
+
+  monster.x+=mx/d*monster.speed;
+  monster.y+=my/d*monster.speed;
+
+  // CONTATO COM CRIATURA
+  if(dist(player,monster)<player.r+monster.r){
+   lost=true;
+   message.textContent="A criatura pegou você! Toque para recomeçar.";
+  }
+
+  // VITÓRIA
+  if(collected&&dist(player,exit)<exit.r+player.r){
+   won=true;
+   message.textContent="VOCÊ ESCAPOU! CAOS SOBREVIVIDO!";
+  }
+
+  // EVENTO DE METEORO
+  eventTimer++;
+
+  if(eventTimer===650){
+   meteor={
+    x:100+Math.random()*600,
+    y:70+Math.random()*350
+   };
+   message.textContent="⚠️ METEORO! FUJA DA ÁREA MARCADA!";
+  }
+
+  if(meteor&&dist(player,meteor)<45){
+   lost=true;
+   message.textContent="O meteoro atingiu você! Toque para recomeçar.";
+  }
+
+  if(eventTimer>780){
+   meteor=null;
+   eventTimer=0;
+  }
+ }
+
+ draw();
+ requestAnimationFrame(update);
 }
-if(collected&&dist(player,exit)<exit.r+player.r){
-won=true;message.textContent="VOCÊ ESCAPOU! CAOS SOBREVIVIDO!";
-}
-eventTimer++;
-if(eventTimer===650){
-meteor={x:100+Math.random()*600,y:70+Math.random()*350};
-message.textContent="⚠️ METEORO! FUJA DA ÁREA MARCADA!";
-}
-if(meteor&&dist(player,meteor)<45){
-lost=true;message.textContent="O meteoro atingiu você! Toque para recomeçar.";
-}
-if(eventTimer>780){meteor=null;eventTimer=0;}
-}
-draw();
-requestAnimationFrame(update);
-}
+
+// RELÓGIO
 setInterval(()=>{
-if(!won&&!lost){seconds++;time.textContent="TEMPO: "+seconds;}
+ if(!won&&!lost){
+  seconds++;
+  time.textContent="TEMPO: "+seconds;
+ }
 },1000);
+
 update();
 </script>
 </body>
