@@ -8,18 +8,18 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101923;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
-header{padding:12px;background:#182735;font-size:22px;font-weight:bold;letter-spacing:2px}
-#info{display:flex;justify-content:space-around;padding:10px;font-size:13px}
-canvas{display:block;width:100%;max-height:65vh;object-fit:contain;background:#284b35}
-#controls{display:flex;justify-content:space-between;align-items:center;padding:12px 22px}
+header{padding:12px;background:#182735;font-size:22px;font-weight:bold;letter-spacing:3px}
+#info{display:flex;justify-content:space-around;padding:10px;font-size:12px}
+canvas{display:block;width:100%;max-height:64vh;background:#356c43;touch-action:none}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:10px 20px}
 .pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:3px}
-button{border:0;border-radius:12px;background:#344c60;color:white;font-size:23px;font-weight:bold;touch-action:none}
+button{border:0;border-radius:12px;background:#344c60;color:white;font-size:22px;font-weight:bold;touch-action:none}
 .pad button:nth-child(1){grid-column:2}
 .pad button:nth-child(2){grid-column:1;grid-row:2}
 .pad button:nth-child(3){grid-column:2;grid-row:2}
 .pad button:nth-child(4){grid-column:3;grid-row:2}
-#action{width:90px;height:90px;background:#e66b32;font-size:14px}
-#message{padding:4px;font-size:13px;color:#ffd36a}
+#action{width:90px;height:90px;background:#e66b32;font-size:13px}
+#message{padding:5px;color:#ffdc75;font-size:13px}
 </style>
 </head>
 <body>
@@ -29,7 +29,7 @@ button{border:0;border-radius:12px;background:#344c60;color:white;font-size:23px
 <span id="time">TEMPO: 0</span>
 </div>
 <canvas id="game" width="800" height="540"></canvas>
-<div id="message">Encontre o núcleo e escape da criatura!</div>
+<div id="message">Explore a ilha e encontre o núcleo!</div>
 <div id="controls">
 <div class="pad">
 <button data-dir="up">▲</button>
@@ -43,113 +43,181 @@ button{border:0;border-radius:12px;background:#344c60;color:white;font-size:23px
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 const W=800,H=540;
-let player={x:110,y:270,r:17,speed:3.5};
-let monster={x:680,y:270,r:25,speed:1.35};
-let core={x:390,y:250,active:true};
-let exit={x:735,y:460,r:35};
+let player={x:110,y:270,r:16,speed:3.5};
+let monster={x:680,y:300,r:23,speed:1.25};
+let core={x:385,y:260,active:true};
+let exit={x:735,y:455,r:34};
 let keys={},collected=false,won=false,lost=false;
-let seconds=0,meteor=false,meteorX=400,meteorY=100;
-let eventTimer=0;
-const message=document.getElementById("message");
-const energy=document.getElementById("energy");
-const time=document.getElementById("time");
-const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function startMove(e){e.preventDefault();keys[e.currentTarget.dataset.dir]=true}
-function stopMove(e){e.preventDefault();keys[e.currentTarget.dataset.dir]=false}
+let seconds=0,eventTimer=0,meteor=null;
+let trees=[],rocks=[],particles=[];
+let message=document.getElementById("message");
+let energy=document.getElementById("energy");
+let time=document.getElementById("time");
+
+function rand(seed){let x=Math.sin(seed*127.1)*43758.5453;return x-Math.floor(x)}
+for(let i=0;i<65;i++){
+let x=35+rand(i+2)*730,y=35+rand(i+90)*470;
+if(Math.hypot(x-110,y-270)>70&&Math.hypot(x-385,y-260)>65&&Math.hypot(x-735,y-455)>65){
+trees.push({x,y,s:13+rand(i+150)*10});
+}
+}
+for(let i=0;i<24;i++){
+rocks.push({x:35+rand(i+300)*730,y:35+rand(i+400)*470,s:5+rand(i+500)*9});
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+
+function moveStart(e){
+e.preventDefault();keys[e.currentTarget.dataset.dir]=true;
+}
+function moveStop(e){
+e.preventDefault();keys[e.currentTarget.dataset.dir]=false;
+}
 document.querySelectorAll("[data-dir]").forEach(b=>{
-b.addEventListener("pointerdown",startMove);
-b.addEventListener("pointerup",stopMove);
-b.addEventListener("pointerleave",stopMove);
-b.addEventListener("pointercancel",stopMove);
+b.addEventListener("pointerdown",moveStart);
+b.addEventListener("pointerup",moveStop);
+b.addEventListener("pointerleave",moveStop);
+b.addEventListener("pointercancel",moveStop);
 });
 document.addEventListener("keydown",e=>{
-keys[{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key]]=true;
+let k={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key];
+if(k)keys[k]=true;
 });
 document.addEventListener("keyup",e=>{
-keys[{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key]]=false;
+let k={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key];
+if(k)keys[k]=false;
 });
 document.getElementById("action").addEventListener("pointerdown",e=>{
 e.preventDefault();
 if(won||lost){location.reload();return}
-if(core.active&&distance(player,core)<55){
+if(core.active&&dist(player,core)<60){
 core.active=false;collected=true;
 energy.textContent="NÚCLEO: COLETADO";
-message.textContent="Núcleo recuperado! Alcance a extração!";
+message.textContent="Núcleo recuperado! Corra até a saída!";
 }
 });
+
 function circle(x,y,r,color){
-ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ctx.fillStyle=color;ctx.fill();
+}
+function tree(t){
+ctx.fillStyle="#563b25";
+ctx.fillRect(t.x-4,t.y-2,8,17);
+circle(t.x,t.y-9,t.s,"#174b32");
+circle(t.x-7,t.y-13,t.s*.62,"#267044");
+circle(t.x+7,t.y-14,t.s*.55,"#39864b");
+}
+function drawVolcano(){
+ctx.fillStyle="#5b493e";
+ctx.beginPath();
+ctx.moveTo(420,160);ctx.lineTo(535,28);ctx.lineTo(660,160);ctx.closePath();ctx.fill();
+ctx.fillStyle="#372e2a";
+ctx.beginPath();
+ctx.moveTo(510,58);ctx.lineTo(535,28);ctx.lineTo(563,58);ctx.lineTo(550,65);ctx.lineTo(525,65);ctx.closePath();ctx.fill();
+ctx.fillStyle="#d84c27";
+ctx.beginPath();
+ctx.moveTo(520,60);ctx.lineTo(535,40);ctx.lineTo(552,60);ctx.lineTo(543,72);ctx.lineTo(529,72);ctx.closePath();ctx.fill();
+circle(535,39,8,"#ffb13b");
+}
+function drawRiver(){
+ctx.beginPath();
+ctx.moveTo(0,385);
+ctx.bezierCurveTo(180,330,180,470,340,420);
+ctx.bezierCurveTo(490,370,500,500,800,380);
+ctx.lineWidth=48;ctx.strokeStyle="#267fa5";ctx.stroke();
+ctx.lineWidth=32;ctx.strokeStyle="#43b9ce";ctx.stroke();
+ctx.lineWidth=3;ctx.strokeStyle="#9be7e9";
+ctx.setLineDash([15,25]);ctx.stroke();ctx.setLineDash([]);
 }
 function draw(){
 ctx.clearRect(0,0,W,H);
-ctx.fillStyle="#315b3d";ctx.fillRect(0,0,W,H);
-// terreno
-for(let i=0;i<45;i++){
-let x=(i*137)%W,y=(i*89)%H;
-circle(x,y,2,"#47794a");
+ctx.fillStyle="#70a951";ctx.fillRect(0,0,W,H);
+// áreas de grama
+for(let i=0;i<180;i++){
+circle(rand(i+700)*W,rand(i+900)*H,2,"#83bd5b");
 }
-ctx.strokeStyle="#78945d";ctx.lineWidth=3;
-ctx.strokeRect(15,15,W-30,H-30);
-// extração
-circle(exit.x,exit.y,exit.r,"#2678bd");
-circle(exit.x,exit.y,exit.r-8,"#54b9ed");
-ctx.fillStyle="white";ctx.font="bold 15px Arial";
+// borda da ilha
+ctx.strokeStyle="#d5c28a";ctx.lineWidth=18;
+ctx.strokeRect(8,8,W-16,H-16);
+drawVolcano();
+drawRiver();
+// trilha de terra
+ctx.beginPath();
+ctx.moveTo(80,250);ctx.bezierCurveTo(250,180,310,350,450,280);
+ctx.bezierCurveTo(570,220,620,350,740,455);
+ctx.strokeStyle="#b89b68";ctx.lineWidth=26;ctx.stroke();
+ctx.strokeStyle="#d3b47a";ctx.lineWidth=17;ctx.stroke();
+// pedras
+rocks.forEach(r=>{circle(r.x,r.y,r.s,"#777d70");circle(r.x-2,r.y-2,r.s*.55,"#a0a18b")});
+// árvores
+trees.forEach(tree);
+// saída
+circle(exit.x,exit.y,42,"#236ca0");
+circle(exit.x,exit.y,32,"#56c4e9");
+ctx.fillStyle="white";ctx.font="bold 16px Arial";
 ctx.fillText("SAÍDA",exit.x-25,exit.y+5);
 // núcleo
 if(core.active){
-circle(core.x,core.y,24,"#f6c644");
-circle(core.x,core.y,12,"#fff4a3");
-ctx.fillStyle="white";ctx.fillText("NÚCLEO",core.x-32,core.y-34);
+circle(core.x,core.y,27,"#f0a928");
+circle(core.x,core.y,16,"#ffe778");
+circle(core.x,core.y,7,"white");
+ctx.fillStyle="white";ctx.font="bold 15px Arial";
+ctx.fillText("NÚCLEO",core.x-32,core.y-38);
 }
 // meteoro
 if(meteor){
-circle(meteorX,meteorY,34,"#e75a31");
-circle(meteorX,meteorY,18,"#ffc34a");
+circle(meteor.x,meteor.y,35,"#e65c30");
+circle(meteor.x,meteor.y,19,"#ffbd40");
+ctx.strokeStyle="#ffdf7b";ctx.lineWidth=5;
+ctx.beginPath();ctx.arc(meteor.x,meteor.y,45,0,Math.PI*2);ctx.stroke();
 }
 // criatura
-circle(monster.x,monster.y,monster.r,"#a849bd");
-circle(monster.x-8,monster.y-5,4,"white");
-circle(monster.x+8,monster.y-5,4,"white");
+circle(monster.x,monster.y,monster.r,"#a33eb8");
+circle(monster.x-8,monster.y-5,5,"white");
+circle(monster.x+8,monster.y-5,5,"white");
+circle(monster.x-8,monster.y-5,2,"#222");
+circle(monster.x+8,monster.y-5,2,"#222");
 // jogador
-circle(player.x,player.y,player.r,"#32b9ed");
-circle(player.x-5,player.y-4,4,"white");
-circle(player.x+5,player.y-4,4,"white");
+circle(player.x,player.y,player.r,"#168fc9");
+circle(player.x-5,player.y-5,4,"white");
+circle(player.x+5,player.y-5,4,"white");
+circle(player.x-5,player.y-5,2,"#173c56");
+circle(player.x+5,player.y-5,2,"#173c56");
 }
 function update(){
 if(!won&&!lost){
 let dx=(keys.right?1:0)-(keys.left?1:0);
 let dy=(keys.down?1:0)-(keys.up?1:0);
 let len=Math.hypot(dx,dy)||1;
-player.x=clamp(player.x+dx/len*player.speed,35,W-35);
-player.y=clamp(player.y+dy/len*player.speed,35,H-35);
+player.x=clamp(player.x+dx/len*player.speed,30,W-30);
+player.y=clamp(player.y+dy/len*player.speed,30,H-30);
 let mx=player.x-monster.x,my=player.y-monster.y;
 let d=Math.hypot(mx,my)||1;
 monster.x+=mx/d*monster.speed;
 monster.y+=my/d*monster.speed;
-if(distance(player,monster)<player.r+monster.r){
-lost=true;message.textContent="A criatura pegou você! Toque no botão para tentar novamente.";
+if(dist(player,monster)<player.r+monster.r){
+lost=true;message.textContent="A criatura pegou você! Toque no botão para recomeçar.";
 }
-if(collected&&distance(player,exit)<exit.r+player.r){
-won=true;message.textContent="VOCÊ ESCAPOU! CAOS SOBREVIVIDO! Toque para jogar novamente.";
+if(collected&&dist(player,exit)<exit.r+player.r){
+won=true;message.textContent="VOCÊ ESCAPOU! CAOS SOBREVIVIDO!";
 }
 eventTimer++;
-if(eventTimer>650){
-meteor=true;
-meteorX=100+Math.random()*600;
-meteorY=70+Math.random()*380;
-eventTimer=0;
-message.textContent="⚠️ METEORO! Fuja da área marcada!";
+if(eventTimer===650){
+meteor={x:100+Math.random()*600,y:70+Math.random()*350};
+message.textContent="⚠️ METEORO! FUJA DA ÁREA MARCADA!";
 }
-if(meteor&&distance(player,{x:meteorX,y:meteorY})<45){
-lost=true;message.textContent="Você foi atingido pelo meteoro! Toque para recomeçar.";
+if(meteor&&dist(player,meteor)<45){
+lost=true;message.textContent="O meteoro atingiu você! Toque para recomeçar.";
 }
-if(meteor&&eventTimer>100)meteor=false;
+if(eventTimer>780){meteor=null;eventTimer=0;}
 }
 draw();
 requestAnimationFrame(update);
 }
-setInterval(()=>{if(!won&&!lost){seconds++;time.textContent="TEMPO: "+seconds}},1000);
+setInterval(()=>{
+if(!won&&!lost){seconds++;time.textContent="TEMPO: "+seconds;}
+},1000);
 update();
 </script>
 </body>
