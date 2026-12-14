@@ -32,6 +32,52 @@ h1 {
   margin-bottom: 5px;
   color: #d9f99d;
 }
+#profile {
+  width: min(94%, 500px);
+  margin: 5px auto 8px;
+  padding: 7px 12px;
+  background: #172b3b;
+  border: 1px solid #4b7186;
+  border-radius: 12px;
+  text-align: left;
+}
+#profileTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+#levelName {
+  color: #facc15;
+  font-size: 16px;
+}
+#xpText {
+  color: #d1d5db;
+  font-size: 11px;
+}
+#xpBar {
+  height: 9px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: #334155;
+  border-radius: 20px;
+}
+#xpFill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,#16a34a,#a3e635);
+  border-radius: 20px;
+  transition: width .25s;
+}
+#profileBottom {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  color: #cbd5e1;
+  font-size: 11px;
+}
 #gameArea {
   position: relative;
   width: min(100vw, 800px);
@@ -118,6 +164,21 @@ button:active {
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 
+<!-- PERFIL E EVOLUÇÃO -->
+<div id="profile">
+  <div id="profileTop">
+    <span id="levelName">NÍVEL 1</span>
+    <span id="xpText">0 / 100 XP</span>
+  </div>
+  <div id="xpBar">
+    <div id="xpFill"></div>
+  </div>
+  <div id="profileBottom">
+    <span id="totalXP">EXPERIÊNCIA: 0 XP</span>
+    <span id="totalWins">VITÓRIAS: 0</span>
+  </div>
+</div>
+
 <div id="gameArea">
   <canvas id="game" width="800" height="540"></canvas>
   <div id="restartPanel">
@@ -183,12 +244,9 @@ try {
 function saveBestScore() {
   if (currentScore > bestScore) {
     bestScore = currentScore;
-
     try {
       localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
-    } catch (e) {
-      // O jogo continua funcionando mesmo sem armazenamento.
-    }
+    } catch (e) {}
   }
 }
 
@@ -196,6 +254,97 @@ function addScore(points) {
   currentScore += points;
   saveBestScore();
 }
+
+// SISTEMA DE EXPERIÊNCIA E NÍVEIS
+let totalXP = 0;
+let totalWins = 0;
+
+const PROFILE_KEY = "caosTotal_profile_v1";
+
+try {
+  const savedProfile = JSON.parse(
+    localStorage.getItem(PROFILE_KEY) || "{}"
+  );
+
+  if (Number.isFinite(savedProfile.totalXP) && savedProfile.totalXP >= 0) {
+    totalXP = savedProfile.totalXP;
+  }
+
+  if (Number.isFinite(savedProfile.totalWins) && savedProfile.totalWins >= 0) {
+    totalWins = savedProfile.totalWins;
+  }
+} catch (e) {
+  totalXP = 0;
+  totalWins = 0;
+}
+
+const levelName = document.getElementById("levelName");
+const xpText = document.getElementById("xpText");
+const xpFill = document.getElementById("xpFill");
+const totalXPText = document.getElementById("totalXP");
+const totalWinsText = document.getElementById("totalWins");
+
+function getLevelInfo() {
+  let level = 1;
+  let remainingXP = totalXP;
+  let requiredXP = 100;
+
+  while (remainingXP >= requiredXP) {
+    remainingXP -= requiredXP;
+    level++;
+    requiredXP = 100 + (level - 1) * 50;
+  }
+
+  return {
+    level,
+    currentXP: remainingXP,
+    requiredXP
+  };
+}
+
+function updateProfile() {
+  const info = getLevelInfo();
+  const percentage = (info.currentXP / info.requiredXP) * 100;
+
+  levelName.textContent = "NÍVEL " + info.level;
+  xpText.textContent =
+    info.currentXP + " / " + info.requiredXP + " XP";
+
+  xpFill.style.width = percentage + "%";
+
+  totalXPText.textContent = "EXPERIÊNCIA: " + totalXP + " XP";
+  totalWinsText.textContent = "VITÓRIAS: " + totalWins;
+}
+
+function saveProfile() {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({
+      totalXP: totalXP,
+      totalWins: totalWins
+    }));
+  } catch (e) {
+    // O jogo continua funcionando sem armazenamento.
+  }
+}
+
+function addXP(amount, reason) {
+  const oldLevel = getLevelInfo().level;
+
+  totalXP += amount;
+  saveProfile();
+  updateProfile();
+
+  const newLevel = getLevelInfo().level;
+
+  if (newLevel > oldLevel) {
+    message.textContent =
+      "SUBIU DE NÍVEL! AGORA VOCÊ É NÍVEL " + newLevel + "!";
+  } else if (reason) {
+    message.textContent = reason + " +" + amount + " XP!";
+  }
+}
+
+updateProfile();
 
 let biome = null;
 let trees = [];
@@ -888,7 +1037,7 @@ function updateSpecialEvent() {
               distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5) {
             h.hit = true;
             endGame(false);
-            message.textContent = "VOCE FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";
+            message.textContent = "VOCÊ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";
             return;
           }
         }
@@ -1550,12 +1699,13 @@ function attack() {
     target.respawnTimer=480;
     target.teleporting=false;
 
-    // PONTOS POR DERROTAR MONSTRO
+    // RECOMPENSA POR DERROTAR MONSTRO
     addScore(100);
+    addXP(25,"MONSTRO DERROTADO!");
 
     createParticles(target.x,target.y,target.color,30);
     message.textContent =
-      target.name+" DERROTADO! +100 PONTOS! ELE PODE VOLTAR!";
+      target.name+" DERROTADO! +100 PONTOS E +25 XP!";
   } else {
     message.textContent =
       target.name+" ATINGIDO! VIDA: "+
@@ -1767,11 +1917,12 @@ function updateGame() {
       distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
 
-    // PONTOS POR RECUPERAR O NÚCLEO
+    // RECOMPENSA POR RECUPERAR O NÚCLEO
     addScore(250);
+    addXP(50,"NÚCLEO RECUPERADO!");
 
     message.textContent =
-      "NÚCLEO RECUPERADO! +250 PONTOS! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
+      "NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
 
   if (coreCollected &&
@@ -1803,10 +1954,16 @@ function endGame(won) {
     // BÔNUS DE VITÓRIA
     if (!victoryBonusGiven) {
       addScore(500);
+      addXP(100,"VITÓRIA!");
       victoryBonusGiven=true;
+
+      // REGISTRA A VITÓRIA NO PERFIL
+      totalWins++;
+      saveProfile();
+      updateProfile();
     }
 
-    message.textContent="MISSÃO CONCLUÍDA! VOCÊ SOBREVIVEU! +500 PONTOS!";
+    message.textContent="MISSÃO CONCLUÍDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
   } else {
     gameOver=true;
@@ -1814,7 +1971,6 @@ function endGame(won) {
     restartButton.textContent="RENASCER";
   }
 
-  // ATUALIZA E SALVA O RECORDE
   saveBestScore();
 
   keys={};
@@ -1832,7 +1988,8 @@ function restartGame() {
   particles=[];
   keys={};
 
-  // ZERA A PONTUAÇÃO DA NOVA PARTIDA
+  // ZERA APENAS A PONTUAÇÃO DA NOVA PARTIDA
+  // XP, NÍVEL, VITÓRIAS E RECORDE PERMANECEM SALVOS
   currentScore=0;
   victoryBonusGiven=false;
 
