@@ -43,7 +43,6 @@ canvas {
   height: auto;
   max-height: 62vh;
   margin: auto;
-  background: #65a843;
   border: 2px solid #263b2a;
   touch-action: none;
 }
@@ -116,9 +115,8 @@ button:active {
 </style>
 </head>
 <body>
-
 <h1>CAOS TOTAL</h1>
-<div id="info">ILHA DA ERUPÇÃO — SOBREVIVA AO CAOS!</div>
+<div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 
 <div id="gameArea">
   <canvas id="game" width="800" height="540"></canvas>
@@ -152,6 +150,7 @@ const ctx = canvas.getContext("2d");
 const message = document.getElementById("message");
 const restartPanel = document.getElementById("restartPanel");
 const restartButton = document.getElementById("restartButton");
+const info = document.getElementById("info");
 
 const W = canvas.width;
 const H = canvas.height;
@@ -165,6 +164,71 @@ let meteorTimer = 0;
 let meteors = [];
 let particles = [];
 
+let biome = null;
+let trees = [];
+let rocks = [];
+let decorations = [];
+let routePoints = [];
+
+const biomes = [
+  {
+    name: "FLORESTA TROPICAL",
+    ground: "#70ae48",
+    ground2: "#619b3c",
+    ground3: "#7dbb50",
+    tree: "#205b2c",
+    tree2: "#347c37",
+    trunk: "#68452c",
+    rock: "#777d79",
+    water: "#36a9d6",
+    waterDark: "#176ba0",
+    path: "#b99a62",
+    decoration: "leaf"
+  },
+  {
+    name: "TERRA VULCÂNICA",
+    ground: "#55443b",
+    ground2: "#49372f",
+    ground3: "#695044",
+    tree: "#49382e",
+    tree2: "#74503a",
+    trunk: "#30251f",
+    rock: "#77716b",
+    water: "#e65b23",
+    waterDark: "#8d2418",
+    path: "#a98261",
+    decoration: "lava"
+  },
+  {
+    name: "TERRA CONGELADA",
+    ground: "#c4dce7",
+    ground2: "#a9c9d9",
+    ground3: "#e1f2f8",
+    tree: "#315d70",
+    tree2: "#477f91",
+    trunk: "#604d42",
+    rock: "#8499a5",
+    water: "#57b8df",
+    waterDark: "#246b9b",
+    path: "#e8e1d0",
+    decoration: "snow"
+  },
+  {
+    name: "DESERTO",
+    ground: "#d9b36c",
+    ground2: "#c89b55",
+    ground3: "#e8c982",
+    tree: "#52713a",
+    tree2: "#78954c",
+    trunk: "#76502b",
+    rock: "#8e775b",
+    water: "#4d9da9",
+    waterDark: "#286878",
+    path: "#edcf91",
+    decoration: "cactus"
+  }
+];
+
 const player = {
   x: 95,
   y: 100,
@@ -176,7 +240,6 @@ const player = {
   attackAnimation: 0
 };
 
-// OS TRES MONSTROS
 const monsters = [
   {
     name: "RASTEJANTE",
@@ -220,327 +283,381 @@ const monsters = [
 const core = { x: 390, y: 265, r: 12 };
 const exit = { x: 735, y: 465, r: 24 };
 
-// RIO E PONTE
-function riverY(x) {
-  return 430 - 0.12 * x + 20 * Math.sin(x / 110);
-}
+let riverBase = 380;
+let riverSlope = -0.025;
+let riverWave = 14;
+let riverFrequency = 110;
 
 const bridge = {
-  x: 637,
-  width: 58,
-  length: 180
+  x: 620,
+  width: 62,
+  length: 190
 };
 
-function bridgeBounds() {
-  const center = riverY(bridge.x);
-  return {
-    left: bridge.x - bridge.width / 2,
-    right: bridge.x + bridge.width / 2,
-    top: center - bridge.length / 2,
-    bottom: center + bridge.length / 2
-  };
+function random(min, max) {
+  return min + Math.random() * (max - min);
 }
-
-// VEGETACAO
-const trees = [
-  {x:50,y:250},{x:105,y:340},{x:160,y:225},
-  {x:220,y:100},{x:260,y:360},{x:320,y:165},
-  {x:350,y:440},{x:445,y:100},{x:485,y:310},
-  {x:520,y:190},{x:570,y:480},{x:710,y:180},
-  {x:750,y:280},{x:120,y:465},{x:280,y:485},
-  {x:460,y:470},{x:550,y:90},{x:700,y:90},
-  {x:210,y:290},{x:300,y:230},{x:410,y:390},
-  {x:90,y:175},{x:180,y:400},{x:750,y:390},
-  {x:490,y:65},{x:40,y:390},{x:350,y:80},
-  {x:570,y:250},{x:720,y:510},{x:240,y:180},
-  {x:440,y:220},{x:150,y:70},{x:520,y:400},
-  {x:670,y:250},{x:310,y:310},{x:80,y:300},
-  {x:390,y:475},{x:600,y:130}
-];
-
-const rocks = [
-  {x:190,y:145,s:12},{x:285,y:125,s:11},
-  {x:345,y:330,s:13},{x:455,y:175,s:12},
-  {x:500,y:250,s:10},{x:250,y:420,s:12},
-  {x:540,y:350,s:11},{x:700,y:320,s:12},
-  {x:390,y:190,s:10},{x:130,y:280,s:11},
-  {x:580,y:160,s:12},{x:740,y:120,s:10}
-];
 
 function distance(x1,y1,x2,y2) {
   return Math.hypot(x1-x2,y1-y2);
 }
 
-// FUNDO MELHORADO
+function riverY(x) {
+  return riverBase + riverSlope*x +
+    riverWave*Math.sin(x/riverFrequency);
+}
+
+function bridgeBounds() {
+  const center = riverY(bridge.x);
+  return {
+    left: bridge.x-bridge.width/2,
+    right: bridge.x+bridge.width/2,
+    top: center-bridge.length/2,
+    bottom: center+bridge.length/2
+  };
+}
+
+function pointToSegmentDistance(px,py,a,b) {
+  const dx = b.x-a.x;
+  const dy = b.y-a.y;
+  const length2 = dx*dx+dy*dy;
+  if (!length2) return distance(px,py,a.x,a.y);
+
+  let t = ((px-a.x)*dx+(py-a.y)*dy)/length2;
+  t = Math.max(0,Math.min(1,t));
+
+  const x = a.x+t*dx;
+  const y = a.y+t*dy;
+  return distance(px,py,x,y);
+}
+
+function distanceFromRoute(x,y) {
+  let best = Infinity;
+  for (let i=0;i<routePoints.length-1;i++) {
+    best = Math.min(
+      best,
+      pointToSegmentDistance(
+        x,y,routePoints[i],routePoints[i+1]
+      )
+    );
+  }
+  return best;
+}
+
+function generateMap() {
+  biome = biomes[Math.floor(Math.random()*biomes.length)];
+
+  riverBase = random(350,390);
+  riverSlope = random(-0.035,0.025);
+  riverWave = random(10,19);
+  riverFrequency = random(95,145);
+
+  bridge.x = Math.floor(random(535,690));
+
+  player.x = 95;
+  player.y = 100;
+
+  core.x = random(250,430);
+  core.y = random(170,255);
+
+  exit.x = random(690,755);
+  exit.y = random(455,495);
+
+  const bridgeY = riverY(bridge.x);
+  const bridgeTop = bridgeY-78;
+  const bridgeBottom = bridgeY+78;
+
+  routePoints = [
+    {x:player.x,y:player.y},
+    {x:core.x,y:core.y},
+    {x:bridge.x,y:bridgeTop},
+    {x:bridge.x,y:bridgeBottom},
+    {x:exit.x,y:exit.y}
+  ];
+
+  trees = [];
+  rocks = [];
+  decorations = [];
+
+  // Vegetação e obstáculos são sorteados,
+  // mas ficam afastados do caminho obrigatório.
+  let attempts = 0;
+
+  while (trees.length < 29 && attempts < 1500) {
+    attempts++;
+
+    const x = random(35,W-35);
+    const y = random(75,H-35);
+
+    if (Math.abs(y-riverY(x)) < 55) continue;
+    if (distanceFromRoute(x,y) < 48) continue;
+    if (distance(x,y,bridge.x,bridgeY) < 100) continue;
+    if (distance(x,y,core.x,core.y) < 48) continue;
+    if (distance(x,y,exit.x,exit.y) < 55) continue;
+    if (distance(x,y,player.x,player.y) < 65) continue;
+
+    let nearTree = false;
+    for (const t of trees) {
+      if (distance(x,y,t.x,t.y)<42) {
+        nearTree = true;
+        break;
+      }
+    }
+    if (nearTree) continue;
+
+    trees.push({x,y});
+  }
+
+  attempts = 0;
+  while (rocks.length < 15 && attempts < 1200) {
+    attempts++;
+
+    const x = random(35,W-35);
+    const y = random(75,H-35);
+    const size = random(9,15);
+
+    if (Math.abs(y-riverY(x)) < 52) continue;
+    if (distanceFromRoute(x,y) < 42) continue;
+    if (distance(x,y,core.x,core.y) < 40) continue;
+    if (distance(x,y,exit.x,exit.y) < 45) continue;
+    if (distance(x,y,bridge.x,bridgeY) < 95) continue;
+
+    let blocked = false;
+    for (const t of trees) {
+      if (distance(x,y,t.x,t.y)<28) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) continue;
+
+    rocks.push({x,y,s:size});
+  }
+
+  // Pequenos detalhes decorativos do bioma.
+  for (let i=0;i<55;i++) {
+    decorations.push({
+      x:random(10,W-10),
+      y:random(10,H-10),
+      size:random(2,5),
+      angle:random(0,Math.PI*2)
+    });
+  }
+
+  // Monstros sorteados em posições diferentes.
+  const monsterZones = [
+    {minX:180,maxX:340,minY:280,maxY:360},
+    {minX:480,maxX:730,minY:180,maxY:290},
+    {minX:350,maxX:530,minY:300,maxY:360}
+  ];
+
+  monsters.forEach((m,index) => {
+    const zone = monsterZones[index];
+    let position = null;
+
+    for (let i=0;i<100;i++) {
+      const x = random(zone.minX,zone.maxX);
+      const y = random(zone.minY,zone.maxY);
+
+      if (Math.abs(y-riverY(x)) < 48) continue;
+      if (distanceFromRoute(x,y)<35) continue;
+      if (distance(x,y,player.x,player.y)<115) continue;
+      if (distance(x,y,core.x,core.y)<75) continue;
+      if (distance(x,y,exit.x,exit.y)<75) continue;
+
+      position = {x,y};
+      break;
+    }
+
+    if (!position) {
+      position = {
+        x: 220+index*180,
+        y: 300
+      };
+    }
+
+    m.x = position.x;
+    m.y = position.y;
+    m.spawnX = position.x;
+    m.spawnY = position.y;
+  });
+
+  info.textContent = biome.name+" — SOBREVIVA AO CAOS!";
+}
+
 function drawBackground() {
-  // Grama com degradê
-  const grass = ctx.createLinearGradient(0,0,0,H);
-  grass.addColorStop(0,"#82bd50");
-  grass.addColorStop(1,"#4d8737");
-  ctx.fillStyle = grass;
+  ctx.fillStyle = biome.ground;
   ctx.fillRect(0,0,W,H);
 
-  // Pequenas manchas de vegetação
-  for (let i=0; i<180; i++) {
-    const x=(i*137)%W;
-    const y=(i*83)%H;
-    ctx.fillStyle=i%2 ? "#619b3c" : "#7dbb50";
-    ctx.fillRect(x,y,3,3);
+  for (const d of decorations) {
+    ctx.save();
+    ctx.translate(d.x,d.y);
+    ctx.rotate(d.angle);
+
+    if (biome.decoration==="snow") {
+      ctx.fillStyle = "#f4fcff";
+      ctx.beginPath();
+      ctx.arc(0,0,d.size,0,Math.PI*2);
+      ctx.fill();
+    } else if (biome.decoration==="lava") {
+      ctx.fillStyle = Math.random()>0.5 ? "#a83b1d" : "#70402d";
+      ctx.fillRect(-d.size,-d.size,d.size*2,d.size*2);
+    } else if (biome.decoration==="cactus") {
+      ctx.fillStyle = "#c69a5a";
+      ctx.fillRect(-d.size,-1,d.size*2,2);
+    } else {
+      ctx.fillStyle = Math.random()>0.5 ?
+        biome.ground2 : biome.ground3;
+      ctx.fillRect(-d.size,-d.size,3,3);
+    }
+
+    ctx.restore();
   }
 
-  // Manchas de grama e flores
-  for (let i=0; i<65; i++) {
-    const x=(i*97+35)%W;
-    const y=(i*61+20)%H;
-    ctx.fillStyle=i%2 ? "#397c36" : "#a0ca58";
-    ctx.beginPath();
-    ctx.arc(x,y,2+(i%3),0,Math.PI*2);
-    ctx.fill();
+  // Caminho seguro entre nascimento, núcleo,
+  // ponte e saída.
+  ctx.strokeStyle = biome.path;
+  ctx.lineWidth = 34;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(routePoints[0].x,routePoints[0].y);
+  for (let i=1;i<routePoints.length;i++) {
+    ctx.lineTo(routePoints[i].x,routePoints[i].y);
   }
-
-  // Trilhas
-  ctx.strokeStyle="#94764b";
-  ctx.lineWidth=42;
-  ctx.lineCap="round";
-  ctx.beginPath();
-  ctx.moveTo(40,120);
-  ctx.quadraticCurveTo(260,170,390,265);
-  ctx.quadraticCurveTo(570,350,735,465);
   ctx.stroke();
 
-  ctx.strokeStyle="#c8a978";
-  ctx.lineWidth=30;
+  // Rio ou canal de lava.
   ctx.beginPath();
-  ctx.moveTo(40,120);
-  ctx.quadraticCurveTo(260,170,390,265);
-  ctx.quadraticCurveTo(570,350,735,465);
-  ctx.stroke();
-
-  // Rio: margem escura
-  ctx.beginPath();
-  for (let x=0; x<=W; x+=5) {
-    const y=riverY(x);
+  for (let x=0;x<=W;x+=5) {
+    const y = riverY(x);
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
-  ctx.strokeStyle="#174e45";
-  ctx.lineWidth=78;
-  ctx.lineCap="round";
-  ctx.stroke();
-
-  // Água
-  ctx.beginPath();
-  for (let x=0; x<=W; x+=5) {
-    const y=riverY(x);
-    if (x===0) ctx.moveTo(x,y);
-    else ctx.lineTo(x,y);
-  }
-  ctx.strokeStyle="#176ba0";
-  ctx.lineWidth=68;
+  ctx.strokeStyle = biome.waterDark;
+  ctx.lineWidth = 70;
+  ctx.lineCap = "round";
   ctx.stroke();
 
   ctx.beginPath();
-  for (let x=0; x<=W; x+=5) {
-    const y=riverY(x);
+  for (let x=0;x<=W;x+=5) {
+    const y = riverY(x);
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
-  ctx.strokeStyle="#36a9d6";
-  ctx.lineWidth=52;
+  ctx.strokeStyle = biome.water;
+  ctx.lineWidth = 53;
   ctx.stroke();
 
-  // Reflexos animados da água
-  for (let i=0; i<18; i++) {
-    const x=((i*53+gameTime*1.1)%790)+5;
-    const y=riverY(x)+Math.sin(gameTime/18+i)*12;
-    ctx.strokeStyle=i%2 ? "#a3eaff" : "#68d4ed";
-    ctx.globalAlpha=0.45;
-    ctx.lineWidth=2;
-    ctx.beginPath();
-    ctx.moveTo(x-7,y);
-    ctx.lineTo(x+7,y-2);
-    ctx.stroke();
-  }
-  ctx.globalAlpha=1;
+  // Ponte sempre atravessando o rio.
+  const b = bridgeBounds();
 
-  // Ponte: mantida na posição original
-  const b=bridgeBounds();
-  ctx.fillStyle="#3d291c";
-  ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
-  ctx.fillStyle="#ad7740";
-  ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
+  ctx.fillStyle = "#49301e";
+  ctx.fillRect(
+    b.left-7,b.top-5,
+    bridge.width+14,bridge.length+10
+  );
 
-  ctx.fillStyle="#d39a59";
-  ctx.fillRect(b.left+5,b.top+3,bridge.width-10,bridge.length-6);
+  ctx.fillStyle =
+    biome.decoration==="snow" ? "#c7d5d9" : "#ad7740";
 
-  for (let y=b.top+8; y<b.bottom; y+=18) {
-    ctx.strokeStyle="#704522";
-    ctx.lineWidth=3;
+  ctx.fillRect(
+    b.left,b.top,
+    bridge.width,bridge.length
+  );
+
+  for (let y=b.top+8;y<b.bottom;y+=18) {
+    ctx.strokeStyle = "#704522";
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(b.left,y);
     ctx.lineTo(b.right,y);
     ctx.stroke();
   }
 
-  // Corrimãos da ponte
-  ctx.strokeStyle="#56391f";
-  ctx.lineWidth=4;
-  ctx.beginPath();
-  ctx.moveTo(b.left+2,b.top);
-  ctx.lineTo(b.left+2,b.bottom);
-  ctx.moveTo(b.right-2,b.top);
-  ctx.lineTo(b.right-2,b.bottom);
-  ctx.stroke();
-
-  // Vulcão com montanha em camadas
-  ctx.fillStyle="#354b37";
-  ctx.beginPath();
-  ctx.moveTo(520,135);
-  ctx.lineTo(575,45);
-  ctx.lineTo(625,18);
-  ctx.lineTo(680,48);
-  ctx.lineTo(770,135);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle="#514337";
-  ctx.beginPath();
-  ctx.moveTo(555,130);
-  ctx.lineTo(610,35);
-  ctx.lineTo(650,22);
-  ctx.lineTo(700,55);
-  ctx.lineTo(750,130);
-  ctx.closePath();
-  ctx.fill();
-
-  // Cratera
-  ctx.fillStyle="#211f1d";
-  ctx.beginPath();
-  ctx.ellipse(650,76,49,19,0,0,Math.PI*2);
-  ctx.fill();
-
-  // Lava
-  ctx.shadowColor="#ff4b12";
-  ctx.shadowBlur=20;
-  ctx.fillStyle="#e65b23";
-  ctx.beginPath();
-  ctx.ellipse(650,78,35,12,0,0,Math.PI*2);
-  ctx.fill();
-
-  ctx.fillStyle="#ffb52e";
-  ctx.beginPath();
-  ctx.ellipse(650,78,21,7,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.shadowBlur=0;
-
-  // Rachaduras de lava na montanha
-  ctx.strokeStyle="#ff6b20";
-  ctx.lineWidth=4;
-  ctx.beginPath();
-  ctx.moveTo(620,91);
-  ctx.lineTo(612,108);
-  ctx.lineTo(620,120);
-  ctx.moveTo(679,91);
-  ctx.lineTo(690,108);
-  ctx.lineTo(683,124);
-  ctx.stroke();
-
-  // Fumaça animada
-  for (let i=0; i<7; i++) {
-    const rise=(gameTime*0.45+i*23)%100;
-    const x=650+Math.sin(gameTime/30+i*2)*12+i*3-9;
-    const y=65-rise;
-    const radius=9+rise*0.13;
-
-    ctx.globalAlpha=0.35*(1-rise/120);
-    ctx.fillStyle=i%2 ? "#777b78" : "#a0a09a";
+  // Elementos especiais do bioma.
+  if (biome.decoration==="lava") {
+    ctx.fillStyle = "#342b28";
     ctx.beginPath();
-    ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.moveTo(610,25);
+    ctx.lineTo(680,25);
+    ctx.lineTo(750,130);
+    ctx.lineTo(555,130);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#ff5b19";
+    ctx.beginPath();
+    ctx.arc(650,78,25,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffca39";
+    ctx.beginPath();
+    ctx.arc(650,78,12,0,Math.PI*2);
     ctx.fill();
   }
-  ctx.globalAlpha=1;
 
-  // Montanhas nas bordas
-  ctx.fillStyle="#52634a";
-  ctx.beginPath();
-  ctx.moveTo(0,0);
-  ctx.lineTo(80,0);
-  ctx.lineTo(30,65);
-  ctx.closePath();
-  ctx.fill();
+  if (biome.decoration==="snow") {
+    ctx.fillStyle = "#e9f8ff";
+    for (let i=0;i<8;i++) {
+      const x = i*110+35;
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x+45,0);
+      ctx.lineTo(x+15,55);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 
-  ctx.beginPath();
-  ctx.moveTo(800,0);
-  ctx.lineTo(730,0);
-  ctx.lineTo(785,75);
-  ctx.closePath();
-  ctx.fill();
-
-  // Pedras decorativas nas margens
-  for (let i=0; i<12; i++) {
-    const x=(i*71+18)%W;
-    const y=riverY(x)+(i%2 ? -39 : 39);
-    ctx.fillStyle="#64766a";
-    ctx.beginPath();
-    ctx.ellipse(x,y,7,4,-0.3,0,Math.PI*2);
-    ctx.fill();
+  if (biome.decoration==="cactus") {
+    ctx.fillStyle = "#98734a";
+    ctx.fillRect(0,0,W,8);
   }
 }
 
-// ARVORES MAIS DETALHADAS
 function drawTrees() {
   for (const t of trees) {
-    // Sombra
-    ctx.fillStyle="#31512c";
+    if (biome.decoration==="cactus") {
+      ctx.fillStyle = "#315d35";
+      ctx.fillRect(t.x-5,t.y-14,10,34);
+      ctx.fillRect(t.x-15,t.y-5,10,7);
+      ctx.fillRect(t.x-15,t.y-5,6,17);
+      ctx.fillRect(t.x+5,t.y-1,11,7);
+      ctx.fillRect(t.x+10,t.y-12,6,18);
+      continue;
+    }
+
+    ctx.fillStyle = biome.trunk;
+    ctx.fillRect(t.x-4,t.y,8,14);
+
+    ctx.fillStyle = biome.tree;
     ctx.beginPath();
-    ctx.ellipse(t.x+3,t.y+8,17,8,0,0,Math.PI*2);
+    ctx.arc(t.x,t.y-5,17,0,Math.PI*2);
     ctx.fill();
 
-    // Tronco
-    ctx.fillStyle="#68452c";
-    ctx.fillRect(t.x-5,t.y-2,10,18);
-
-    ctx.fillStyle="#96613a";
-    ctx.fillRect(t.x-2,t.y,3,14);
-
-    // Copa escura
-    ctx.fillStyle="#174b29";
+    ctx.fillStyle = biome.tree2;
     ctx.beginPath();
-    ctx.arc(t.x,t.y-9,20,0,Math.PI*2);
+    ctx.arc(t.x-7,t.y-11,10,0,Math.PI*2);
     ctx.fill();
 
-    // Copa principal
-    ctx.fillStyle="#286b32";
-    ctx.beginPath();
-    ctx.arc(t.x-5,t.y-13,14,0,Math.PI*2);
-    ctx.fill();
-
-    ctx.fillStyle="#398a3d";
-    ctx.beginPath();
-    ctx.arc(t.x+7,t.y-17,11,0,Math.PI*2);
-    ctx.fill();
-
-    // Brilho
-    ctx.fillStyle="#70ad45";
-    ctx.beginPath();
-    ctx.arc(t.x-7,t.y-20,5,0,Math.PI*2);
-    ctx.fill();
+    if (biome.decoration==="snow") {
+      ctx.fillStyle = "#f2fbff";
+      ctx.beginPath();
+      ctx.arc(t.x,t.y-17,8,0,Math.PI*2);
+      ctx.fill();
+    }
   }
 }
 
 function drawRocks() {
   for (const r of rocks) {
-    ctx.fillStyle="#59645c";
-    ctx.beginPath();
-    ctx.ellipse(r.x+2,r.y+4,r.s+2,r.s*.7,0,0,Math.PI*2);
-    ctx.fill();
-
-    ctx.fillStyle="#777d79";
+    ctx.fillStyle = biome.rock;
     ctx.beginPath();
     ctx.arc(r.x,r.y,r.s,0,Math.PI*2);
     ctx.fill();
 
-    ctx.fillStyle="#aeb4ae";
+    ctx.fillStyle = "#ffffff55";
     ctx.beginPath();
     ctx.arc(r.x-3,r.y-4,r.s/3,0,Math.PI*2);
     ctx.fill();
@@ -548,22 +665,22 @@ function drawRocks() {
 }
 
 function drawPlayer() {
-  ctx.fillStyle="#31512c";
+  ctx.fillStyle = "#31512c";
   ctx.beginPath();
   ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle="#163d8a";
+  ctx.fillStyle = "#163d8a";
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle="#38a6ff";
+  ctx.fillStyle = "#38a6ff";
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle="white";
+  ctx.fillStyle = "white";
   ctx.beginPath();
   ctx.arc(
     player.x+player.facingX*5-2,
@@ -573,13 +690,13 @@ function drawPlayer() {
   ctx.fill();
 
   if (player.attackAnimation>0) {
-    const angle=Math.atan2(player.facingY,player.facingX);
+    const angle = Math.atan2(player.facingY,player.facingX);
     ctx.save();
     ctx.translate(player.x,player.y);
     ctx.rotate(angle);
-    ctx.strokeStyle="#fff06a";
-    ctx.lineWidth=7;
-    ctx.lineCap="round";
+    ctx.strokeStyle = "#fff06a";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.arc(0,0,39,-0.85,0.85);
     ctx.stroke();
@@ -590,70 +707,72 @@ function drawPlayer() {
 function drawMonster(monster) {
   if (!monster.alive || monster.teleporting) return;
 
-  ctx.fillStyle="#31512c";
+  ctx.fillStyle = "#31512c";
   ctx.beginPath();
   ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);
   ctx.fill();
 
   if (monster.kind==="saltador") {
-    ctx.shadowColor="#bd55ff";
-    ctx.shadowBlur=15;
+    ctx.shadowColor = "#bd55ff";
+    ctx.shadowBlur = 15;
   }
 
-  ctx.fillStyle=monster.hitFlash>0 ? "#ffffff" : monster.darkColor;
+  ctx.fillStyle = monster.hitFlash>0 ?
+    "#ffffff" : monster.darkColor;
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle=monster.hitFlash>0 ? "#ffffff" : monster.color;
+  ctx.fillStyle = monster.hitFlash>0 ?
+    "#ffffff" : monster.color;
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);
   ctx.fill();
 
-  ctx.shadowBlur=0;
+  ctx.shadowBlur = 0;
 
-  ctx.fillStyle="red";
+  ctx.fillStyle = "red";
   ctx.beginPath();
   ctx.arc(monster.x-6,monster.y-4,3,0,Math.PI*2);
   ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle="#333";
+  ctx.fillStyle = "#333";
   ctx.fillRect(monster.x-20,monster.y-30,40,6);
 
-  ctx.fillStyle="#ef4444";
+  ctx.fillStyle = "#ef4444";
   ctx.fillRect(
     monster.x-20,monster.y-30,
     40*(monster.health/monster.maxHealth),6
   );
 
-  ctx.fillStyle="white";
-  ctx.font="bold 10px Arial";
-  ctx.textAlign="center";
+  ctx.fillStyle = "white";
+  ctx.font = "bold 10px Arial";
+  ctx.textAlign = "center";
   ctx.fillText(monster.name,monster.x,monster.y-35);
-  ctx.textAlign="left";
+  ctx.textAlign = "left";
 }
 
 function drawCore() {
   if (coreCollected) return;
 
-  ctx.fillStyle="#ffdb32";
-  ctx.shadowColor="#fff000";
-  ctx.shadowBlur=20;
+  ctx.fillStyle = "#ffdb32";
+  ctx.shadowColor = "#fff000";
+  ctx.shadowBlur = 20;
   ctx.beginPath();
-  ctx.arc(core.x,core.y,core.r+Math.sin(gameTime/8)*2,0,Math.PI*2);
+  ctx.arc(core.x,core.y,core.r,0,Math.PI*2);
   ctx.fill();
-  ctx.shadowBlur=0;
+  ctx.shadowBlur = 0;
 }
 
 function drawExit() {
-  ctx.fillStyle="#123fbd";
+  ctx.fillStyle = "#123fbd";
   ctx.beginPath();
   ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);
   ctx.fill();
 
-  ctx.strokeStyle="#70e5ff";
-  ctx.lineWidth=4;
+  ctx.strokeStyle = "#70e5ff";
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(exit.x,exit.y,exit.r-7,0,Math.PI*2);
   ctx.stroke();
@@ -661,14 +780,14 @@ function drawExit() {
 
 function drawMeteors() {
   for (const m of meteors) {
-    ctx.strokeStyle="#ffb52e";
-    ctx.lineWidth=5;
+    ctx.strokeStyle = "#ffb52e";
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(m.x-18,m.y-25);
     ctx.lineTo(m.x,m.y);
     ctx.stroke();
 
-    ctx.fillStyle="#f04422";
+    ctx.fillStyle = "#f04422";
     ctx.beginPath();
     ctx.arc(m.x,m.y,9,0,Math.PI*2);
     ctx.fill();
@@ -677,19 +796,20 @@ function drawMeteors() {
 
 function drawParticles() {
   for (const p of particles) {
-    ctx.globalAlpha=Math.max(0,p.life/25);
-    ctx.fillStyle=p.color;
+    ctx.globalAlpha = Math.max(0,p.life/25);
+    ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
     ctx.fill();
   }
-  ctx.globalAlpha=1;
+  ctx.globalAlpha = 1;
 }
 
 function createParticles(x,y,color,amount) {
   for (let i=0;i<amount;i++) {
-    const angle=Math.random()*Math.PI*2;
-    const speed=1+Math.random()*3;
+    const angle = Math.random()*Math.PI*2;
+    const speed = 1+Math.random()*3;
+
     particles.push({
       x,y,
       vx:Math.cos(angle)*speed,
@@ -703,15 +823,14 @@ function createParticles(x,y,color,amount) {
 
 function updateParticles() {
   for (let i=particles.length-1;i>=0;i--) {
-    const p=particles[i];
-    p.x+=p.vx;
-    p.y+=p.vy;
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
     p.life--;
     if (p.life<=0) particles.splice(i,1);
   }
 }
 
-// COLISOES DO JOGADOR
 function canMoveTo(x,y) {
   if (x<25 || x>W-25 || y<25 || y>H-25) return false;
 
@@ -723,7 +842,7 @@ function canMoveTo(x,y) {
     if (distance(x,y,r.x,r.y)<player.r+r.s*.65) return false;
   }
 
-  const b=bridgeBounds();
+  const b = bridgeBounds();
   const onBridge =
     x>=b.left-player.r &&
     x<=b.right+player.r &&
@@ -732,13 +851,13 @@ function canMoveTo(x,y) {
 
   if (onBridge) return true;
   if (Math.abs(y-riverY(x))<34) return false;
+
   return true;
 }
 
-// MOVIMENTO DO JOGADOR
 function movePlayer() {
-  let dx=0;
-  let dy=0;
+  let dx = 0;
+  let dy = 0;
 
   if (keys.up) dy--;
   if (keys.down) dy++;
@@ -751,18 +870,17 @@ function movePlayer() {
   }
 
   if (dx!==0 || dy!==0) {
-    player.facingX=dx;
-    player.facingY=dy;
+    player.facingX = dx;
+    player.facingY = dy;
   }
 
-  const nx=player.x+dx*player.speed;
-  const ny=player.y+dy*player.speed;
+  const nx = player.x+dx*player.speed;
+  const ny = player.y+dy*player.speed;
 
   if (canMoveTo(nx,player.y)) player.x=nx;
   if (canMoveTo(player.x,ny)) player.y=ny;
 }
 
-// COMBATE
 function attack() {
   if (gameOver || victory) return;
   if (player.attackCooldown>0) return;
@@ -776,13 +894,13 @@ function attack() {
     "#ffe66d",7
   );
 
-  let target=null;
-  let nearestDistance=58;
+  let target = null;
+  let nearestDistance = 58;
 
   for (const monster of monsters) {
     if (!monster.alive || monster.teleporting) continue;
 
-    const d=distance(player.x,player.y,monster.x,monster.y);
+    const d = distance(player.x,player.y,monster.x,monster.y);
     if (d<=nearestDistance) {
       nearestDistance=d;
       target=monster;
@@ -790,16 +908,17 @@ function attack() {
   }
 
   if (!target) {
-    message.textContent="Você atacou, mas não acertou nenhum monstro!";
+    message.textContent =
+      "Você atacou, mas não acertou nenhum monstro!";
     return;
   }
 
   target.health--;
   target.hitFlash=8;
 
-  let dx=target.x-player.x;
-  let dy=target.y-player.y;
-  const length=Math.hypot(dx,dy) || 1;
+  let dx = target.x-player.x;
+  let dy = target.y-player.y;
+  const length = Math.hypot(dx,dy) || 1;
 
   target.knockbackX=(dx/length)*12;
   target.knockbackY=(dy/length)*12;
@@ -811,26 +930,26 @@ function attack() {
     target.respawnTimer=480;
     target.teleporting=false;
     createParticles(target.x,target.y,target.color,30);
-    message.textContent=target.name+" DERROTADO! ELE PODE VOLTAR!";
+    message.textContent =
+      target.name+" DERROTADO! ELE PODE VOLTAR!";
   } else {
-    message.textContent=
+    message.textContent =
       target.name+" ATINGIDO! VIDA: "+
       target.health+"/"+target.maxHealth;
   }
 }
 
-// LOCAL SEGURO PARA TELETRANSPORTE
 function findTeleportPosition(monster) {
-  for (let i=0; i<70; i++) {
-    const angle=Math.random()*Math.PI*2;
-    const radius=85+Math.random()*45;
-    const x=player.x+Math.cos(angle)*radius;
-    const y=player.y+Math.sin(angle)*radius;
+  for (let i=0;i<70;i++) {
+    const angle = Math.random()*Math.PI*2;
+    const radius = 85+Math.random()*45;
+    const x = player.x+Math.cos(angle)*radius;
+    const y = player.y+Math.sin(angle)*radius;
 
     if (x<35 || x>W-35 || y<35 || y>H-35) continue;
     if (distance(x,y,player.x,player.y)<75) continue;
 
-    let blocked=false;
+    let blocked = false;
 
     for (const t of trees) {
       if (distance(x,y,t.x,t.y-4)<monster.r+18) {
@@ -857,7 +976,7 @@ function findTeleportPosition(monster) {
     }
     if (blocked) continue;
 
-    const b=bridgeBounds();
+    const b = bridgeBounds();
     const onBridge =
       x>=b.left && x<=b.right &&
       y>=b.top && y<=b.bottom;
@@ -866,10 +985,10 @@ function findTeleportPosition(monster) {
 
     return {x,y};
   }
+
   return null;
 }
 
-// COMPORTAMENTO DO SALTADOR
 function updateSaltador(monster) {
   if (!coreCollected) return false;
 
@@ -877,7 +996,7 @@ function updateSaltador(monster) {
     monster.teleportTimer--;
 
     if (monster.teleportTimer<=0) {
-      const position=findTeleportPosition(monster);
+      const position = findTeleportPosition(monster);
 
       if (position) {
         monster.x=position.x;
@@ -906,10 +1025,10 @@ function updateSaltador(monster) {
   monster.teleporting=true;
   monster.teleportTimer=18;
   createParticles(monster.x,monster.y,"#bd55ff",28);
+
   return true;
 }
 
-// MOVIMENTO DOS MONSTROS
 function moveMonster(monster) {
   if (!monster.alive) {
     monster.respawnTimer--;
@@ -929,7 +1048,8 @@ function moveMonster(monster) {
         monster.teleportCooldown=80;
       }
 
-      message.textContent="UM "+monster.name+" APARECEU NOVAMENTE!";
+      message.textContent =
+        "UM "+monster.name+" APARECEU NOVAMENTE!";
     }
     return;
   }
@@ -980,7 +1100,6 @@ function moveMonster(monster) {
   }
 }
 
-// METEOROS
 function createMeteor() {
   const x=70+Math.random()*660;
   const y=50+Math.random()*400;
@@ -1000,7 +1119,6 @@ function updateMeteors() {
   }
 }
 
-// ATUALIZACAO DO JOGO
 function updateGame() {
   if (gameOver || victory) return;
 
@@ -1019,7 +1137,7 @@ function updateGame() {
   if (!coreCollected &&
       distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
-    message.textContent=
+    message.textContent =
       "NUCLEO RECUPERADO! OS MONSTROS ESTAO ATRAS DE VOCE!";
   }
 
@@ -1031,6 +1149,7 @@ function updateGame() {
 
   if (gameTime>1200) {
     meteorTimer++;
+
     if (meteorTimer>170) {
       createMeteor();
       meteorTimer=0;
@@ -1042,7 +1161,6 @@ function updateGame() {
   updateParticles();
 }
 
-// FINAL DA PARTIDA
 function endGame(won) {
   if (gameOver || victory) return;
 
@@ -1060,7 +1178,6 @@ function endGame(won) {
   restartPanel.classList.add("show");
 }
 
-// REINICIAR PARTIDA SEM RECARREGAR A PAGINA
 function restartGame() {
   gameOver=false;
   victory=false;
@@ -1072,16 +1189,15 @@ function restartGame() {
   particles=[];
   keys={};
 
-  player.x=95;
-  player.y=100;
+  // Gera um novo mundo para a próxima partida.
+  generateMap();
+
   player.facingX=1;
   player.facingY=0;
   player.attackCooldown=0;
   player.attackAnimation=0;
 
   for (const monster of monsters) {
-    monster.x=monster.spawnX;
-    monster.y=monster.spawnY;
     monster.health=monster.maxHealth;
     monster.alive=true;
     monster.respawnTimer=0;
@@ -1097,11 +1213,10 @@ function restartGame() {
   }
 
   restartPanel.classList.remove("show");
-  message.textContent=
-    "Recupere o núcleo, ataque os monstros e alcance a saída!";
+  message.textContent =
+    "Novo mundo criado! Recupere o núcleo e alcance a saída!";
 }
 
-// DESENHO GERAL
 function draw() {
   drawBackground();
   drawTrees();
@@ -1151,10 +1266,12 @@ function draw() {
     ctx.fillStyle=victory ? "#9cff76" : "#ff7777";
     ctx.font="bold 34px Arial";
     ctx.textAlign="center";
+
     ctx.fillText(
       victory ? "MISSAO CONCLUIDA!" : "ELIMINADO!",
       W/2,H/2
     );
+
     ctx.textAlign="left";
   }
 }
@@ -1215,6 +1332,8 @@ window.addEventListener("keyup",e=>{
   if (e.key==="ArrowRight" || e.key==="d") keys.right=false;
 });
 
+// Primeiro mundo aleatório.
+generateMap();
 loop();
 </script>
 </body>
