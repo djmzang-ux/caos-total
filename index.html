@@ -146,14 +146,32 @@ canvas {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 18px;
+  padding: 0 22px;
   gap: 10px;
 }
-.pad {
-  display: grid;
-  grid-template-columns: 48px 48px 48px;
-  grid-template-rows: 48px 48px 48px;
-  gap: 4px;
+#joystick {
+  width: 138px;
+  height: 138px;
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #42596b, #1b2b39);
+  border: 4px solid #78909f;
+  box-shadow: inset 0 3px 12px #0009, 0 4px 8px #0008;
+  touch-action: none;
+}
+#joystickKnob {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a9d8ed, #39718e 70%);
+  border: 3px solid #d6efff;
+  box-shadow: 0 4px 8px #0008;
+  pointer-events: none;
 }
 button {
   border: 2px solid #ffffff55;
@@ -167,9 +185,6 @@ button {
 button:active {
   background: #52758b;
 }
-.empty {
-  visibility: hidden;
-}
 #action {
   width: 105px;
   height: 65px;
@@ -181,13 +196,25 @@ button:active {
   color: #fef3c7;
   min-height: 18px;
 }
+@media (max-width: 420px) {
+  #joystick {
+    width: 125px;
+    height: 125px;
+  }
+  #joystickKnob {
+    width: 54px;
+    height: 54px;
+  }
+  #controls {
+    padding: 0 14px;
+  }
+}
 </style>
 </head>
 <body>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 
-<!-- PERFIL E EVOLUÇÃO -->
 <div id="profile">
   <div id="profileTop">
     <span id="levelName">NÍVEL 1</span>
@@ -200,8 +227,6 @@ button:active {
     <span id="totalXP">EXPERIÊNCIA: 0 XP</span>
     <span id="totalWins">VITÓRIAS: 0</span>
   </div>
-
-  <!-- RECOMPENSAS DESBLOQUEÁVEIS -->
   <div class="rewardSelectors">
     <label>
       TÍTULO:
@@ -222,16 +247,8 @@ button:active {
 </div>
 
 <div id="controls">
-  <div class="pad">
-    <button class="empty"></button>
-    <button data-dir="up">▲</button>
-    <button class="empty"></button>
-    <button data-dir="left">◀</button>
-    <button class="empty"></button>
-    <button data-dir="right">▶</button>
-    <button class="empty"></button>
-    <button data-dir="down">▼</button>
-    <button class="empty"></button>
+  <div id="joystick">
+    <div id="joystickKnob"></div>
   </div>
   <button id="action">ATAQUE</button>
 </div>
@@ -362,17 +379,10 @@ function getLevelInfo() {
   };
 }
 
-// ATUALIZA OS TÍTULOS E VISUAIS DISPONÍVEIS
 function updateRewards() {
   const level = getLevelInfo().level;
-
-  const availableTitles = titlesUnlocked.filter(
-    item => level >= item.level
-  );
-
-  const availableSkins = skinsUnlocked.filter(
-    item => level >= item.level
-  );
+  const availableTitles = titlesUnlocked.filter(item => level >= item.level);
+  const availableSkins = skinsUnlocked.filter(item => level >= item.level);
 
   if (!availableTitles.some(item => item.name === selectedTitle)) {
     selectedTitle = availableTitles[0].name;
@@ -383,7 +393,6 @@ function updateRewards() {
   }
 
   titleSelect.innerHTML = "";
-
   availableTitles.forEach(item => {
     const option = document.createElement("option");
     option.value = item.name;
@@ -392,7 +401,6 @@ function updateRewards() {
   });
 
   skinSelect.innerHTML = "";
-
   availableSkins.forEach(item => {
     const option = document.createElement("option");
     option.value = item.id;
@@ -430,9 +438,7 @@ function saveProfile() {
       selectedTitle: selectedTitle,
       selectedSkin: selectedSkin
     }));
-  } catch (e) {
-    // O jogo continua funcionando sem armazenamento.
-  }
+  } catch (e) {}
 }
 
 function addXP(amount, reason) {
@@ -448,22 +454,15 @@ function addXP(amount, reason) {
     message.textContent =
       "SUBIU DE NÍVEL! AGORA VOCÊ É NÍVEL " + newLevel + "!";
 
-    const unlockedTitle = titlesUnlocked.find(
-      item => item.level === newLevel
-    );
-
-    const unlockedSkin = skinsUnlocked.find(
-      item => item.level === newLevel
-    );
+    const unlockedTitle = titlesUnlocked.find(item => item.level === newLevel);
+    const unlockedSkin = skinsUnlocked.find(item => item.level === newLevel);
 
     if (unlockedTitle) {
-      message.textContent +=
-        " NOVO TÍTULO: " + unlockedTitle.name + "!";
+      message.textContent += " NOVO TÍTULO: " + unlockedTitle.name + "!";
     }
 
     if (unlockedSkin) {
-      message.textContent +=
-        " NOVO VISUAL: " + unlockedSkin.name + "!";
+      message.textContent += " NOVO VISUAL: " + unlockedSkin.name + "!";
     }
   } else if (reason) {
     message.textContent = reason + " +" + amount + " XP!";
@@ -472,7 +471,6 @@ function addXP(amount, reason) {
 
 updateProfile();
 
-// ESCOLHA DE TÍTULO E VISUAL
 titleSelect.addEventListener("change", () => {
   selectedTitle = titleSelect.value;
   saveProfile();
@@ -672,9 +670,7 @@ function distanceFromRoute(x,y) {
   for (let i=0;i<routePoints.length-1;i++) {
     best = Math.min(
       best,
-      pointToSegmentDistance(
-        x,y,routePoints[i],routePoints[i+1]
-      )
+      pointToSegmentDistance(x,y,routePoints[i],routePoints[i+1])
     );
   }
   return best;
@@ -817,10 +813,7 @@ function generateMap() {
     }
 
     if (!position) {
-      position = {
-        x: 220+index*180,
-        y: 300
-      };
+      position = {x:220+index*180,y:300};
     }
 
     m.x = position.x;
@@ -1019,8 +1012,7 @@ function drawEnvironmentEffects() {
 function drawRiverEffects() {
   const t = environmentTime;
 
-  if (biome.decoration==="leaf" ||
-      biome.decoration==="snow") {
+  if (biome.decoration==="leaf" || biome.decoration==="snow") {
     ctx.save();
     ctx.globalAlpha = 0.35;
     ctx.strokeStyle = "#d9f7ff";
@@ -1112,7 +1104,6 @@ function endSpecialEvent() {
   nextSpecialEvent = gameTime + Math.floor(random(1000,1600));
 }
 
-// PEDRAS INCANDESCENTES
 function createEruptionWarning() {
   const x = random(55,W-55);
   const y = random(65,H-55);
@@ -1182,9 +1173,7 @@ function updateSpecialEvent() {
         }
       }
 
-      if (h.life>0) {
-        h.life--;
-      }
+      if (h.life>0) h.life--;
 
       if (!h.falling && h.warning<=0 && h.life<=0) {
         eventHazards.splice(i,1);
@@ -1197,7 +1186,6 @@ function updateSpecialEvent() {
   }
 }
 
-// DESENHA OS AVISOS E PEDRAS
 function drawEventHazards() {
   for (const h of eventHazards) {
     ctx.save();
@@ -1263,7 +1251,6 @@ function drawEventHazards() {
   ctx.textAlign = "left";
 }
 
-// AVISOS GERAIS
 function drawEventWarning() {
   if (!eventWarning) return;
 
@@ -1294,7 +1281,6 @@ function drawEventWarning() {
   ctx.textAlign = "left";
 }
 
-// EFEITOS VISUAIS DOS EVENTOS
 function drawSpecialEventEffects() {
   if (!specialEvent) return;
 
@@ -1449,18 +1435,12 @@ function drawBackground() {
   const b = bridgeBounds();
 
   ctx.fillStyle = "#49301e";
-  ctx.fillRect(
-    b.left-7,b.top-5,
-    bridge.width+14,bridge.length+10
-  );
+  ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
 
   ctx.fillStyle =
     biome.decoration==="snow" ? "#c7d5d9" : "#ad7740";
 
-  ctx.fillRect(
-    b.left,b.top,
-    bridge.width,bridge.length
-  );
+  ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
 
   for (let y=b.top+8;y<b.bottom;y+=18) {
     ctx.strokeStyle = "#704522";
@@ -1636,14 +1616,12 @@ function drawMonster(monster) {
     ctx.shadowBlur = 15;
   }
 
-  ctx.fillStyle = monster.hitFlash>0 ?
-    "#ffffff" : monster.darkColor;
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : monster.darkColor;
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle = monster.hitFlash>0 ?
-    "#ffffff" : monster.color;
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : monster.color;
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);
   ctx.fill();
@@ -1775,21 +1753,24 @@ function canMoveTo(x,y) {
   return true;
 }
 
+// MOVIMENTO PELO JOYSTICK E TECLADO
 function movePlayer() {
-  let dx = 0;
-  let dy = 0;
+  let dx = joystickX;
+  let dy = joystickY;
 
   if (keys.up) dy--;
   if (keys.down) dy++;
   if (keys.left) dx--;
   if (keys.right) dx++;
 
-  if (dx!==0 && dy!==0) {
-    dx*=0.707;
-    dy*=0.707;
+  const magnitude = Math.hypot(dx,dy);
+
+  if (magnitude > 1) {
+    dx /= magnitude;
+    dy /= magnitude;
   }
 
-  if (dx!==0 || dy!==0) {
+  if (Math.abs(dx)>0.05 || Math.abs(dy)>0.05) {
     player.facingX = dx;
     player.facingY = dy;
   }
@@ -1828,8 +1809,7 @@ function attack() {
   }
 
   if (!target) {
-    message.textContent =
-      "Você atacou, mas não acertou nenhum monstro!";
+    message.textContent = "Você atacou, mas não acertou nenhum monstro!";
     return;
   }
 
@@ -1850,13 +1830,11 @@ function attack() {
     target.respawnTimer=480;
     target.teleporting=false;
 
-    // RECOMPENSA POR DERROTAR MONSTRO
     addScore(100);
     addXP(25,"MONSTRO DERROTADO!");
 
     createParticles(target.x,target.y,target.color,30);
-    message.textContent =
-      target.name+" DERROTADO! +100 PONTOS E +25 XP!";
+    message.textContent = target.name+" DERROTADO! +100 PONTOS E +25 XP!";
   } else {
     message.textContent =
       target.name+" ATINGIDO! VIDA: "+
@@ -1973,8 +1951,7 @@ function moveMonster(monster) {
         monster.teleportCooldown=80;
       }
 
-      message.textContent =
-        "UM "+monster.name+" APARECEU NOVAMENTE!";
+      message.textContent = "UM "+monster.name+" APARECEU NOVAMENTE!";
     }
     return;
   }
@@ -2068,7 +2045,6 @@ function updateGame() {
       distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
 
-    // RECOMPENSA POR RECUPERAR O NÚCLEO
     addScore(250);
     addXP(50,"NÚCLEO RECUPERADO!");
 
@@ -2102,13 +2078,11 @@ function endGame(won) {
   if (won) {
     victory=true;
 
-    // BÔNUS DE VITÓRIA
     if (!victoryBonusGiven) {
       addScore(500);
       addXP(100,"VITÓRIA!");
       victoryBonusGiven=true;
 
-      // REGISTRA A VITÓRIA NO PERFIL
       totalWins++;
       saveProfile();
       updateProfile();
@@ -2125,6 +2099,7 @@ function endGame(won) {
   saveBestScore();
 
   keys={};
+  resetJoystick();
   restartPanel.classList.add("show");
 }
 
@@ -2138,9 +2113,8 @@ function restartGame() {
   meteors=[];
   particles=[];
   keys={};
+  resetJoystick();
 
-  // ZERA APENAS A PONTUAÇÃO DA NOVA PARTIDA
-  // XP, NÍVEL, VITÓRIAS E RECORDE PERMANECEM SALVOS
   currentScore=0;
   victoryBonusGiven=false;
 
@@ -2208,7 +2182,6 @@ function drawEventStatus() {
   ctx.restore();
 }
 
-// HUD DE PONTUAÇÃO E RECORDE
 function drawScoreHUD() {
   ctx.save();
   ctx.textAlign = "right";
@@ -2231,7 +2204,6 @@ function drawScoreHUD() {
   ctx.restore();
 }
 
-// RESULTADO FINAL
 function drawFinalResult() {
   if (!gameOver && !victory) return;
 
@@ -2333,25 +2305,75 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// CONTROLES PARA IPHONE
-document.querySelectorAll("[data-dir]").forEach(button => {
-  const dir=button.dataset.dir;
+// JOYSTICK ANALÓGICO PARA IPHONE
+const joystick = document.getElementById("joystick");
+const joystickKnob = document.getElementById("joystickKnob");
 
-  button.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    button.setPointerCapture(e.pointerId);
-    keys[dir]=true;
-  });
+let joystickX = 0;
+let joystickY = 0;
+let joystickPointer = null;
 
-  function release(e) {
-    e.preventDefault();
-    keys[dir]=false;
+function updateJoystick(e) {
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = e.clientX - centerX;
+  let dy = e.clientY - centerY;
+
+  const maxDistance = rect.width * 0.31;
+  const distanceFromCenter = Math.hypot(dx,dy);
+
+  if (distanceFromCenter > maxDistance) {
+    const scale = maxDistance / distanceFromCenter;
+    dx *= scale;
+    dy *= scale;
   }
 
-  button.addEventListener("pointerup",release);
-  button.addEventListener("pointercancel",release);
-  button.addEventListener("lostpointercapture",release);
+  joystickX = dx / maxDistance;
+  joystickY = dy / maxDistance;
+
+  joystickKnob.style.left = `calc(50% + ${dx}px)`;
+  joystickKnob.style.top = `calc(50% + ${dy}px)`;
+}
+
+function resetJoystick() {
+  joystickX = 0;
+  joystickY = 0;
+  joystickPointer = null;
+
+  joystickKnob.style.left = "50%";
+  joystickKnob.style.top = "50%";
+}
+
+joystick.addEventListener("pointerdown", e => {
+  e.preventDefault();
+
+  if (joystickPointer !== null) return;
+
+  joystickPointer = e.pointerId;
+  joystick.setPointerCapture(e.pointerId);
+
+  updateJoystick(e);
 });
+
+joystick.addEventListener("pointermove", e => {
+  if (e.pointerId !== joystickPointer) return;
+
+  e.preventDefault();
+  updateJoystick(e);
+});
+
+joystick.addEventListener("pointerup", e => {
+  if (e.pointerId !== joystickPointer) return;
+
+  e.preventDefault();
+  resetJoystick();
+});
+
+joystick.addEventListener("pointercancel", resetJoystick);
+joystick.addEventListener("lostpointercapture", resetJoystick);
 
 // BOTÃO DE ATAQUE
 document.getElementById("action")
