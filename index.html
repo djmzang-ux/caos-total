@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CAOS TOTAL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
+header{padding:12px;background:#182735;font-size:22px;font-weight:bold;letter-spacing:2px}
+#info{display:flex;justify-content:space-around;padding:10px;font-size:13px}
+canvas{display:block;width:100%;max-height:65vh;object-fit:contain;background:#284b35}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:12px 22px}
+.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:3px}
+button{border:0;border-radius:12px;background:#344c60;color:white;font-size:23px;font-weight:bold;touch-action:none}
+.pad button:nth-child(1){grid-column:2}
+.pad button:nth-child(2){grid-column:1;grid-row:2}
+.pad button:nth-child(3){grid-column:2;grid-row:2}
+.pad button:nth-child(4){grid-column:3;grid-row:2}
+#action{width:90px;height:90px;background:#e66b32;font-size:14px}
+#message{padding:4px;font-size:13px;color:#ffd36a}
+</style>
+</head>
+<body>
+<header>⚡ CAOS TOTAL</header>
+<div id="info">
+<span id="energy">NÚCLEO: NÃO COLETADO</span>
+<span id="time">TEMPO: 0</span>
+</div>
+<canvas id="game" width="800" height="540"></canvas>
+<div id="message">Encontre o núcleo e escape da criatura!</div>
+<div id="controls">
+<div class="pad">
+<button data-dir="up">▲</button>
+<button data-dir="left">◀</button>
+<button data-dir="down">▼</button>
+<button data-dir="right">▶</button>
+</div>
+<button id="action">PEGAR<br>NÚCLEO</button>
+</div>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const W=800,H=540;
+let player={x:110,y:270,r:17,speed:3.5};
+let monster={x:680,y:270,r:25,speed:1.35};
+let core={x:390,y:250,active:true};
+let exit={x:735,y:460,r:35};
+let keys={},collected=false,won=false,lost=false;
+let seconds=0,meteor=false,meteorX=400,meteorY=100;
+let eventTimer=0;
+const message=document.getElementById("message");
+const energy=document.getElementById("energy");
+const time=document.getElementById("time");
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function startMove(e){e.preventDefault();keys[e.currentTarget.dataset.dir]=true}
+function stopMove(e){e.preventDefault();keys[e.currentTarget.dataset.dir]=false}
+document.querySelectorAll("[data-dir]").forEach(b=>{
+b.addEventListener("pointerdown",startMove);
+b.addEventListener("pointerup",stopMove);
+b.addEventListener("pointerleave",stopMove);
+b.addEventListener("pointercancel",stopMove);
+});
+document.addEventListener("keydown",e=>{
+keys[{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key]]=true;
+});
+document.addEventListener("keyup",e=>{
+keys[{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"}[e.key]]=false;
+});
+document.getElementById("action").addEventListener("pointerdown",e=>{
+e.preventDefault();
+if(won||lost){location.reload();return}
+if(core.active&&distance(player,core)<55){
+core.active=false;collected=true;
+energy.textContent="NÚCLEO: COLETADO";
+message.textContent="Núcleo recuperado! Alcance a extração!";
+}
+});
+function circle(x,y,r,color){
+ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle="#315b3d";ctx.fillRect(0,0,W,H);
+// terreno
+for(let i=0;i<45;i++){
+let x=(i*137)%W,y=(i*89)%H;
+circle(x,y,2,"#47794a");
+}
+ctx.strokeStyle="#78945d";ctx.lineWidth=3;
+ctx.strokeRect(15,15,W-30,H-30);
+// extração
+circle(exit.x,exit.y,exit.r,"#2678bd");
+circle(exit.x,exit.y,exit.r-8,"#54b9ed");
+ctx.fillStyle="white";ctx.font="bold 15px Arial";
+ctx.fillText("SAÍDA",exit.x-25,exit.y+5);
+// núcleo
+if(core.active){
+circle(core.x,core.y,24,"#f6c644");
+circle(core.x,core.y,12,"#fff4a3");
+ctx.fillStyle="white";ctx.fillText("NÚCLEO",core.x-32,core.y-34);
+}
+// meteoro
+if(meteor){
+circle(meteorX,meteorY,34,"#e75a31");
+circle(meteorX,meteorY,18,"#ffc34a");
+}
+// criatura
+circle(monster.x,monster.y,monster.r,"#a849bd");
+circle(monster.x-8,monster.y-5,4,"white");
+circle(monster.x+8,monster.y-5,4,"white");
+// jogador
+circle(player.x,player.y,player.r,"#32b9ed");
+circle(player.x-5,player.y-4,4,"white");
+circle(player.x+5,player.y-4,4,"white");
+}
+function update(){
+if(!won&&!lost){
+let dx=(keys.right?1:0)-(keys.left?1:0);
+let dy=(keys.down?1:0)-(keys.up?1:0);
+let len=Math.hypot(dx,dy)||1;
+player.x=clamp(player.x+dx/len*player.speed,35,W-35);
+player.y=clamp(player.y+dy/len*player.speed,35,H-35);
+let mx=player.x-monster.x,my=player.y-monster.y;
+let d=Math.hypot(mx,my)||1;
+monster.x+=mx/d*monster.speed;
+monster.y+=my/d*monster.speed;
+if(distance(player,monster)<player.r+monster.r){
+lost=true;message.textContent="A criatura pegou você! Toque no botão para tentar novamente.";
+}
+if(collected&&distance(player,exit)<exit.r+player.r){
+won=true;message.textContent="VOCÊ ESCAPOU! CAOS SOBREVIVIDO! Toque para jogar novamente.";
+}
+eventTimer++;
+if(eventTimer>650){
+meteor=true;
+meteorX=100+Math.random()*600;
+meteorY=70+Math.random()*380;
+eventTimer=0;
+message.textContent="⚠️ METEORO! Fuja da área marcada!";
+}
+if(meteor&&distance(player,{x:meteorX,y:meteorY})<45){
+lost=true;message.textContent="Você foi atingido pelo meteoro! Toque para recomeçar.";
+}
+if(meteor&&eventTimer>100)meteor=false;
+}
+draw();
+requestAnimationFrame(update);
+}
+setInterval(()=>{if(!won&&!lost){seconds++;time.textContent="TEMPO: "+seconds}},1000);
+update();
+</script>
+</body>
+</html>
