@@ -164,6 +164,39 @@ let meteorTimer = 0;
 let meteors = [];
 let particles = [];
 
+// SISTEMA DE PONTUAÇÃO
+let currentScore = 0;
+let bestScore = 0;
+let victoryBonusGiven = false;
+
+const BEST_SCORE_KEY = "caosTotal_bestScore_v1";
+
+try {
+  const savedScore = Number(localStorage.getItem(BEST_SCORE_KEY));
+  if (Number.isFinite(savedScore) && savedScore > 0) {
+    bestScore = savedScore;
+  }
+} catch (e) {
+  bestScore = 0;
+}
+
+function saveBestScore() {
+  if (currentScore > bestScore) {
+    bestScore = currentScore;
+
+    try {
+      localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+    } catch (e) {
+      // O jogo continua funcionando mesmo sem armazenamento.
+    }
+  }
+}
+
+function addScore(points) {
+  currentScore += points;
+  saveBestScore();
+}
+
 let biome = null;
 let trees = [];
 let rocks = [];
@@ -1281,7 +1314,6 @@ function drawPlayer() {
 function drawMonster(monster) {
   if (!monster.alive || monster.teleporting) return;
 
-  // Na nevasca, monstros distantes ficam quase invisíveis.
   let monsterAlpha = 1;
 
   if (specialEvent==="blizzard") {
@@ -1517,9 +1549,13 @@ function attack() {
     target.alive=false;
     target.respawnTimer=480;
     target.teleporting=false;
+
+    // PONTOS POR DERROTAR MONSTRO
+    addScore(100);
+
     createParticles(target.x,target.y,target.color,30);
     message.textContent =
-      target.name+" DERROTADO! ELE PODE VOLTAR!";
+      target.name+" DERROTADO! +100 PONTOS! ELE PODE VOLTAR!";
   } else {
     message.textContent =
       target.name+" ATINGIDO! VIDA: "+
@@ -1730,8 +1766,12 @@ function updateGame() {
   if (!coreCollected &&
       distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
+
+    // PONTOS POR RECUPERAR O NÚCLEO
+    addScore(250);
+
     message.textContent =
-      "NUCLEO RECUPERADO! OS MONSTROS ESTAO ATRAS DE VOCE!";
+      "NÚCLEO RECUPERADO! +250 PONTOS! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
 
   if (coreCollected &&
@@ -1759,13 +1799,23 @@ function endGame(won) {
 
   if (won) {
     victory=true;
-    message.textContent="MISSAO CONCLUIDA! VOCE SOBREVIVEU!";
+
+    // BÔNUS DE VITÓRIA
+    if (!victoryBonusGiven) {
+      addScore(500);
+      victoryBonusGiven=true;
+    }
+
+    message.textContent="MISSÃO CONCLUÍDA! VOCÊ SOBREVIVEU! +500 PONTOS!";
     restartButton.textContent="JOGAR NOVAMENTE";
   } else {
     gameOver=true;
-    message.textContent="VOCE FOI ELIMINADO!";
+    message.textContent="VOCÊ FOI ELIMINADO!";
     restartButton.textContent="RENASCER";
   }
+
+  // ATUALIZA E SALVA O RECORDE
+  saveBestScore();
 
   keys={};
   restartPanel.classList.add("show");
@@ -1781,6 +1831,10 @@ function restartGame() {
   meteors=[];
   particles=[];
   keys={};
+
+  // ZERA A PONTUAÇÃO DA NOVA PARTIDA
+  currentScore=0;
+  victoryBonusGiven=false;
 
   generateMap();
 
@@ -1846,6 +1900,71 @@ function drawEventStatus() {
   ctx.restore();
 }
 
+// HUD DE PONTUAÇÃO E RECORDE
+function drawScoreHUD() {
+  ctx.save();
+  ctx.textAlign = "right";
+
+  ctx.fillStyle = "#111827cc";
+  ctx.fillRect(W-205,8,190,66);
+
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W-205,8,190,66);
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("PONTOS: "+currentScore,W-25,34);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText("RECORDE: "+bestScore,W-25,57);
+
+  ctx.restore();
+}
+
+// RESULTADO FINAL
+function drawFinalResult() {
+  if (!gameOver && !victory) return;
+
+  ctx.save();
+
+  ctx.fillStyle="#000000cc";
+  ctx.fillRect(0,0,W,H);
+
+  ctx.textAlign="center";
+
+  ctx.fillStyle=victory ? "#9cff76" : "#ff7777";
+  ctx.font="bold 38px Arial";
+  ctx.fillText(
+    victory ? "MISSÃO CONCLUÍDA!" : "ELIMINADO!",
+    W/2,H/2-85
+  );
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 25px Arial";
+  ctx.fillText("PONTUAÇÃO: "+currentScore,W/2,H/2-25);
+
+  ctx.fillStyle="#facc15";
+  ctx.font="bold 23px Arial";
+  ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);
+
+  if (currentScore>=bestScore && currentScore>0) {
+    ctx.fillStyle="#9cff76";
+    ctx.font="bold 17px Arial";
+    ctx.fillText("NOVO RECORDE!",W/2,H/2+58);
+  }
+
+  ctx.fillStyle="#d1d5db";
+  ctx.font="15px Arial";
+  ctx.fillText(
+    victory ? "Você venceu o CAOS TOTAL!" : "Tente novamente e supere seu recorde!",
+    W/2,H/2+91
+  );
+
+  ctx.restore();
+}
+
 function draw() {
   drawBackground();
   drawTrees();
@@ -1864,10 +1983,7 @@ function draw() {
 
   drawPlayer();
 
-  // Efeitos climáticos sobre o cenário.
   drawSpecialEventEffects();
-
-  // Pedras e avisos desenhados por cima do clima.
   drawEventHazards();
   drawEventWarning();
   drawEventStatus();
@@ -1875,7 +1991,7 @@ function draw() {
   ctx.fillStyle="white";
   ctx.font="bold 15px Arial";
   ctx.fillText(
-    coreCollected ? "NUCLEO: OK" : "NUCLEO: PENDENTE",
+    coreCollected ? "NÚCLEO: OK" : "NÚCLEO: PENDENTE",
     15,25
   );
 
@@ -1899,21 +2015,8 @@ function draw() {
     15,99
   );
 
-  if (gameOver || victory) {
-    ctx.fillStyle="#000000aa";
-    ctx.fillRect(0,0,W,H);
-
-    ctx.fillStyle=victory ? "#9cff76" : "#ff7777";
-    ctx.font="bold 34px Arial";
-    ctx.textAlign="center";
-
-    ctx.fillText(
-      victory ? "MISSAO CONCLUIDA!" : "ELIMINADO!",
-      W/2,H/2
-    );
-
-    ctx.textAlign="left";
-  }
+  drawScoreHUD();
+  drawFinalResult();
 }
 
 function loop() {
@@ -1942,14 +2045,14 @@ document.querySelectorAll("[data-dir]").forEach(button => {
   button.addEventListener("lostpointercapture",release);
 });
 
-// BOTAO DE ATAQUE
+// BOTÃO DE ATAQUE
 document.getElementById("action")
 .addEventListener("pointerdown",e=>{
   e.preventDefault();
   attack();
 });
 
-// BOTAO DE RENASCER / JOGAR NOVAMENTE
+// BOTÃO DE RENASCER / JOGAR NOVAMENTE
 restartButton.addEventListener("pointerdown",e=>{
   e.preventDefault();
   e.stopPropagation();
@@ -1972,7 +2075,7 @@ window.addEventListener("keyup",e=>{
   if (e.key==="ArrowRight" || e.key==="d") keys.right=false;
 });
 
-// PRIMEIRO MUNDO ALEATORIO
+// PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
 loop();
 </script>
