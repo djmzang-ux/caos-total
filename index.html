@@ -265,6 +265,132 @@ const restartPanel = document.getElementById("restartPanel");
 const restartButton = document.getElementById("restartButton");
 const info = document.getElementById("info");
 
+// SISTEMA DE ÁUDIO DO CAOS TOTAL
+let audioContext = null;
+let musicInterval = null;
+let musicEnabled = true;
+let musicStep = 0;
+
+function initAudio() {
+  if (!audioContext) {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    audioContext = new AudioContextClass();
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+
+  startMusic();
+}
+
+function playTone(frequency, duration, type="sine", volume=0.08) {
+  if (!audioContext || audioContext.state !== "running") return;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(
+    frequency,
+    audioContext.currentTime
+  );
+
+  gain.gain.setValueAtTime(volume, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioContext.currentTime + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playSound(type) {
+  if (!audioContext || audioContext.state !== "running") return;
+
+  switch (type) {
+    case "attack":
+      playTone(180,0.09,"sawtooth",0.06);
+      break;
+
+    case "hit":
+      playTone(120,0.13,"square",0.07);
+      break;
+
+    case "monster":
+      playTone(220,0.12,"triangle",0.08);
+      setTimeout(() => {
+        playTone(110,0.25,"triangle",0.07);
+      },100);
+      break;
+
+    case "core":
+      playTone(523,0.15,"sine",0.08);
+      setTimeout(() => playTone(659,0.15,"sine",0.08),120);
+      setTimeout(() => playTone(784,0.3,"sine",0.08),240);
+      break;
+
+    case "warning":
+      playTone(440,0.18,"square",0.07);
+      setTimeout(() => playTone(440,0.18,"square",0.07),250);
+      break;
+
+    case "event":
+      playTone(220,0.35,"sawtooth",0.08);
+      setTimeout(() => playTone(330,0.4,"sawtooth",0.07),250);
+      break;
+
+    case "victory":
+      [523,659,784,1046].forEach((note,i) => {
+        setTimeout(() => playTone(note,0.35,"sine",0.09),i*180);
+      });
+      break;
+
+    case "defeat":
+      playTone(330,0.3,"triangle",0.08);
+      setTimeout(() => playTone(220,0.4,"triangle",0.08),250);
+      setTimeout(() => playTone(130,0.65,"triangle",0.08),550);
+      break;
+  }
+}
+
+function startMusic() {
+  if (!audioContext || musicInterval || !musicEnabled) return;
+
+  const melody = [196,220,261,220,174,196,233,196];
+
+  musicInterval = setInterval(() => {
+    if (!audioContext || audioContext.state !== "running") return;
+
+    playTone(
+      melody[musicStep % melody.length],
+      0.32,
+      "sine",
+      0.018
+    );
+
+    musicStep++;
+  },430);
+}
+
+// O IPHONE LIBERA O ÁUDIO APÓS O PRIMEIRO TOQUE DO JOGADOR
+document.addEventListener("pointerdown",initAudio,{
+  once:true,
+  capture:true
+});
+
+document.addEventListener("keydown",initAudio,{
+  once:true
+});
+
 const W = canvas.width;
 const H = canvas.height;
 
@@ -297,7 +423,7 @@ function saveBestScore() {
   if (currentScore > bestScore) {
     bestScore = currentScore;
     try {
-      localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+      localStorage.setItem(BEST_SCORE_KEY,String(bestScore));
     } catch (e) {}
   }
 }
@@ -432,16 +558,16 @@ function updateProfile() {
 
 function saveProfile() {
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({
-      totalXP: totalXP,
-      totalWins: totalWins,
-      selectedTitle: selectedTitle,
-      selectedSkin: selectedSkin
+    localStorage.setItem(PROFILE_KEY,JSON.stringify({
+      totalXP:totalXP,
+      totalWins:totalWins,
+      selectedTitle:selectedTitle,
+      selectedSkin:selectedSkin
     }));
   } catch (e) {}
 }
 
-function addXP(amount, reason) {
+function addXP(amount,reason) {
   const oldLevel = getLevelInfo().level;
 
   totalXP += amount;
@@ -471,13 +597,13 @@ function addXP(amount, reason) {
 
 updateProfile();
 
-titleSelect.addEventListener("change", () => {
+titleSelect.addEventListener("change",() => {
   selectedTitle = titleSelect.value;
   saveProfile();
   updateProfile();
 });
 
-skinSelect.addEventListener("change", () => {
+skinSelect.addEventListener("change",() => {
   selectedSkin = skinSelect.value;
   saveProfile();
   updateProfile();
@@ -506,116 +632,116 @@ let eventFlash = 0;
 
 const biomes = [
   {
-    name: "FLORESTA TROPICAL",
-    ground: "#70ae48",
-    ground2: "#619b3c",
-    ground3: "#7dbb50",
-    tree: "#205b2c",
-    tree2: "#347c37",
-    trunk: "#68452c",
-    rock: "#777d79",
-    water: "#36a9d6",
-    waterDark: "#176ba0",
-    path: "#b99a62",
-    decoration: "leaf"
+    name:"FLORESTA TROPICAL",
+    ground:"#70ae48",
+    ground2:"#619b3c",
+    ground3:"#7dbb50",
+    tree:"#205b2c",
+    tree2:"#347c37",
+    trunk:"#68452c",
+    rock:"#777d79",
+    water:"#36a9d6",
+    waterDark:"#176ba0",
+    path:"#b99a62",
+    decoration:"leaf"
   },
   {
-    name: "TERRA VULCÂNICA",
-    ground: "#55443b",
-    ground2: "#49372f",
-    ground3: "#695044",
-    tree: "#49382e",
-    tree2: "#74503a",
-    trunk: "#30251f",
-    rock: "#77716b",
-    water: "#e65b23",
-    waterDark: "#8d2418",
-    path: "#a98261",
-    decoration: "lava"
+    name:"TERRA VULCÂNICA",
+    ground:"#55443b",
+    ground2:"#49372f",
+    ground3:"#695044",
+    tree:"#49382e",
+    tree2:"#74503a",
+    trunk:"#30251f",
+    rock:"#77716b",
+    water:"#e65b23",
+    waterDark:"#8d2418",
+    path:"#a98261",
+    decoration:"lava"
   },
   {
-    name: "TERRA CONGELADA",
-    ground: "#c4dce7",
-    ground2: "#a9c9d9",
-    ground3: "#e1f2f8",
-    tree: "#315d70",
-    tree2: "#477f91",
-    trunk: "#604d42",
-    rock: "#8499a5",
-    water: "#57b8df",
-    waterDark: "#246b9b",
-    path: "#e8e1d0",
-    decoration: "snow"
+    name:"TERRA CONGELADA",
+    ground:"#c4dce7",
+    ground2:"#a9c9d9",
+    ground3:"#e1f2f8",
+    tree:"#315d70",
+    tree2:"#477f91",
+    trunk:"#604d42",
+    rock:"#8499a5",
+    water:"#57b8df",
+    waterDark:"#246b9b",
+    path:"#e8e1d0",
+    decoration:"snow"
   },
   {
-    name: "DESERTO",
-    ground: "#d9b36c",
-    ground2: "#c89b55",
-    ground3: "#e8c982",
-    tree: "#52713a",
-    tree2: "#78954c",
-    trunk: "#76502b",
-    rock: "#8e775b",
-    water: "#4d9da9",
-    waterDark: "#286878",
-    path: "#edcf91",
-    decoration: "cactus"
+    name:"DESERTO",
+    ground:"#d9b36c",
+    ground2:"#c89b55",
+    ground3:"#e8c982",
+    tree:"#52713a",
+    tree2:"#78954c",
+    trunk:"#76502b",
+    rock:"#8e775b",
+    water:"#4d9da9",
+    waterDark:"#286878",
+    path:"#edcf91",
+    decoration:"cactus"
   }
 ];
 
 const player = {
-  x: 95,
-  y: 100,
-  r: 12,
-  speed: 1.8,
-  facingX: 1,
-  facingY: 0,
-  attackCooldown: 0,
-  attackAnimation: 0
+  x:95,
+  y:100,
+  r:12,
+  speed:1.8,
+  facingX:1,
+  facingY:0,
+  attackCooldown:0,
+  attackAnimation:0
 };
 
 const monsters = [
   {
-    name: "RASTEJANTE",
-    x: 170, y: 145,
-    spawnX: 170, spawnY: 145,
-    r: 17, speed: 1.15,
-    health: 3, maxHealth: 3,
-    alive: true, respawnTimer: 0,
-    hitFlash: 0, knockbackX: 0, knockbackY: 0,
-    color: "#a52bb5", darkColor: "#54115e",
-    patrolOffset: 0
+    name:"RASTEJANTE",
+    x:170,y:145,
+    spawnX:170,spawnY:145,
+    r:17,speed:1.15,
+    health:3,maxHealth:3,
+    alive:true,respawnTimer:0,
+    hitFlash:0,knockbackX:0,knockbackY:0,
+    color:"#a52bb5",darkColor:"#54115e",
+    patrolOffset:0
   },
   {
-    name: "BRUTAMONTE",
-    x: 600, y: 210,
-    spawnX: 600, spawnY: 210,
-    r: 17, speed: 0.85,
-    health: 5, maxHealth: 5,
-    alive: true, respawnTimer: 0,
-    hitFlash: 0, knockbackX: 0, knockbackY: 0,
-    color: "#9b5a2e", darkColor: "#593018",
-    patrolOffset: 90
+    name:"BRUTAMONTE",
+    x:600,y:210,
+    spawnX:600,spawnY:210,
+    r:17,speed:0.85,
+    health:5,maxHealth:5,
+    alive:true,respawnTimer:0,
+    hitFlash:0,knockbackX:0,knockbackY:0,
+    color:"#9b5a2e",darkColor:"#593018",
+    patrolOffset:90
   },
   {
-    name: "SALTADOR",
-    kind: "saltador",
-    x: 320, y: 250,
-    spawnX: 320, spawnY: 250,
-    r: 15, speed: 0,
-    health: 2, maxHealth: 2,
-    alive: true, respawnTimer: 0,
-    hitFlash: 0, knockbackX: 0, knockbackY: 0,
-    color: "#bd55ff", darkColor: "#6516a0",
-    patrolOffset: 180,
-    teleporting: false,
-    teleportTimer: 0,
-    teleportCooldown: 80
+    name:"SALTADOR",
+    kind:"saltador",
+    x:320,y:250,
+    spawnX:320,spawnY:250,
+    r:15,speed:0,
+    health:2,maxHealth:2,
+    alive:true,respawnTimer:0,
+    hitFlash:0,knockbackX:0,knockbackY:0,
+    color:"#bd55ff",darkColor:"#6516a0",
+    patrolOffset:180,
+    teleporting:false,
+    teleportTimer:0,
+    teleportCooldown:80
   }
 ];
 
-const core = { x: 390, y: 265, r: 12 };
-const exit = { x: 735, y: 465, r: 24 };
+const core = {x:390,y:265,r:12};
+const exit = {x:735,y:465,r:24};
 
 let riverBase = 380;
 let riverSlope = -0.025;
@@ -623,13 +749,13 @@ let riverWave = 14;
 let riverFrequency = 110;
 
 const bridge = {
-  x: 620,
-  width: 62,
-  length: 190
+  x:620,
+  width:62,
+  length:190
 };
 
-function random(min, max) {
-  return min + Math.random() * (max - min);
+function random(min,max) {
+  return min + Math.random() * (max-min);
 }
 
 function distance(x1,y1,x2,y2) {
@@ -644,10 +770,10 @@ function riverY(x) {
 function bridgeBounds() {
   const center = riverY(bridge.x);
   return {
-    left: bridge.x-bridge.width/2,
-    right: bridge.x+bridge.width/2,
-    top: center-bridge.length/2,
-    bottom: center+bridge.length/2
+    left:bridge.x-bridge.width/2,
+    right:bridge.x+bridge.width/2,
+    top:center-bridge.length/2,
+    bottom:center+bridge.length/2
   };
 }
 
@@ -784,7 +910,7 @@ function generateMap() {
       y:random(10,H-10),
       size:random(2,5),
       angle:random(0,Math.PI*2),
-      color: Math.random()>0.5 ? biome.ground2 : biome.ground3
+      color:Math.random()>0.5 ? biome.ground2 : biome.ground3
     });
   }
 
@@ -831,16 +957,16 @@ function spawnEnvironmentEffect() {
 
   const type = biome.decoration;
   let p = {
-    x: random(0,W),
-    y: -12,
-    vx: 0,
-    vy: 0,
-    life: 0,
-    maxLife: 0,
-    size: random(2,4),
-    rotation: random(0,Math.PI*2),
-    spin: random(-0.06,0.06),
-    alpha: random(0.45,0.9)
+    x:random(0,W),
+    y:-12,
+    vx:0,
+    vy:0,
+    life:0,
+    maxLife:0,
+    size:random(2,4),
+    rotation:random(0,Math.PI*2),
+    spin:random(-0.06,0.06),
+    alpha:random(0.45,0.9)
   };
 
   if (type==="leaf") {
@@ -1071,6 +1197,7 @@ function startEventWarning() {
   }
 
   eventWarningTimer = 180;
+  playSound("warning");
 }
 
 function startSpecialEvent() {
@@ -1082,6 +1209,8 @@ function startSpecialEvent() {
   specialEventDuration = 600;
   specialEventTimer = specialEventDuration;
   eventHazards = [];
+
+  playSound("event");
 
   if (specialEvent==="storm") {
     message.textContent = "TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
@@ -1111,12 +1240,12 @@ function createEruptionWarning() {
   eventHazards.push({
     x,
     y,
-    radius: random(20,30),
-    warning: 55,
-    falling: false,
-    fallTimer: 0,
-    life: 0,
-    hit: false
+    radius:random(20,30),
+    warning:55,
+    falling:false,
+    fallTimer:0,
+    life:0,
+    hit:false
   });
 }
 
@@ -1789,6 +1918,8 @@ function attack() {
   player.attackCooldown=28;
   player.attackAnimation=12;
 
+  playSound("attack");
+
   createParticles(
     player.x+player.facingX*25,
     player.y+player.facingY*25,
@@ -1816,6 +1947,8 @@ function attack() {
   target.health--;
   target.hitFlash=8;
 
+  playSound("hit");
+
   let dx = target.x-player.x;
   let dy = target.y-player.y;
   const length = Math.hypot(dx,dy) || 1;
@@ -1829,6 +1962,8 @@ function attack() {
     target.alive=false;
     target.respawnTimer=480;
     target.teleporting=false;
+
+    playSound("monster");
 
     addScore(100);
     addXP(25,"MONSTRO DERROTADO!");
@@ -2045,6 +2180,8 @@ function updateGame() {
       distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
     coreCollected=true;
 
+    playSound("core");
+
     addScore(250);
     addXP(50,"NÚCLEO RECUPERADO!");
 
@@ -2065,6 +2202,7 @@ function updateGame() {
       createMeteor();
       meteorTimer=0;
       message.textContent="ALERTA! CHUVA DE METEOROS!";
+      playSound("warning");
     }
   }
 
@@ -2077,6 +2215,8 @@ function endGame(won) {
 
   if (won) {
     victory=true;
+
+    playSound("victory");
 
     if (!victoryBonusGiven) {
       addScore(500);
@@ -2092,6 +2232,9 @@ function endGame(won) {
     restartButton.textContent="JOGAR NOVAMENTE";
   } else {
     gameOver=true;
+
+    playSound("defeat");
+
     message.textContent="VOCÊ FOI ELIMINADO!";
     restartButton.textContent="RENASCER";
   }
@@ -2347,7 +2490,7 @@ function resetJoystick() {
   joystickKnob.style.top = "50%";
 }
 
-joystick.addEventListener("pointerdown", e => {
+joystick.addEventListener("pointerdown",e => {
   e.preventDefault();
 
   if (joystickPointer !== null) return;
@@ -2358,39 +2501,39 @@ joystick.addEventListener("pointerdown", e => {
   updateJoystick(e);
 });
 
-joystick.addEventListener("pointermove", e => {
+joystick.addEventListener("pointermove",e => {
   if (e.pointerId !== joystickPointer) return;
 
   e.preventDefault();
   updateJoystick(e);
 });
 
-joystick.addEventListener("pointerup", e => {
+joystick.addEventListener("pointerup",e => {
   if (e.pointerId !== joystickPointer) return;
 
   e.preventDefault();
   resetJoystick();
 });
 
-joystick.addEventListener("pointercancel", resetJoystick);
-joystick.addEventListener("lostpointercapture", resetJoystick);
+joystick.addEventListener("pointercancel",resetJoystick);
+joystick.addEventListener("lostpointercapture",resetJoystick);
 
 // BOTÃO DE ATAQUE
 document.getElementById("action")
-.addEventListener("pointerdown",e=>{
+.addEventListener("pointerdown",e => {
   e.preventDefault();
   attack();
 });
 
 // BOTÃO DE RENASCER / JOGAR NOVAMENTE
-restartButton.addEventListener("pointerdown",e=>{
+restartButton.addEventListener("pointerdown",e => {
   e.preventDefault();
   e.stopPropagation();
   restartGame();
 });
 
 // TECLADO PARA TESTES
-window.addEventListener("keydown",e=>{
+window.addEventListener("keydown",e => {
   if (e.key==="ArrowUp" || e.key==="w") keys.up=true;
   if (e.key==="ArrowDown" || e.key==="s") keys.down=true;
   if (e.key==="ArrowLeft" || e.key==="a") keys.left=true;
@@ -2398,7 +2541,7 @@ window.addEventListener("keydown",e=>{
   if (e.code==="Space") attack();
 });
 
-window.addEventListener("keyup",e=>{
+window.addEventListener("keyup",e => {
   if (e.key==="ArrowUp" || e.key==="w") keys.up=false;
   if (e.key==="ArrowDown" || e.key==="s") keys.down=false;
   if (e.key==="ArrowLeft" || e.key==="a") keys.left=false;
