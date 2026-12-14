@@ -56,6 +56,7 @@ canvas {
   justify-content: space-between;
   align-items: center;
   padding: 0 18px;
+  gap: 10px;
 }
 
 .pad {
@@ -86,7 +87,7 @@ button:active {
 #action {
   width: 105px;
   height: 65px;
-  background: #d97706;
+  background: #c0392b;
   font-size: 15px;
 }
 
@@ -101,7 +102,7 @@ button:active {
 <body>
 
 <h1>CAOS TOTAL</h1>
-<div id="info">ILHA DA ERUPÇÃO — RECUPERE O NÚCLEO!</div>
+<div id="info">ILHA DA ERUPÇÃO — SOBREVIVA AO CAOS!</div>
 
 <canvas id="game" width="800" height="540"></canvas>
 
@@ -118,10 +119,12 @@ button:active {
     <button class="empty"></button>
   </div>
 
-  <button id="action">AÇÃO</button>
+  <button id="action">ATAQUE</button>
 </div>
 
-<div id="message">Encontre o núcleo e escape pela saída azul.</div>
+<div id="message">
+  Recupere o núcleo, ataque os monstros e alcance a saída!
+</div>
 
 <script>
 const canvas = document.getElementById("game");
@@ -144,14 +147,25 @@ const player = {
   x: 95,
   y: 100,
   r: 12,
-  speed: 3.8
+  speed: 3.8,
+  facingX: 1,
+  facingY: 0,
+  attackCooldown: 0,
+  attackAnimation: 0
 };
 
 const monster = {
   x: 170,
   y: 145,
   r: 17,
-  speed: 0.85
+  speed: 0.85,
+  health: 3,
+  maxHealth: 3,
+  alive: true,
+  respawnTimer: 0,
+  hitFlash: 0,
+  knockbackX: 0,
+  knockbackY: 0
 };
 
 const core = {
@@ -166,12 +180,11 @@ const exit = {
   r: 24
 };
 
-// A mesma função define o rio no desenho e na colisão.
+// Rio e ponte
 function riverY(x) {
   return 430 - 0.12 * x + 20 * Math.sin(x / 110);
 }
 
-// Ponte posicionada sobre o centro do rio.
 const bridge = {
   x: 637,
   width: 58,
@@ -180,6 +193,7 @@ const bridge = {
 
 function bridgeBounds() {
   const center = riverY(bridge.x);
+
   return {
     left: bridge.x - bridge.width / 2,
     right: bridge.x + bridge.width / 2,
@@ -188,6 +202,7 @@ function bridgeBounds() {
   };
 }
 
+// Vegetação
 const trees = [
   {x:50,y:250},{x:105,y:340},{x:160,y:225},
   {x:220,y:100},{x:260,y:360},{x:320,y:165},
@@ -213,15 +228,18 @@ const rocks = [
   {x:580,y:160,s:12},{x:740,y:120,s:10}
 ];
 
+function distance(x1,y1,x2,y2) {
+  return Math.hypot(x1-x2,y1-y2);
+}
+
 function drawBackground() {
   ctx.fillStyle = "#70ae48";
   ctx.fillRect(0,0,W,H);
 
-  // Vegetação do chão
   for (let i=0; i<180; i++) {
-    const x = (i * 137) % W;
-    const y = (i * 83) % H;
-    ctx.fillStyle = i % 2 ? "#619b3c" : "#7dbb50";
+    const x = (i*137)%W;
+    const y = (i*83)%H;
+    ctx.fillStyle = i%2 ? "#619b3c" : "#7dbb50";
     ctx.fillRect(x,y,3,3);
   }
 
@@ -235,17 +253,14 @@ function drawBackground() {
   ctx.quadraticCurveTo(570,350,735,465);
   ctx.stroke();
 
-  ctx.strokeStyle = "#d1b47a";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Rio: desenhado usando a mesma função da colisão
+  // Rio
   ctx.beginPath();
   for (let x=0; x<=W; x+=5) {
     const y = riverY(x);
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
+
   ctx.strokeStyle = "#176ba0";
   ctx.lineWidth = 68;
   ctx.lineCap = "round";
@@ -257,23 +272,12 @@ function drawBackground() {
     if (x===0) ctx.moveTo(x,y);
     else ctx.lineTo(x,y);
   }
+
   ctx.strokeStyle = "#36a9d6";
   ctx.lineWidth = 52;
   ctx.stroke();
 
-  // Brilhos da água
-  ctx.strokeStyle = "#8de0ed";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(80,420);
-  ctx.lineTo(120,415);
-  ctx.moveTo(300,405);
-  ctx.lineTo(345,400);
-  ctx.moveTo(700,350);
-  ctx.lineTo(745,345);
-  ctx.stroke();
-
-  // Ponte de madeira, atravessando o rio
+  // Ponte
   const b = bridgeBounds();
 
   ctx.fillStyle = "#5a351d";
@@ -311,8 +315,9 @@ function drawBackground() {
   ctx.arc(650,78,13,0,Math.PI*2);
   ctx.fill();
 
-  // Montanhas ao fundo
+  // Montanhas
   ctx.fillStyle = "#52634a";
+
   ctx.beginPath();
   ctx.moveTo(0,0);
   ctx.lineTo(80,0);
@@ -360,6 +365,13 @@ function drawRocks() {
 }
 
 function drawPlayer() {
+  // Sombra
+  ctx.fillStyle = "#31512c";
+  ctx.beginPath();
+  ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Corpo
   ctx.fillStyle = "#163d8a";
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);
@@ -370,19 +382,50 @@ function drawPlayer() {
   ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
   ctx.fill();
 
+  // Olhos
   ctx.fillStyle = "white";
   ctx.beginPath();
-  ctx.arc(player.x-4,player.y-3,3,0,Math.PI*2);
+  ctx.arc(
+    player.x+player.facingX*5-2,
+    player.y+player.facingY*5-3,
+    3,0,Math.PI*2
+  );
   ctx.fill();
+
+  // Animação visual do golpe
+  if (player.attackAnimation>0) {
+    const angle = Math.atan2(player.facingY,player.facingX);
+
+    ctx.save();
+    ctx.translate(player.x,player.y);
+    ctx.rotate(angle);
+
+    ctx.strokeStyle = "#fff06a";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0,0,39,-0.85,0.85);
+    ctx.stroke();
+
+    ctx.restore();
+  }
 }
 
 function drawMonster() {
-  ctx.fillStyle = "#54115e";
+  if (!monster.alive) return;
+
+  // Sombra
+  ctx.fillStyle = "#31512c";
+  ctx.beginPath();
+  ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : "#54115e";
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);
   ctx.fill();
 
-  ctx.fillStyle = "#a52bb5";
+  ctx.fillStyle = monster.hitFlash>0 ? "#ffffff" : "#a52bb5";
   ctx.beginPath();
   ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);
   ctx.fill();
@@ -392,6 +435,18 @@ function drawMonster() {
   ctx.arc(monster.x-6,monster.y-4,3,0,Math.PI*2);
   ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);
   ctx.fill();
+
+  // Barra de vida
+  ctx.fillStyle = "#333";
+  ctx.fillRect(monster.x-20,monster.y-30,40,6);
+
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(
+    monster.x-20,
+    monster.y-30,
+    40*(monster.health/monster.maxHealth),
+    6
+  );
 }
 
 function drawCore() {
@@ -435,113 +490,251 @@ function drawMeteors() {
   }
 }
 
-function distance(x1,y1,x2,y2) {
-  return Math.hypot(x1-x2,y1-y2);
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0,p.life/25);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
-// Verifica colisões com obstáculos e com o rio.
+function createParticles(x,y,color,amount) {
+  for (let i=0;i<amount;i++) {
+    const angle = Math.random()*Math.PI*2;
+    const speed = 1+Math.random()*3;
+
+    particles.push({
+      x,y,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      life:25,
+      size:2+Math.random()*3,
+      color
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i=particles.length-1;i>=0;i--) {
+    const p = particles[i];
+
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+
+    if (p.life<=0) {
+      particles.splice(i,1);
+    }
+  }
+}
+
+// Colisões do jogador
 function canMoveTo(x,y) {
   if (x<25 || x>W-25 || y<25 || y>H-25) {
     return false;
   }
 
-  // Árvores
   for (const t of trees) {
-    if (distance(x,y,t.x,t.y-4) < player.r+13) {
+    if (distance(x,y,t.x,t.y-4)<player.r+13) {
       return false;
     }
   }
 
-  // Pedras
   for (const r of rocks) {
-    if (distance(x,y,r.x,r.y) < player.r+r.s*.65) {
+    if (distance(x,y,r.x,r.y)<player.r+r.s*.65) {
       return false;
     }
   }
 
-  // Passagem livre pela ponte.
   const b = bridgeBounds();
+
   const onBridge =
-    x >= b.left-player.r &&
-    x <= b.right+player.r &&
-    y >= b.top-player.r &&
-    y <= b.bottom+player.r;
+    x>=b.left-player.r &&
+    x<=b.right+player.r &&
+    y>=b.top-player.r &&
+    y<=b.bottom+player.r;
 
-  if (onBridge) {
-    return true;
-  }
+  if (onBridge) return true;
 
-  // Fora da ponte, a água bloqueia a passagem.
-  if (Math.abs(y-riverY(x)) < 34) {
+  if (Math.abs(y-riverY(x))<34) {
     return false;
   }
 
   return true;
 }
 
+// Movimento
 function movePlayer() {
   let dx = 0;
   let dy = 0;
 
-  if (keys.up) dy -= 1;
-  if (keys.down) dy += 1;
-  if (keys.left) dx -= 1;
-  if (keys.right) dx += 1;
+  if (keys.up) dy--;
+  if (keys.down) dy++;
+  if (keys.left) dx--;
+  if (keys.right) dx++;
 
-  if (dx !== 0 && dy !== 0) {
-    dx *= 0.707;
-    dy *= 0.707;
+  if (dx!==0 && dy!==0) {
+    dx*=0.707;
+    dy*=0.707;
   }
 
-  const nx = player.x + dx*player.speed;
-  const ny = player.y + dy*player.speed;
+  if (dx!==0 || dy!==0) {
+    player.facingX = dx;
+    player.facingY = dy;
+  }
+
+  const nx = player.x+dx*player.speed;
+  const ny = player.y+dy*player.speed;
 
   if (canMoveTo(nx,player.y)) {
-    player.x = nx;
+    player.x=nx;
   }
 
   if (canMoveTo(player.x,ny)) {
-    player.y = ny;
+    player.y=ny;
   }
 }
 
-function moveMonster() {
-  if (!coreCollected) {
-    monster.x += Math.sin(gameTime/40)*0.35;
-    monster.y += Math.cos(gameTime/45)*0.35;
+// COMBATE CORPO A CORPO
+function attack() {
+  if (gameOver || victory) return;
+  if (player.attackCooldown>0) return;
+
+  player.attackCooldown=28;
+  player.attackAnimation=12;
+
+  createParticles(
+    player.x+player.facingX*25,
+    player.y+player.facingY*25,
+    "#ffe66d",
+    7
+  );
+
+  if (!monster.alive) return;
+
+  const d = distance(
+    player.x,player.y,
+    monster.x,monster.y
+  );
+
+  // Alcance do golpe
+  if (d>58) {
+    message.textContent = "Você atacou, mas não acertou o monstro!";
     return;
   }
 
-  const dx = player.x-monster.x;
-  const dy = player.y-monster.y;
-  const d = Math.hypot(dx,dy);
+  monster.health--;
+  monster.hitFlash=8;
+
+  // Empurra o monstro para longe
+  let dx = monster.x-player.x;
+  let dy = monster.y-player.y;
+  const length = Math.hypot(dx,dy) || 1;
+
+  monster.knockbackX=(dx/length)*12;
+  monster.knockbackY=(dy/length)*12;
+
+  createParticles(monster.x,monster.y,"#e879f9",14);
+
+  if (monster.health<=0) {
+    monster.alive=false;
+    monster.respawnTimer=480;
+
+    createParticles(monster.x,monster.y,"#d946ef",30);
+
+    message.textContent =
+      "RASTEJANTE DERROTADO! Cuidado, ele pode voltar!";
+  } else {
+    message.textContent =
+      "ACERTOU! Vida do monstro: "+monster.health+"/3";
+  }
+}
+
+// Movimento do monstro
+function moveMonster() {
+  if (!monster.alive) {
+    monster.respawnTimer--;
+
+    if (monster.respawnTimer<=0) {
+      monster.alive=true;
+      monster.health=monster.maxHealth;
+      monster.x=170;
+      monster.y=145;
+      monster.hitFlash=0;
+      monster.knockbackX=0;
+      monster.knockbackY=0;
+
+      message.textContent = "UM NOVO RASTEJANTE APARECEU!";
+    }
+
+    return;
+  }
+
+  if (monster.hitFlash>0) {
+    monster.hitFlash--;
+  }
+
+  // Recuo causado pelo golpe
+  if (Math.abs(monster.knockbackX)>0.2 ||
+      Math.abs(monster.knockbackY)>0.2) {
+
+    monster.x+=monster.knockbackX;
+    monster.y+=monster.knockbackY;
+
+    monster.knockbackX*=0.65;
+    monster.knockbackY*=0.65;
+
+    return;
+  }
+
+  // Antes do núcleo, patrulha.
+  if (!coreCollected) {
+    monster.x+=Math.sin(gameTime/40)*0.35;
+    monster.y+=Math.cos(gameTime/45)*0.35;
+    return;
+  }
+
+  // Depois do núcleo, persegue o jogador.
+  const dx=player.x-monster.x;
+  const dy=player.y-monster.y;
+  const d=Math.hypot(dx,dy);
 
   if (d>0) {
-    const nx = monster.x + dx/d*monster.speed;
-    const ny = monster.y + dy/d*monster.speed;
+    const nx=monster.x+dx/d*monster.speed;
+    const ny=monster.y+dy/d*monster.speed;
 
-    // Monstro não atravessa a água fora da ponte.
-    if (Math.abs(ny-riverY(nx)) > 34 ||
-        (nx >= bridgeBounds().left && nx <= bridgeBounds().right)) {
-      monster.x = nx;
-      monster.y = ny;
+    const b=bridgeBounds();
+
+    const onBridge =
+      nx>=b.left &&
+      nx<=b.right &&
+      ny>=b.top &&
+      ny<=b.bottom;
+
+    if (Math.abs(ny-riverY(nx))>34 || onBridge) {
+      monster.x=nx;
+      monster.y=ny;
     }
   }
 
-  if (distance(player.x,player.y,monster.x,monster.y) < player.r+monster.r) {
+  if (distance(player.x,player.y,monster.x,monster.y)
+      <player.r+monster.r) {
     endGame(false);
   }
 }
 
 function createMeteor() {
-  const x = 70 + Math.random()*660;
-  const y = 50 + Math.random()*400;
+  const x=70+Math.random()*660;
+  const y=50+Math.random()*400;
   meteors.push({x,y,life:45});
 }
 
 function updateMeteors() {
   for (let i=meteors.length-1;i>=0;i--) {
-    const m = meteors[i];
+    const m=meteors[i];
     m.life--;
 
     if (distance(player.x,player.y,m.x,m.y)<32) {
@@ -559,44 +752,59 @@ function updateGame() {
 
   gameTime++;
 
+  if (player.attackCooldown>0) {
+    player.attackCooldown--;
+  }
+
+  if (player.attackAnimation>0) {
+    player.attackAnimation--;
+  }
+
   movePlayer();
   moveMonster();
 
+  // Coleta automática do núcleo
   if (!coreCollected &&
-      distance(player.x,player.y,core.x,core.y)<player.r+core.r) {
-    coreCollected = true;
-    message.textContent = "NÚCLEO RECUPERADO! CORRA PARA A SAÍDA!";
-    monster.speed = 1.15;
+      distance(player.x,player.y,core.x,core.y)
+      <player.r+core.r) {
+
+    coreCollected=true;
+    message.textContent =
+      "NÚCLEO RECUPERADO! CORRA PARA A SAÍDA!";
+    monster.speed=1.15;
   }
 
+  // Saída
   if (coreCollected &&
-      distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r) {
+      distance(player.x,player.y,exit.x,exit.y)
+      <player.r+exit.r) {
     endGame(true);
   }
 
-  // Evento de meteoro após aproximadamente 20 segundos.
+  // Meteoro após aproximadamente 20 segundos
   if (gameTime>1200) {
     meteorTimer++;
 
     if (meteorTimer>170) {
       createMeteor();
       meteorTimer=0;
-      message.textContent = "ALERTA! CHUVA DE METEOROS!";
+      message.textContent="ALERTA! CHUVA DE METEOROS!";
     }
   }
 
   updateMeteors();
+  updateParticles();
 }
 
 function endGame(won) {
   if (gameOver || victory) return;
 
   if (won) {
-    victory = true;
-    message.textContent = "MISSÃO CONCLUÍDA! VOCÊ SOBREVIVEU!";
+    victory=true;
+    message.textContent="MISSÃO CONCLUÍDA! VOCÊ SOBREVIVEU!";
   } else {
-    gameOver = true;
-    message.textContent = "VOCÊ FOI ELIMINADO! RECARREGUE A PÁGINA.";
+    gameOver=true;
+    message.textContent="VOCÊ FOI ELIMINADO! RECARREGUE A PÁGINA.";
   }
 }
 
@@ -607,22 +815,37 @@ function draw() {
   drawExit();
   drawCore();
   drawMeteors();
+  drawParticles();
   drawMonster();
   drawPlayer();
 
-  ctx.fillStyle = "white";
-  ctx.font = "bold 15px Arial";
-  ctx.fillText(coreCollected ? "NÚCLEO: OK" : "NÚCLEO: PENDENTE",15,25);
+  ctx.fillStyle="white";
+  ctx.font="bold 15px Arial";
+  ctx.fillText(
+    coreCollected ? "NÚCLEO: OK" : "NÚCLEO: PENDENTE",
+    15,25
+  );
+
+  if (monster.alive) {
+    ctx.fillStyle="white";
+    ctx.font="12px Arial";
+    ctx.fillText("RASTEJANTE: "+monster.health+"/3",15,45);
+  }
 
   if (gameOver || victory) {
-    ctx.fillStyle = "#000000aa";
+    ctx.fillStyle="#000000aa";
     ctx.fillRect(0,0,W,H);
 
-    ctx.fillStyle = victory ? "#9cff76" : "#ff7777";
-    ctx.font = "bold 34px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(victory ? "MISSÃO CONCLUÍDA!" : "ELIMINADO!",W/2,H/2);
-    ctx.textAlign = "left";
+    ctx.fillStyle=victory ? "#9cff76" : "#ff7777";
+    ctx.font="bold 34px Arial";
+    ctx.textAlign="center";
+
+    ctx.fillText(
+      victory ? "MISSÃO CONCLUÍDA!" : "ELIMINADO!",
+      W/2,H/2
+    );
+
+    ctx.textAlign="left";
   }
 }
 
@@ -632,19 +855,19 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Controles por toque: permite segurar os botões no iPhone.
+// Controles de movimento para iPhone
 document.querySelectorAll("[data-dir]").forEach(button => {
-  const dir = button.dataset.dir;
+  const dir=button.dataset.dir;
 
-  button.addEventListener("pointerdown", e => {
+  button.addEventListener("pointerdown",e=>{
     e.preventDefault();
     button.setPointerCapture(e.pointerId);
-    keys[dir] = true;
+    keys[dir]=true;
   });
 
   function release(e) {
     e.preventDefault();
-    keys[dir] = false;
+    keys[dir]=false;
   }
 
   button.addEventListener("pointerup",release);
@@ -652,23 +875,20 @@ document.querySelectorAll("[data-dir]").forEach(button => {
   button.addEventListener("lostpointercapture",release);
 });
 
-document.getElementById("action").addEventListener("pointerdown",e=>{
+// Botão de ataque
+document.getElementById("action")
+.addEventListener("pointerdown",e=>{
   e.preventDefault();
-
-  if (gameOver || victory) {
-    location.reload();
-  } else if (!coreCollected &&
-      distance(player.x,player.y,core.x,core.y)<55) {
-    coreCollected = true;
-    message.textContent = "NÚCLEO RECUPERADO! CORRA PARA A SAÍDA!";
-  }
+  attack();
 });
 
+// Teclado para testes em computador
 window.addEventListener("keydown",e=>{
   if (e.key==="ArrowUp" || e.key==="w") keys.up=true;
   if (e.key==="ArrowDown" || e.key==="s") keys.down=true;
   if (e.key==="ArrowLeft" || e.key==="a") keys.left=true;
   if (e.key==="ArrowRight" || e.key==="d") keys.right=true;
+  if (e.code==="Space") attack();
 });
 
 window.addEventListener("keyup",e=>{
