@@ -1126,17 +1126,17 @@ function endGame(won){
       addScore(500);addXP(100,"VITORIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
     }
-    message.textContent="MISSI\\u00C3O CONCLU\\u00CDDA! +500 PONTOS E +100 XP!";
+    message.textContent="MISSI\u00C3O CONCLU\u00CDDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
   }else{
     gameOver=true;playSound("defeat");message.textContent="VOCÊ FOI ELIMINADO!";restartButton.textContent="RENASCER";
   }
   saveBestScore();keys={};resetJoystick();
-  resultTitle.textContent=won?"MISSI\\u00C3O CONCLU\\u00CDDA!":"VOC\\u00CA FOI ELIMINADO!";
+  resultTitle.textContent=won?"MISSI\u00C3O CONCLU\u00CDDA!":"VOC\u00CA FOI ELIMINADO!";
   resultTitle.style.color=won?"#9cff76":"#ff7777";
   resultScore.textContent="PONTUAÇÃO: "+currentScore;
   resultRecord.textContent="RECORDE: "+bestScore;
-  resultSubtitle.textContent=won?"Voc\\u00EA venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!";
+  resultSubtitle.textContent=won?"Voc\u00EA venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!";
   restartPanel.classList.add("show");
 }
 
