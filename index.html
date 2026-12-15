@@ -203,17 +203,17 @@ soundButton.addEventListener("pointerdown",e=>{
   if(musicEnabled){
     musicEnabled=false;
     stopMusic();
-    soundButton.textContent="ð SOM DESLIGADO";
+    soundButton.textContent="SOM DESLIGADO";
     return;
   }
 
   musicEnabled=true;
-  soundButton.textContent="â³ ATIVANDO SOM...";
+  soundButton.textContent="ATIVANDO SOM...";
 
   // NÃ£o esperar antes de solicitar a liberaÃ§Ã£o do Ã¡udio.
   unlockAudio().then(ready=>{
     if(ready&&musicEnabled){
-      soundButton.textContent="ð SOM LIGADO";
+      soundButton.textContent="SOM LIGADO";
       startMusic();
 
       // Teste sonoro apÃ³s o Safari liberar o AudioContext.
@@ -223,7 +223,7 @@ soundButton.addEventListener("pointerdown",e=>{
     }else{
       musicEnabled=false;
       soundButton.textContent="TOQUE PARA ATIVAR";
-      message.textContent="NÃ£o foi possÃ­vel ativar o Ã¡udio. Toque novamente.";
+      message.textContent="Não foi possivel ativar o audio. Toque novamente.";
     }
   });
 });
@@ -355,7 +355,7 @@ function updateProfile(){
   const info=getLevelInfo();
   const percentage=(info.currentXP/info.requiredXP)*100;
   updateRewards();
-  levelName.textContent="NÃVEL "+info.level+" â¢ "+selectedTitle.toUpperCase();
+  levelName.textContent="NiVEL "+info.level+" â¢ "+selectedTitle.toUpperCase();
   xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
   xpFill.style.width=percentage+"%";
   totalXPText.textContent="EXPERIÃNCIA: "+totalXP+" XP";
@@ -378,7 +378,7 @@ function addXP(amount,reason){
   updateProfile();
   const newLevel=getLevelInfo().level;
   if(newLevel>oldLevel){
-    message.textContent="SUBIU DE NÃVEL! AGORA VOCÃ Ã NÃVEL "+newLevel+"!";
+    message.textContent="SUBIU DE NiVEL! AGORA VOCÃ Ã NÃVEL "+newLevel+"!";
     const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
     const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
     if(unlockedTitle)message.textContent+=" NOVO TÃTULO: "+unlockedTitle.name+"!";
