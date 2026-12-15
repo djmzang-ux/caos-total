@@ -11,391 +11,1163 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 #info{font-size:13px;margin-bottom:5px;color:#d9f99d}
 #soundButton{display:block;width:150px;height:34px;margin:5px auto 7px;padding:4px;background:#166534;border:2px solid #86efac;border-radius:9px;font-size:12px;color:white;touch-action:manipulation}
 #profile{width:min(94%,500px);margin:5px auto 8px;padding:7px 12px;background:#172b3b;border:1px solid #4b7186;border-radius:12px;text-align:left}
-#profileTop,#profileBottom{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:bold}
-#levelName{color:#facc15;font-size:16px}#xpText{color:#d1d5db;font-size:11px}
+#profileTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:bold}
+#levelName{color:#facc15;font-size:16px}
+#xpText{color:#d1d5db;font-size:11px}
 #xpBar{height:9px;margin-top:6px;overflow:hidden;background:#334155;border-radius:20px}
 #xpFill{height:100%;width:0%;background:linear-gradient(90deg,#16a34a,#a3e635);border-radius:20px;transition:width .25s}
-#profileBottom{margin-top:5px;color:#cbd5e1;font-size:11px}
+#profileBottom{display:flex;justify-content:space-between;margin-top:5px;color:#cbd5e1;font-size:11px}
 .rewardSelectors{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:11px;color:#facc15}
 .rewardSelectors label{flex:1;text-align:left}
 .rewardSelectors select{display:block;width:100%;margin-top:4px;padding:6px;border-radius:7px;border:1px solid #64748b;background:#263b4b;color:white;font-size:11px}
-#missionToggle{display:block;width:min(94%,800px);margin:9px auto 12px;padding:11px;background:#263b4b;border:2px solid #facc15;border-radius:12px;color:#facc15;font-weight:bold;font-size:14px;touch-action:manipulation}
-#missionOverlay{display:none;position:fixed;inset:0;z-index:1000;background:#000b;align-items:center;justify-content:center;padding:14px}
-#missionOverlay.show{display:flex}
-#missionDialog{width:min(100%,460px);max-height:85vh;overflow:auto;background:#172635;border:2px solid #facc15;border-radius:18px;padding:16px;color:#fff;box-shadow:0 12px 40px #000b}
-#missionHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-#missionHeader h2{margin:0;color:#facc15;font-size:20px}
-#missionClose{background:#7f1d1d;border:0;border-radius:8px;color:white;font-size:20px;padding:5px 11px}
-#coinWallet{font-weight:bold;color:#facc15;font-size:17px;margin:8px 0 14px}
-.missionCard{background:#263b4b;border:1px solid #526779;border-radius:12px;padding:12px;margin:9px 0}
-.missionTitle{font-weight:bold;font-size:14px}.missionDescription{color:#d1d5db;font-size:12px;margin-top:4px}
-.missionProgress{height:9px;background:#101820;border-radius:10px;overflow:hidden;margin-top:9px}
-.missionProgress>div{height:100%;background:linear-gradient(90deg,#16a34a,#a3e635);width:0%;transition:width .2s}
-.missionStatus{font-size:12px;color:#facc15;margin-top:6px}
 #gameArea{position:relative;width:min(100vw,800px);margin:auto}
-canvas{display:block;width:100%;height:auto;max-height:48vh;margin:auto;border:2px solid #263b2a;touch-action:none}
+canvas{display:block;width:100%;height:auto;max-height:62vh;margin:auto;border:2px solid #263b2a;touch-action:none}
 #restartPanel{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;padding:15px}
 #restartPanel.show{display:flex}
 #restartButton{width:min(90%,420px);min-height:76px;background:#16a34a;border:5px solid #a7f3bd;border-radius:28px;color:white;font-size:clamp(20px,5vw,30px);font-weight:bold;box-shadow:0 7px 0 #14532d;touch-action:manipulation}
 #controls{width:100%;max-width:800px;margin:8px auto;display:flex;justify-content:space-between;align-items:center;padding:0 22px;gap:10px}
-#joystick{width:125px;height:125px;position:relative;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#42596b,#1b2b39);border:4px solid #78909f;box-shadow:inset 0 3px 12px #0009,0 4px 8px #0008;touch-action:none}
-#joystickKnob{position:absolute;width:54px;height:54px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9d8ed,#39718e 70%);border:3px solid #d6efff;box-shadow:0 4px 8px #0008;pointer-events:none}
-button{border:2px solid #ffffff55;border-radius:12px;background:#263b4b;color:white;font-size:22px;font-weight:bold;touch-action:manipulation}
-button:active{background:#52758b}#action{width:105px;height:65px;background:#c0392b;font-size:15px}
-#message{font-size:13px;color:#fef3c7;min-height:18px;margin:3px 5px}
-@media(max-width:420px){#controls{padding:0 14px}canvas{max-height:44vh}}
+#joystick{width:138px;height:138px;position:relative;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#42596b,#1b2b39);border:4px solid #78909f;box-shadow:inset 0 3px 12px #0009,0 4px 8px #0008;touch-action:none}
+#joystickKnob{position:absolute;width:58px;height:58px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9d8ed,#39718e 70%);border:3px solid #d6efff;box-shadow:0 4px 8px #0008;pointer-events:none}
+button{border:2px solid #ffffff55;border-radius:12px;background:#263b4b;color:white;font-size:22px;font-weight:bold;touch-action:none}
+button:active{background:#52758b}
+#action{width:105px;height:65px;background:#c0392b;font-size:15px}
+#message{font-size:13px;color:#fef3c7;min-height:18px}
+@media(max-width:420px){#joystick{width:125px;height:125px}#joystickKnob{width:54px;height:54px}#controls{padding:0 14px}}
 </style>
 </head>
 <body>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÃRIO â SOBREVIVA AO CAOS!</div>
 <button id="soundButton" type="button">ð ATIVAR SOM</button>
+
 <div id="profile">
- <div id="profileTop"><span id="levelName">NÃVEL 1</span><span id="xpText">0 / 100 XP</span></div>
- <div id="xpBar"><div id="xpFill"></div></div>
- <div id="profileBottom"><span id="totalXP">EXPERIÃNCIA: 0 XP</span><span id="totalWins">VITÃRIAS: 0</span></div>
- <div class="rewardSelectors">
-  <label>TÃTULO:<select id="titleSelect"></select></label>
-  <label>VISUAL:<select id="skinSelect"></select></label>
- </div>
+  <div id="profileTop">
+    <span id="levelName">NÃVEL 1</span>
+    <span id="xpText">0 / 100 XP</span>
+  </div>
+  <div id="xpBar"><div id="xpFill"></div></div>
+  <div id="profileBottom">
+    <span id="totalXP">EXPERIÃNCIA: 0 XP</span>
+    <span id="totalWins">VITÃRIAS: 0</span>
+  </div>
+  <div class="rewardSelectors">
+    <label>TÃTULO:<select id="titleSelect"></select></label>
+    <label>VISUAL:<select id="skinSelect"></select></label>
+  </div>
 </div>
-<button id="missionToggle" type="button">ð¯ MISSÃES DIÃRIAS â¢ ðª 0</button>
-<div id="missionOverlay">
- <div id="missionDialog" role="dialog" aria-modal="true" aria-label="MissÃµes diÃ¡rias">
-  <div id="missionHeader"><h2>ð¯ MISSÃES DIÃRIAS</h2><button id="missionClose" type="button" aria-label="Fechar">â</button></div>
-  <div id="coinWallet">ðª Moedas acumuladas: 0</div><div id="missionList"></div>
-  <p class="missionDescription">As missÃµes e moedas ficam salvas neste aparelho. As missÃµes reiniciam diariamente.</p>
- </div>
-</div>
+
 <div id="gameArea">
- <canvas id="game" width="800" height="540"></canvas>
- <div id="restartPanel"><button id="restartButton">RENASCER</button></div>
+  <canvas id="game" width="800" height="540"></canvas>
+  <div id="restartPanel"><button id="restartButton">RENASCER</button></div>
 </div>
-<div id="controls"><div id="joystick"><div id="joystickKnob"></div></div><button id="action">ATAQUE</button></div>
+
+<div id="controls">
+  <div id="joystick"><div id="joystickKnob"></div></div>
+  <button id="action">ATAQUE</button>
+</div>
 <div id="message">Recupere o nÃºcleo, ataque os monstros e alcance a saÃ­da!</div>
+
 <script>
-"use strict";
-const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),message=document.getElementById("message");
-const restartPanel=document.getElementById("restartPanel"),restartButton=document.getElementById("restartButton");
-const W=canvas.width,H=canvas.height,soundButton=document.getElementById("soundButton");
-const titleSelect=document.getElementById("titleSelect"),skinSelect=document.getElementById("skinSelect");
-let audioContext=null,musicInterval=null,musicEnabled=false,musicStep=0;
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
+const restartPanel=document.getElementById("restartPanel");
+const restartButton=document.getElementById("restartButton");
+const info=document.getElementById("info");
+
+// SISTEMA DE ÃUDIO AJUSTADO PARA IPHONE
+let audioContext=null;
+let musicInterval=null;
+let musicEnabled=false;
+let musicStep=0;
+const soundButton=document.getElementById("soundButton");
+
 function createAudioContext(){
- if(audioContext)return audioContext;
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass){soundButton.textContent="ÃUDIO INDISPONÃVEL";return null}
- audioContext=new AudioContextClass();return audioContext;
+  if(audioContext)return audioContext;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass){
+    soundButton.textContent="ÃUDIO INDISPONÃVEL";
+    return null;
+  }
+  audioContext=new AudioContextClass();
+  return audioContext;
 }
+
 function unlockAudio(){
- const audio=createAudioContext();if(!audio)return Promise.resolve(false);
- let resume;try{resume=audio.resume()}catch(e){return Promise.resolve(false)}
- return Promise.resolve(resume).then(()=>audio.state==="running").catch(()=>false);
+  const audio=createAudioContext();
+  if(!audio)return Promise.resolve(false);
+
+  // A chamada resume acontece imediatamente durante o toque do usuÃ¡rio.
+  let resumePromise;
+  try{
+    resumePromise=audio.resume();
+  }catch(error){
+    resumePromise=Promise.reject(error);
+  }
+
+  // Pequeno sinal silencioso para ajudar a liberar o Ã¡udio no Safari.
+  try{
+    const oscillator=audio.createOscillator();
+    const gain=audio.createGain();
+    gain.gain.setValueAtTime(0.0001,audio.currentTime);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime+0.03);
+  }catch(error){}
+
+  return Promise.resolve(resumePromise).then(()=>{
+    return audio.state==="running";
+  }).catch(()=>{
+    return false;
+  });
 }
-function playTone(f,d,type="sine",v=.12){
- if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
- try{const o=audioContext.createOscillator(),g=audioContext.createGain(),n=audioContext.currentTime;
- o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);
- o.connect(g);g.connect(audioContext.destination);o.start(n);o.stop(n+d)}catch(e){}
+
+function playTone(frequency,duration,type="sine",volume=0.12){
+  if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
+  try{
+    const now=audioContext.currentTime;
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    oscillator.type=type;
+    oscillator.frequency.setValueAtTime(frequency,now);
+    gain.gain.setValueAtTime(volume,now);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now+duration);
+  }catch(error){}
 }
+
 function playSound(type){
- const sounds={attack:[[180,.12,"sawtooth"]],hit:[[120,.16,"square"]],monster:[[220,.15,"triangle"],[110,.28,"triangle"]],core:[[523,.18],[659,.18],[784,.35]],warning:[[440,.2,"square"],[440,.2,"square"]],event:[[220,.4,"sawtooth"],[330,.4,"sawtooth"]],victory:[[523,.35],[659,.35],[784,.35],[1046,.35]],defeat:[[330,.3],[220,.4],[130,.65]]};
- (sounds[type]||[]).forEach((s,i)=>setTimeout(()=>playTone(s[0],s[1],s[2]||"sine",.14),i*(type==="warning"?270:190)));
+  if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
+  switch(type){
+    case "attack":
+      playTone(180,0.12,"sawtooth",0.13);
+      break;
+    case "hit":
+      playTone(120,0.16,"square",0.14);
+      break;
+    case "monster":
+      playTone(220,0.15,"triangle",0.14);
+      setTimeout(()=>playTone(110,0.28,"triangle",0.13),130);
+      break;
+    case "core":
+      playTone(523,0.18,"sine",0.14);
+      setTimeout(()=>playTone(659,0.18,"sine",0.14),150);
+      setTimeout(()=>playTone(784,0.35,"sine",0.14),300);
+      break;
+    case "warning":
+      playTone(440,0.2,"square",0.13);
+      setTimeout(()=>playTone(440,0.2,"square",0.13),270);
+      break;
+    case "event":
+      playTone(220,0.4,"sawtooth",0.13);
+      setTimeout(()=>playTone(330,0.4,"sawtooth",0.13),280);
+      break;
+    case "victory":
+      [523,659,784,1046].forEach((note,i)=>{
+        setTimeout(()=>playTone(note,0.35,"sine",0.15),i*190);
+      });
+      break;
+    case "defeat":
+      playTone(330,0.3,"triangle",0.14);
+      setTimeout(()=>playTone(220,0.4,"triangle",0.14),280);
+      setTimeout(()=>playTone(130,0.65,"triangle",0.14),570);
+      break;
+  }
 }
+
 function startMusic(){
- if(!audioContext||musicInterval||!musicEnabled)return;
- const melody=[196,220,261,220,174,196,233,196];
- musicInterval=setInterval(()=>{if(audioContext?.state==="running"&&musicEnabled)playTone(melody[musicStep++%melody.length],.32,"sine",.035)},430);
+  if(!audioContext||musicInterval||!musicEnabled)return;
+  const melody=[196,220,261,220,174,196,233,196];
+  musicInterval=setInterval(()=>{
+    if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
+    playTone(melody[musicStep%melody.length],0.32,"sine",0.035);
+    musicStep++;
+  },430);
 }
-function stopMusic(){if(musicInterval){clearInterval(musicInterval);musicInterval=null}}
-soundButton.addEventListener("click",()=>{
- if(musicEnabled){musicEnabled=false;stopMusic();soundButton.textContent="ð SOM DESLIGADO";return}
- musicEnabled=true;soundButton.textContent="â³ ATIVANDO SOM...";
- unlockAudio().then(ok=>{if(ok&&musicEnabled){soundButton.textContent="ð SOM LIGADO";startMusic();playTone(660,.22,"sine",.18);message.textContent="SOM ATIVADO!"}
- else{musicEnabled=false;soundButton.textContent="TOQUE PARA ATIVAR";message.textContent="NÃ£o foi possÃ­vel ativar o Ã¡udio. Toque novamente."}});
+
+function stopMusic(){
+  if(musicInterval){
+    clearInterval(musicInterval);
+    musicInterval=null;
+  }
+}
+
+soundButton.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  e.stopPropagation();
+
+  if(musicEnabled){
+    musicEnabled=false;
+    stopMusic();
+    soundButton.textContent="ð SOM DESLIGADO";
+    return;
+  }
+
+  musicEnabled=true;
+  soundButton.textContent="â³ ATIVANDO SOM...";
+
+  // NÃ£o esperar antes de solicitar a liberaÃ§Ã£o do Ã¡udio.
+  unlockAudio().then(ready=>{
+    if(ready&&musicEnabled){
+      soundButton.textContent="ð SOM LIGADO";
+      startMusic();
+
+      // Teste sonoro apÃ³s o Safari liberar o AudioContext.
+      playTone(660,0.22,"sine",0.18);
+      setTimeout(()=>playTone(880,0.25,"sine",0.18),220);
+      message.textContent="SOM ATIVADO! ÃUDIO FUNCIONANDO!";
+    }else{
+      musicEnabled=false;
+      soundButton.textContent="TOQUE PARA ATIVAR";
+      message.textContent="NÃ£o foi possÃ­vel ativar o Ã¡udio. Toque novamente.";
+    }
+  });
 });
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&musicEnabled&&audioContext)audioContext.resume().then(startMusic).catch(()=>{})});
 
-const PROFILE_KEY="caosTotal_profile_v1",BEST_SCORE_KEY="caosTotal_bestScore_v1";
-let totalXP=0,totalWins=0,selectedTitle="Novato",selectedSkin="normal",currentScore=0,bestScore=0;
-const titlesUnlocked=[{name:"Novato",level:1},{name:"Sobrevivente",level:2},{name:"CaÃ§ador de Monstros",level:5},{name:"Lenda do Caos",level:8}];
-const skinsUnlocked=[{name:"Normal",id:"normal",level:1},{name:"GuardiÃ£o",id:"guardiao",level:3},{name:"LendÃ¡rio",id:"lendario",level:10}];
+// Se o Safari suspender o Ã¡udio, tentamos retomÃ¡-lo quando o usuÃ¡rio tocar
+// novamente no botÃ£o de som. Os controles do jogo nÃ£o criam outro contexto.
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&musicEnabled&&audioContext){
+    audioContext.resume().then(()=>{
+      if(audioContext.state==="running")startMusic();
+    }).catch(()=>{});
+  }
+});
+
+document.addEventListener("keydown",()=>{
+  if(musicEnabled&&audioContext&&audioContext.state!=="running"){
+    audioContext.resume().then(()=>{
+      if(audioContext.state==="running")startMusic();
+    }).catch(()=>{});
+  }
+});
+
+const W=canvas.width;
+const H=canvas.height;
+let keys={};
+let gameOver=false;
+let victory=false;
+let coreCollected=false;
+let gameTime=0;
+let meteorTimer=0;
+let meteors=[];
+let particles=[];
+
+// SISTEMA DE PONTUAÃÃO
+let currentScore=0;
+let bestScore=0;
+let victoryBonusGiven=false;
+const BEST_SCORE_KEY="caosTotal_bestScore_v1";
+
 try{
- const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}");
- if(Number.isFinite(p.totalXP))totalXP=Math.max(0,p.totalXP);
- if(Number.isFinite(p.totalWins))totalWins=Math.max(0,p.totalWins);
- if(typeof p.selectedTitle==="string")selectedTitle=p.selectedTitle;
- if(typeof p.selectedSkin==="string")selectedSkin=p.selectedSkin;
- bestScore=Math.max(0,Number(localStorage.getItem(BEST_SCORE_KEY))||0);
-}catch(e){}
-function getLevelInfo(){
- let level=1,xp=totalXP,needed=100;
- while(xp>=needed){xp-=needed;level++;needed=100+(level-1)*25}
- return {level,xp,needed};
-}
-function saveProfile(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify({totalXP,totalWins,selectedTitle,selectedSkin}))}catch(e){}}
-function updateProfile(){
- const info=getLevelInfo();
- document.getElementById("levelName").textContent="NÃVEL "+info.level+" â¢ "+selectedTitle;
- document.getElementById("xpText").textContent=info.xp+" / "+info.needed+" XP";
- document.getElementById("xpFill").style.width=(info.xp/info.needed*100)+"%";
- document.getElementById("totalXP").textContent="EXPERIÃNCIA: "+totalXP+" XP";
- document.getElementById("totalWins").textContent="VITÃRIAS: "+totalWins;
- titleSelect.innerHTML="";titlesUnlocked.filter(t=>info.level>=t.level).forEach(t=>{const o=document.createElement("option");o.value=t.name;o.textContent=t.name;titleSelect.appendChild(o)});
- skinSelect.innerHTML="";skinsUnlocked.filter(s=>info.level>=s.level).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;skinSelect.appendChild(o)});
- if(!titlesUnlocked.some(t=>t.name===selectedTitle&&info.level>=t.level))selectedTitle="Novato";
- if(!skinsUnlocked.some(s=>s.id===selectedSkin&&info.level>=s.level))selectedSkin="normal";
- titleSelect.value=selectedTitle;skinSelect.value=selectedSkin;
-}
-titleSelect.addEventListener("change",()=>{selectedTitle=titleSelect.value;saveProfile();updateProfile()});
-skinSelect.addEventListener("change",()=>{selectedSkin=skinSelect.value;saveProfile();updateProfile()});
-function addXP(amount,reason){
- const old=getLevelInfo().level;totalXP+=amount;saveProfile();updateProfile();
- const now=getLevelInfo().level;
- if(now>old){message.textContent="SUBIU DE NÃVEL! AGORA VOCÃ Ã NÃVEL "+now+"!"}
- else if(reason)message.textContent=reason+" +"+amount+" XP!";
-}
-updateProfile();
+  const savedScore=Number(localStorage.getItem(BEST_SCORE_KEY));
+  if(Number.isFinite(savedScore)&&savedScore>0)bestScore=savedScore;
+}catch(e){bestScore=0}
 
-const MISSION_KEY="caosTotal_dailyMissions_v1",COIN_KEY="caosTotal_coins_v1";
-const missionDefinitions=[
- {id:"kills",title:"CaÃ§ador de monstros",description:"Derrote 5 monstros.",goal:5,reward:30},
- {id:"core",title:"Recupere o nÃºcleo",description:"Recupere 1 nÃºcleo.",goal:1,reward:20},
- {id:"wins",title:"VitÃ³ria total",description:"VenÃ§a 1 partida.",goal:1,reward:50}
+function saveBestScore(){
+  if(currentScore>bestScore){
+    bestScore=currentScore;
+    try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
+  }
+}
+function addScore(points){
+  currentScore+=points;
+  saveBestScore();
+}
+
+// SISTEMA DE EXPERIÃNCIA E NÃVEIS
+let totalXP=0;
+let totalWins=0;
+let selectedTitle="Novato";
+let selectedSkin="normal";
+const PROFILE_KEY="caosTotal_profile_v1";
+
+const titlesUnlocked=[
+  {name:"Novato",level:1},
+  {name:"Sobrevivente",level:2},
+  {name:"CaÃ§ador de Monstros",level:5},
+  {name:"Lenda do Caos",level:8}
 ];
-let coins=0,missionData={date:"",progress:{},claimed:{}};
-function localDateKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function loadMissions(){
- try{coins=Math.max(0,Number(localStorage.getItem(COIN_KEY))||0);missionData=JSON.parse(localStorage.getItem(MISSION_KEY)||"{}")}catch(e){coins=0;missionData={}}
- if(missionData.date!==localDateKey())missionData={date:localDateKey(),progress:{},claimed:{}};
- missionData.progress=missionData.progress||{};missionData.claimed=missionData.claimed||{};
- saveMissions();renderMissions();
+const skinsUnlocked=[
+  {name:"Normal",id:"normal",level:1},
+  {name:"GuardiÃ£o",id:"guardiao",level:3},
+  {name:"LendÃ¡rio",id:"lendario",level:10}
+];
+
+try{
+  const savedProfile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}");
+  if(Number.isFinite(savedProfile.totalXP)&&savedProfile.totalXP>=0)totalXP=savedProfile.totalXP;
+  if(Number.isFinite(savedProfile.totalWins)&&savedProfile.totalWins>=0)totalWins=savedProfile.totalWins;
+  if(typeof savedProfile.selectedTitle==="string")selectedTitle=savedProfile.selectedTitle;
+  if(typeof savedProfile.selectedSkin==="string")selectedSkin=savedProfile.selectedSkin;
+}catch(e){totalXP=0;totalWins=0}
+
+const levelName=document.getElementById("levelName");
+const xpText=document.getElementById("xpText");
+const xpFill=document.getElementById("xpFill");
+const totalXPText=document.getElementById("totalXP");
+const totalWinsText=document.getElementById("totalWins");
+const titleSelect=document.getElementById("titleSelect");
+const skinSelect=document.getElementById("skinSelect");
+
+function getLevelInfo(){
+  let level=1;
+  let remainingXP=totalXP;
+  let requiredXP=100;
+  while(remainingXP>=requiredXP){
+    remainingXP-=requiredXP;
+    level++;
+    requiredXP=100+(level-1)*50;
+  }
+  return {level,currentXP:remainingXP,requiredXP};
 }
-function saveMissions(){try{localStorage.setItem(MISSION_KEY,JSON.stringify(missionData));localStorage.setItem(COIN_KEY,String(coins))}catch(e){}}
-function renderMissions(){
- const list=document.getElementById("missionList");if(!list)return;list.innerHTML="";
- document.getElementById("coinWallet").textContent="ðª Moedas acumuladas: "+coins;
- document.getElementById("missionToggle").textContent="ð¯ MISSÃES DIÃRIAS â¢ ðª "+coins;
- missionDefinitions.forEach(m=>{
-  const progress=Math.min(m.goal,missionData.progress[m.id]||0),claimed=!!missionData.claimed[m.id];
-  const card=document.createElement("div");card.className="missionCard";
-  const title=document.createElement("div");title.className="missionTitle";title.textContent=m.title;
-  const desc=document.createElement("div");desc.className="missionDescription";desc.textContent=m.description+" Recompensa: "+m.reward+" moedas.";
-  const bar=document.createElement("div");bar.className="missionProgress";const fill=document.createElement("div");fill.style.width=(progress/m.goal*100)+"%";bar.appendChild(fill);
-  const status=document.createElement("div");status.className="missionStatus";
-  status.textContent=claimed?"CONCLUÃDA â¢ RECOMPENSA RECEBIDA":progress>=m.goal?"CONCLUÃDA â¢ RECOMPENSA LIBERADA":progress+" / "+m.goal;
-  card.append(title,desc,bar,status);list.appendChild(card);
- });
+
+function updateRewards(){
+  const level=getLevelInfo().level;
+  const availableTitles=titlesUnlocked.filter(item=>level>=item.level);
+  const availableSkins=skinsUnlocked.filter(item=>level>=item.level);
+  if(!availableTitles.some(item=>item.name===selectedTitle))selectedTitle=availableTitles[0].name;
+  if(!availableSkins.some(item=>item.id===selectedSkin))selectedSkin=availableSkins[0].id;
+
+  titleSelect.innerHTML="";
+  availableTitles.forEach(item=>{
+    const option=document.createElement("option");
+    option.value=item.name;
+    option.textContent=item.name;
+    titleSelect.appendChild(option);
+  });
+  skinSelect.innerHTML="";
+  availableSkins.forEach(item=>{
+    const option=document.createElement("option");
+    option.value=item.id;
+    option.textContent=item.name;
+    skinSelect.appendChild(option);
+  });
+  titleSelect.value=selectedTitle;
+  skinSelect.value=selectedSkin;
 }
-function updateMissionProgress(id,amount=1){
- const m=missionDefinitions.find(x=>x.id===id);if(!m||missionData.claimed[id])return;
- missionData.progress[id]=Math.min(m.goal,(missionData.progress[id]||0)+amount);
- if(missionData.progress[id]>=m.goal){missionData.claimed[id]=true;coins+=m.reward;message.textContent="MISSÃO CONCLUÃDA: "+m.title+"! +"+m.reward+" MOEDAS!"}
- saveMissions();renderMissions();
+
+function updateProfile(){
+  const info=getLevelInfo();
+  const percentage=(info.currentXP/info.requiredXP)*100;
+  updateRewards();
+  levelName.textContent="NÃVEL "+info.level+" â¢ "+selectedTitle.toUpperCase();
+  xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
+  xpFill.style.width=percentage+"%";
+  totalXPText.textContent="EXPERIÃNCIA: "+totalXP+" XP";
+  totalWinsText.textContent="VITÃRIAS: "+totalWins;
 }
-function openMissions(){document.getElementById("missionOverlay").classList.add("show")}
-function closeMissions(){document.getElementById("missionOverlay").classList.remove("show")}
-document.getElementById("missionToggle").addEventListener("click",openMissions);
-document.getElementById("missionClose").addEventListener("click",closeMissions);
-document.getElementById("missionOverlay").addEventListener("click",e=>{if(e.target.id==="missionOverlay")closeMissions()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMissions()});
-loadMissions();
+
+function saveProfile(){
+  try{
+    localStorage.setItem(PROFILE_KEY,JSON.stringify({
+      totalXP:totalXP,totalWins:totalWins,
+      selectedTitle:selectedTitle,selectedSkin:selectedSkin
+    }));
+  }catch(e){}
+}
+
+function addXP(amount,reason){
+  const oldLevel=getLevelInfo().level;
+  totalXP+=amount;
+  saveProfile();
+  updateProfile();
+  const newLevel=getLevelInfo().level;
+  if(newLevel>oldLevel){
+    message.textContent="SUBIU DE NÃVEL! AGORA VOCÃ Ã NÃVEL "+newLevel+"!";
+    const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
+    const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
+    if(unlockedTitle)message.textContent+=" NOVO TÃTULO: "+unlockedTitle.name+"!";
+    if(unlockedSkin)message.textContent+=" NOVO VISUAL: "+unlockedSkin.name+"!";
+  }else if(reason){
+    message.textContent=reason+" +"+amount+" XP!";
+  }
+}
+
+updateProfile();
+titleSelect.addEventListener("change",()=>{
+  selectedTitle=titleSelect.value;
+  saveProfile();
+  updateProfile();
+});
+skinSelect.addEventListener("change",()=>{
+  selectedSkin=skinSelect.value;
+  saveProfile();
+  updateProfile();
+});
+
+let biome=null;
+let trees=[];
+let rocks=[];
+let decorations=[];
+let routePoints=[];
+let environmentParticles=[];
+let environmentWind=0;
+let weatherTimer=0;
+let environmentTime=0;
+
+// SISTEMA DE EVENTOS ESPECIAIS
+let specialEvent=null;
+let specialEventTimer=0;
+let specialEventDuration=600;
+let nextSpecialEvent=0;
+let eventWarning=null;
+let eventWarningTimer=0;
+let eventHazards=[];
+let eventFlash=0;
 
 const biomes=[
- {name:"FLORESTA TROPICAL",ground:"#70ae48",ground2:"#619b3c",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
- {name:"TERRA VULCÃNICA",ground:"#55443b",ground2:"#49372f",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
- {name:"TERRA CONGELADA",ground:"#c4dce7",ground2:"#a9c9d9",tree:"#315d70",tree2:"#477f91",trunk:"#604d42",rock:"#8499a5",water:"#57b8df",waterDark:"#246b9b",path:"#e8e1d0",decoration:"snow"},
- {name:"DESERTO",ground:"#d9b36c",ground2:"#c89b55",tree:"#52713a",tree2:"#78954c",trunk:"#76502b",rock:"#8e775b",water:"#4d9da9",waterDark:"#286878",path:"#edcf91",decoration:"cactus"}
+{name:"FLORESTA TROPICAL",ground:"#70ae48",ground2:"#619b3c",ground3:"#7dbb50",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
+{name:"TERRA VULCÃNICA",ground:"#55443b",ground2:"#49372f",ground3:"#695044",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
+{name:"TERRA CONGELADA",ground:"#c4dce7",ground2:"#a9c9d9",ground3:"#e1f2f8",tree:"#315d70",tree2:"#477f91",trunk:"#604d42",rock:"#8499a5",water:"#57b8df",waterDark:"#246b9b",path:"#e8e1d0",decoration:"snow"},
+{name:"DESERTO",ground:"#d9b36c",ground2:"#c89b55",ground3:"#e8c982",tree:"#52713a",tree2:"#78954c",trunk:"#76502b",rock:"#8e775b",water:"#4d9da9",waterDark:"#286878",path:"#edcf91",decoration:"cactus"}
 ];
-const player={x:95,y:100,r:12,speed:1.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0,health:3};
+
+const player={x:95,y:100,r:12,speed:1.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0};
+
 const monsters=[
- {name:"RASTEJANTE",x:170,y:145,spawnX:170,spawnY:145,r:17,speed:1.15,health:3,maxHealth:3,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#a52bb5",darkColor:"#54115e",patrolOffset:0},
- {name:"BRUTAMONTE",x:600,y:210,spawnX:600,spawnY:210,r:17,speed:.72,health:5,maxHealth:5,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#9b5a2e",darkColor:"#593018",patrolOffset:90},
- {name:"SALTADOR",kind:"saltador",x:320,y:250,spawnX:320,spawnY:250,r:15,speed:0,health:2,maxHealth:2,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#bd55ff",darkColor:"#6516a0",patrolOffset:180,teleporting:false,teleportTimer:0,teleportCooldown:80}
+{name:"RASTEJANTE",x:170,y:145,spawnX:170,spawnY:145,r:17,speed:1.15,health:3,maxHealth:3,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#a52bb5",darkColor:"#54115e",patrolOffset:0},
+{name:"BRUTAMONTE",x:600,y:210,spawnX:600,spawnY:210,r:17,speed:0.85,health:5,maxHealth:5,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#9b5a2e",darkColor:"#593018",patrolOffset:90},
+{name:"SALTADOR",kind:"saltador",x:320,y:250,spawnX:320,spawnY:250,r:15,speed:0,health:2,maxHealth:2,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#bd55ff",darkColor:"#6516a0",patrolOffset:180,teleporting:false,teleportTimer:0,teleportCooldown:80}
 ];
-const core={x:390,y:265,r:12},exit={x:735,y:465,r:24},bridge={x:620,width:62,length:190};
-let biome=null,trees=[],rocks=[],decorations=[],routePoints=[],environmentParticles=[],environmentWind=0,environmentTime=0;
-let gameOver=false,victory=false,coreCollected=false,gameTime=0,meteorTimer=0,meteors=[],particles=[];
-let specialEvent=null,specialEventTimer=0,nextSpecialEvent=0,eventWarning=null,eventWarningTimer=0,eventHazards=[];
-let riverBase=380,riverSlope=-.025,riverWave=14,riverFrequency=110,keys={},joystickX=0,joystickY=0;
-function random(a,b){return a+Math.random()*(b-a)}
+
+const core={x:390,y:265,r:12};
+const exit={x:735,y:465,r:24};
+let riverBase=380;
+let riverSlope=-0.025;
+let riverWave=14;
+let riverFrequency=110;
+const bridge={x:620,width:62,length:190};
+
+function random(min,max){return min+Math.random()*(max-min)}
 function distance(x1,y1,x2,y2){return Math.hypot(x1-x2,y1-y2)}
 function riverY(x){return riverBase+riverSlope*x+riverWave*Math.sin(x/riverFrequency)}
-function bridgeBounds(){const c=riverY(bridge.x);return {left:bridge.x-bridge.width/2,right:bridge.x+bridge.width/2,top:c-bridge.length/2,bottom:c+bridge.length/2}}
-function distanceFromRoute(x,y){let best=Infinity;for(let i=0;i<routePoints.length-1;i++){const a=routePoints[i],b=routePoints[i+1],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/l)):0;best=Math.min(best,distance(x,y,a.x+t*dx,a.y+t*dy))}return best}
+
+function bridgeBounds(){
+  const center=riverY(bridge.x);
+  return {left:bridge.x-bridge.width/2,right:bridge.x+bridge.width/2,top:center-bridge.length/2,bottom:center+bridge.length/2};
+}
+
+function pointToSegmentDistance(px,py,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const length2=dx*dx+dy*dy;
+  if(!length2)return distance(px,py,a.x,a.y);
+  let t=((px-a.x)*dx+(py-a.y)*dy)/length2;
+  t=Math.max(0,Math.min(1,t));
+  const x=a.x+t*dx,y=a.y+t*dy;
+  return distance(px,py,x,y);
+}
+
+function distanceFromRoute(x,y){
+  let best=Infinity;
+  for(let i=0;i<routePoints.length-1;i++){
+    best=Math.min(best,pointToSegmentDistance(x,y,routePoints[i],routePoints[i+1]));
+  }
+  return best;
+}
+
+// CRIA UM NOVO MUNDO
 function generateMap(){
- biome=biomes[Math.floor(Math.random()*biomes.length)];environmentParticles=[];environmentWind=random(-.5,.5);environmentTime=0;
- specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;nextSpecialEvent=Math.floor(random(750,1150));eventHazards=[];
- riverBase=random(350,390);riverSlope=random(-.035,.025);riverWave=random(10,19);riverFrequency=random(95,145);
- bridge.x=Math.floor(random(535,690));player.x=95;player.y=100;player.health=3;
- core.x=random(250,430);core.y=random(170,255);exit.x=random(690,755);exit.y=random(455,495);
- const by=riverY(bridge.x);routePoints=[{x:player.x,y:player.y},{x:core.x,y:core.y},{x:bridge.x,y:by-78},{x:bridge.x,y:by+78},{x:exit.x,y:exit.y}];
- trees=[];rocks=[];decorations=[];let tries=0;
- while(trees.length<29&&tries++<1500){const x=random(35,W-35),y=random(75,H-35);
-  if(Math.abs(y-riverY(x))<55||distanceFromRoute(x,y)<48||distance(x,y,bridge.x,by)<100||distance(x,y,core.x,core.y)<48||distance(x,y,exit.x,exit.y)<55||distance(x,y,player.x,player.y)<65)continue;
-  if(trees.some(t=>distance(x,y,t.x,t.y)<42))continue;trees.push({x,y});
- }
- tries=0;while(rocks.length<15&&tries++<1200){const x=random(35,W-35),y=random(75,H-35),s=random(9,15);
-  if(Math.abs(y-riverY(x))<52||distanceFromRoute(x,y)<42||distance(x,y,core.x,core.y)<40||distance(x,y,exit.x,exit.y)<45||distance(x,y,bridge.x,by)<95)continue;
-  if(trees.some(t=>distance(x,y,t.x,t.y)<28))continue;rocks.push({x,y,s});
- }
- for(let i=0;i<55;i++)decorations.push({x:random(10,W-10),y:random(10,H-10),size:random(2,5),angle:random(0,Math.PI*2),color:Math.random()>.5?biome.ground2:biome.ground});
- const zones=[{minX:180,maxX:340,minY:280,maxY:360},{minX:480,maxX:730,minY:180,maxY:290},{minX:350,maxX:530,minY:300,maxY:360}];
- monsters.forEach((m,i)=>{let p=null;for(let j=0;j<100;j++){const x=random(zones[i].minX,zones[i].maxX),y=random(zones[i].minY,zones[i].maxY);
-  if(Math.abs(y-riverY(x))<45||distance(x,y,player.x,player.y)<120||distance(x,y,core.x,core.y)<70||distance(x,y,exit.x,exit.y)<70)continue;p={x,y};break}
-  p=p||{x:m.spawnX,y:m.spawnY};m.x=m.spawnX=p.x;m.y=m.spawnY=p.y;m.health=m.maxHealth;m.alive=true;m.respawnTimer=0;m.hitFlash=0;m.knockbackX=0;m.knockbackY=0;
-  if(m.kind==="saltador"){m.teleporting=false;m.teleportTimer=0;m.teleportCooldown=80}
- });
+  biome=biomes[Math.floor(Math.random()*biomes.length)];
+  environmentParticles=[];
+  environmentWind=random(-0.5,0.5);
+  weatherTimer=0;
+  environmentTime=0;
+  specialEvent=null;
+  specialEventTimer=0;
+  eventWarning=null;
+  eventWarningTimer=0;
+  nextSpecialEvent=Math.floor(random(750,1150));
+  eventHazards=[];
+  eventFlash=0;
+  riverBase=random(350,390);
+  riverSlope=random(-0.035,0.025);
+  riverWave=random(10,19);
+  riverFrequency=random(95,145);
+  bridge.x=Math.floor(random(535,690));
+  player.x=95;player.y=100;
+  core.x=random(250,430);core.y=random(170,255);
+  exit.x=random(690,755);exit.y=random(455,495);
+  const bridgeY=riverY(bridge.x);
+  const bridgeTop=bridgeY-78;
+  const bridgeBottom=bridgeY+78;
+  routePoints=[{x:player.x,y:player.y},{x:core.x,y:core.y},{x:bridge.x,y:bridgeTop},{x:bridge.x,y:bridgeBottom},{x:exit.x,y:exit.y}];
+  trees=[];rocks=[];decorations=[];
+  let attempts=0;
+  while(trees.length<29&&attempts<1500){
+    attempts++;
+    const x=random(35,W-35),y=random(75,H-35);
+    if(Math.abs(y-riverY(x))<55)continue;
+    if(distanceFromRoute(x,y)<48)continue;
+    if(distance(x,y,bridge.x,bridgeY)<100)continue;
+    if(distance(x,y,core.x,core.y)<48)continue;
+    if(distance(x,y,exit.x,exit.y)<55)continue;
+    if(distance(x,y,player.x,player.y)<65)continue;
+    let nearTree=false;
+    for(const t of trees){if(distance(x,y,t.x,t.y)<42){nearTree=true;break}}
+    if(nearTree)continue;
+    trees.push({x,y});
+  }
+  attempts=0;
+  while(rocks.length<15&&attempts<1200){
+    attempts++;
+    const x=random(35,W-35),y=random(75,H-35),size=random(9,15);
+    if(Math.abs(y-riverY(x))<52)continue;
+    if(distanceFromRoute(x,y)<42)continue;
+    if(distance(x,y,core.x,core.y)<40)continue;
+    if(distance(x,y,exit.x,exit.y)<45)continue;
+    if(distance(x,y,bridge.x,bridgeY)<95)continue;
+    let blocked=false;
+    for(const t of trees){if(distance(x,y,t.x,t.y)<28){blocked=true;break}}
+    if(blocked)continue;
+    rocks.push({x,y,s:size});
+  }
+  for(let i=0;i<55;i++){
+    decorations.push({x:random(10,W-10),y:random(10,H-10),size:random(2,5),angle:random(0,Math.PI*2),color:Math.random()>0.5?biome.ground2:biome.ground3});
+  }
+  const monsterZones=[
+    {minX:180,maxX:340,minY:280,maxY:360},
+    {minX:480,maxX:730,minY:180,maxY:290},
+    {minX:350,maxX:530,minY:300,maxY:360}
+  ];
+  monsters.forEach((m,index)=>{
+    const zone=monsterZones[index];
+    let position=null;
+    for(let i=0;i<100;i++){
+      const x=random(zone.minX,zone.maxX),y=random(zone.minY,zone.maxY);
+      if(Math.abs(y-riverY(x))<48)continue;
+      if(distanceFromRoute(x,y)<35)continue;
+      if(distance(x,y,player.x,player.y)<115)continue;
+      if(distance(x,y,core.x,core.y)<75)continue;
+      if(distance(x,y,exit.x,exit.y)<75)continue;
+      position={x,y};break;
+    }
+    if(!position)position={x:220+index*180,y:300};
+    m.x=position.x;m.y=position.y;m.spawnX=position.x;m.spawnY=position.y;
+  });
+  info.textContent=biome.name+" â SOBREVIVA AO CAOS!";
 }
-function createParticles(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25,size:2+Math.random()*3,color})}}
-function updateParticles(){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;if(p.life<=0)particles.splice(i,1)}}
-function canMoveTo(x,y){
- if(x<25||x>W-25||y<25||y>H-25)return false;
- for(const t of trees)if(distance(x,y,t.x,t.y-4)<player.r+13)return false;
- for(const r of rocks)if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false;
- const b=bridgeBounds(),on=x>=b.left-player.r&&x<=b.right+player.r&&y>=b.top-player.r&&y<=b.bottom+player.r;
- return on||Math.abs(y-riverY(x))>=34;
+
+// PARTÃCULAS AMBIENTAIS
+function spawnEnvironmentEffect(){
+  if(environmentParticles.length>90)return;
+  const type=biome.decoration;
+  let p={x:random(0,W),y:-12,vx:0,vy:0,life:0,maxLife:0,size:random(2,4),rotation:random(0,Math.PI*2),spin:random(-0.06,0.06),alpha:random(0.45,0.9)};
+  if(type==="leaf"){
+    p.kind="leaf";p.x=random(-10,W+10);p.vx=random(-0.6,0.6);p.vy=random(0.7,1.8);p.life=random(170,280);p.maxLife=p.life;p.size=random(4,8);p.color=Math.random()>0.5?"#245c27":"#a3c94c";
+  }
+  if(type==="lava"){
+    const ember=Math.random()>0.35;
+    p.kind=ember?"ember":"ash";p.x=random(0,W);p.y=ember?random(100,H):random(-10,H);p.vx=random(-0.5,0.5);p.vy=ember?random(-1.8,-0.5):random(-0.5,0.3);p.life=random(65,150);p.maxLife=p.life;p.size=ember?random(2,4):random(3,6);p.color=ember?(Math.random()>0.5?"#ffb52e":"#ff5a1f"):"#8e827b";
+  }
+  if(type==="snow"){
+    p.kind="snow";p.x=random(-10,W+10);p.vx=random(-0.6,0.6);p.vy=random(0.7,1.9);p.life=random(180,290);p.maxLife=p.life;p.size=random(2,4);p.color=Math.random()>0.5?"#ffffff":"#c8f1ff";
+  }
+  if(type==="cactus"){
+    p.kind="sand";p.x=Math.random()>0.5?-8:W+8;p.y=random(40,H-30);p.vx=p.x<0?random(1.2,2.7):random(-2.7,-1.2);p.vy=random(-0.25,0.4);p.life=random(100,180);p.maxLife=p.life;p.size=random(2,4);p.color=Math.random()>0.5?"#f5d18b":"#b98b4d";
+  }
+  environmentParticles.push(p);
 }
-function movePlayer(){let dx=joystickX,dy=joystickY;if(keys.up)dy--;if(keys.down)dy++;if(keys.left)dx--;if(keys.right)dx++;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
- if(Math.abs(dx)>.05||Math.abs(dy)>.05){player.facingX=dx;player.facingY=dy}
- const nx=player.x+dx*player.speed,ny=player.y+dy*player.speed;if(canMoveTo(nx,player.y))player.x=nx;if(canMoveTo(player.x,ny))player.y=ny;
+
+function updateEnvironment(){
+  environmentTime++;weatherTimer++;
+  const interval=specialEvent?2:4;
+  if(weatherTimer>=interval){spawnEnvironmentEffect();weatherTimer=0}
+  if(environmentTime%240===0)environmentWind=random(-1.1,1.1);
+  for(let i=environmentParticles.length-1;i>=0;i--){
+    const p=environmentParticles[i];
+    p.x+=p.vx+environmentWind*0.25;p.y+=p.vy;p.rotation+=p.spin;p.life--;
+    if(p.kind==="leaf")p.x+=Math.sin(environmentTime/15+i)*0.45;
+    if(p.kind==="snow")p.x+=Math.sin(environmentTime/18+i)*0.35;
+    if(p.kind==="sand")p.x+=environmentWind*0.3;
+    if(p.life<=0||p.x<-30||p.x>W+30||p.y>H+25||p.y<-40)environmentParticles.splice(i,1);
+  }
 }
-function takeDamage(amount=1){
- if(gameOver||victory)return;player.health=Math.max(0,player.health-amount);playSound("hit");
- message.textContent="VOCÃ FOI ATINGIDO! VIDA: "+player.health+"/3";
- if(player.health<=0)endGame(false);
+
+function drawEnvironmentEffects(){
+  for(const p of environmentParticles){
+    const fade=Math.min(1,p.life/25);
+    ctx.globalAlpha=p.alpha*fade;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);
+    if(p.kind==="leaf"){
+      ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(0,0,p.size,p.size*0.48,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#d5e89a";ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(-p.size,0);ctx.lineTo(p.size,0);ctx.stroke();
+    }
+    if(p.kind==="snow"){
+      ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill();
+      if(p.size>3){ctx.strokeStyle="#ffffff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-p.size*1.5,0);ctx.lineTo(p.size*1.5,0);ctx.moveTo(0,-p.size*1.5);ctx.lineTo(0,p.size*1.5);ctx.stroke()}
+    }
+    if(p.kind==="ember"){
+      ctx.shadowColor=p.color;ctx.shadowBlur=9;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    }
+    if(p.kind==="ash"){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill()}
+    if(p.kind==="sand"){ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-p.size*2,0);ctx.lineTo(p.size*2,0);ctx.stroke()}
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
 }
-function attack(){
- if(gameOver||victory||player.attackCooldown>0)return;
- player.attackCooldown=28;player.attackAnimation=12;playSound("attack");createParticles(player.x+player.facingX*25,player.y+player.facingY*25,"#ffe66d",7);
- let target=null,nearest=58;for(const m of monsters){if(!m.alive||m.teleporting)continue;const d=distance(player.x,player.y,m.x,m.y);if(d<=nearest){nearest=d;target=m}}
- if(!target){message.textContent="VocÃª atacou, mas nÃ£o acertou nenhum monstro!";return}
- target.health--;target.hitFlash=8;playSound("hit");const dx=target.x-player.x,dy=target.y-player.y,l=Math.hypot(dx,dy)||1;target.knockbackX=dx/l*12;target.knockbackY=dy/l*12;createParticles(target.x,target.y,target.color,14);
- if(target.health<=0){target.alive=false;target.respawnTimer=480;target.teleporting=false;playSound("monster");currentScore+=100;saveBestScore();addXP(25,"MONSTRO DERROTADO!");updateMissionProgress("kills");createParticles(target.x,target.y,target.color,30);message.textContent=target.name+" DERROTADO! +100 PONTOS E +25 XP!"}
- else message.textContent=target.name+" ATINGIDO! VIDA: "+target.health+"/"+target.maxHealth;
+
+function drawRiverEffects(){
+  const t=environmentTime;
+  if(biome.decoration==="leaf"||biome.decoration==="snow"){
+    ctx.save();ctx.globalAlpha=0.35;ctx.strokeStyle="#d9f7ff";ctx.lineWidth=2;
+    for(let i=0;i<9;i++){
+      const x=(i*103+t*1.3)%W,y=riverY(x)+Math.sin(t/12+i)*12;
+      ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+9,y-2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(biome.decoration==="lava"){
+    ctx.save();
+    for(let i=0;i<12;i++){
+      const x=(i*77+t*0.55)%W,y=riverY(x)+Math.sin(t/10+i)*15;
+      ctx.globalAlpha=0.65;ctx.fillStyle=i%2===0?"#ffcc38":"#ff8a1c";ctx.shadowColor="#ff4b12";ctx.shadowBlur=8;
+      ctx.beginPath();ctx.ellipse(x,y,7,3,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();ctx.shadowBlur=0;
+  }
 }
-function saveBestScore(){if(currentScore>bestScore){bestScore=currentScore;try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}}}
-function findTeleportPosition(monster){
- for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,r=85+Math.random()*45,x=player.x+Math.cos(a)*r,y=player.y+Math.sin(a)*r;
-  if(x<35||x>W-35||y<35||y>H-35||distance(x,y,player.x,player.y)<75)continue;
-  if(trees.some(t=>distance(x,y,t.x,t.y-4)<monster.r+18)||rocks.some(o=>distance(x,y,o.x,o.y)<monster.r+o.s+5))continue;
-  if(monsters.some(o=>o!==monster&&o.alive&&distance(x,y,o.x,o.y)<monster.r+o.r+8))continue;
-  const b=bridgeBounds(),on=x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;if(Math.abs(y-riverY(x))<34&&!on)continue;return{x,y}
- }return null;
+
+// AVISO E INÃCIO DOS EVENTOS
+function startEventWarning(){
+  if(specialEvent||eventWarning||gameOver||victory)return;
+  const type=biome.decoration;
+  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÃ CHEGANDO!"}
+  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÃ ENTRANDO EM ERUPÃÃO!"}
+  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÃ SE APROXIMANDO!"}
+  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÃ CHEGANDO!"}
+  eventWarningTimer=180;playSound("warning");
 }
-function updateSaltador(m){
- if(!coreCollected)return false;
- if(m.teleporting){if(--m.teleportTimer<=0){const p=findTeleportPosition(m);if(p){m.x=p.x;m.y=p.y;createParticles(m.x,m.y,"#bd55ff",28);m.teleporting=false;m.teleportCooldown=105;message.textContent="O SALTADOR SE TELEPORTOU!"}else m.teleportTimer=12}return true}
- if(m.teleportCooldown>0){m.teleportCooldown--;if(distance(player.x,player.y,m.x,m.y)<player.r+m.r)endGame(false);return true}
- m.teleporting=true;m.teleportTimer=18;createParticles(m.x,m.y,"#bd55ff",28);return true;
+
+function startSpecialEvent(){
+  if(!eventWarning||gameOver||victory)return;
+  specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;specialEventDuration=600;specialEventTimer=specialEventDuration;eventHazards=[];
+  playSound("event");
+  if(specialEvent==="storm")message.textContent="TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
+  else if(specialEvent==="eruption")message.textContent="ERUPÃÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
+  else if(specialEvent==="blizzard")message.textContent="NEVASCA! CUIDADO COM OS MONSTROS!";
+  else message.textContent="TEMPESTADE DE AREIA! ENXERGUE COM CUIDADO!";
 }
-function moveMonster(m){
- if(!m.alive){if(--m.respawnTimer<=0){m.alive=true;m.health=m.maxHealth;m.x=m.spawnX;m.y=m.spawnY;createParticles(m.x,m.y,m.color,20)}return}
- if(m.hitFlash>0)m.hitFlash--;if(m.kind==="saltador"&&updateSaltador(m))return;
- const d=distance(player.x,player.y,m.x,m.y);let dx=0,dy=0;
- if(d<190){dx=(player.x-m.x)/(d||1);dy=(player.y-m.y)/(d||1)}else{m.patrolOffset+=.012;dx=Math.cos(m.patrolOffset)*.35;dy=Math.sin(m.patrolOffset)*.35}
- const nx=m.x+dx*m.speed+m.knockbackX,ny=m.y+dy*m.speed+m.knockbackY;m.knockbackX*=.72;m.knockbackY*=.72;
- if(canMoveTo(nx,m.y))m.x=nx;if(canMoveTo(m.x,ny))m.y=ny;
- if(distance(player.x,player.y,m.x,m.y)<player.r+m.r+2)endGame(false);
+
+function endSpecialEvent(){
+  specialEvent=null;specialEventTimer=0;eventHazards=[];eventFlash=0;
+  message.textContent="O EVENTO ESPECIAL TERMINOU! CONTINUE!";
+  nextSpecialEvent=gameTime+Math.floor(random(1000,1600));
 }
-function spawnEnvironment(){if(environmentParticles.length>90)return;const type=biome.decoration;
- let p={x:random(0,W),y:-10,vx:random(-.6,.6),vy:random(.7,1.8),life:200,size:random(2,5),color:"#ffffff"};
- if(type==="leaf"){p.color="#8ebd43";p.kind="leaf"}else if(type==="lava"){p.color="#ff8a20";p.kind="ember";p.vy=-1}else if(type==="snow"){p.color="#ffffff";p.kind="snow"}else{p.color="#e8c982";p.kind="sand";p.x=Math.random()>.5?-8:W+8;p.vx=p.x<0?2:-2}
- environmentParticles.push(p);
+
+function createEruptionWarning(){
+  const x=random(55,W-55),y=random(65,H-55);
+  eventHazards.push({x,y,radius:random(20,30),warning:55,falling:false,fallTimer:0,life:0,hit:false});
 }
-function updateEnvironment(){environmentTime++;if(environmentTime%4===0)spawnEnvironment();for(let i=environmentParticles.length-1;i>=0;i--){const p=environmentParticles[i];p.x+=p.vx+environmentWind*.2;p.y+=p.vy;p.life--;if(p.life<=0||p.x<-30||p.x>W+30||p.y>H+20)environmentParticles.splice(i,1)}}
-function drawEnvironment(){for(const p of environmentParticles){ctx.globalAlpha=Math.min(1,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();if(p.kind==="leaf")ctx.ellipse(p.x,p.y,p.size,p.size*.5,environmentTime/20,0,Math.PI*2);else ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
-function startEventWarning(){if(specialEvent||eventWarning||gameOver||victory)return;eventWarning=({leaf:"storm",lava:"eruption",snow:"blizzard",cactus:"sandstorm"})[biome.decoration];eventWarningTimer=180;message.textContent="ALERTA: EVENTO ESPECIAL SE APROXIMANDO!";playSound("warning")}
-function startSpecialEvent(){specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;specialEventTimer=600;eventHazards=[];playSound("event");message.textContent="EVENTO ESPECIAL! FIQUE ATENTO!"}
-function endSpecialEvent(){specialEvent=null;specialEventTimer=0;eventHazards=[];message.textContent="O EVENTO ESPECIAL TERMINOU!";nextSpecialEvent=gameTime+Math.floor(random(1000,1600))}
+
 function updateSpecialEvent(){
- if(!specialEvent){if(!eventWarning&&gameTime>=nextSpecialEvent)startEventWarning();if(eventWarning&&--eventWarningTimer<=0)startSpecialEvent();return}
- specialEventTimer--;
- if(specialEvent==="eruption"&&specialEventTimer%85===0&&eventHazards.length<5)eventHazards.push({x:random(55,W-55),y:random(65,H-55),r:25,t:55,fall:false,life:0,hit:false});
- for(let i=eventHazards.length-1;i>=0;i--){const h=eventHazards[i];if(!h.fall){h.t--;if(h.t<=0){h.fall=true;h.t=18}}else if(--h.t<=0){h.fall=false;h.life=30;createParticles(h.x,h.y,"#ff8a20",25);if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.r+player.r){h.hit=true;takeDamage(1)}}if(h.life>0)h.life--;if(!h.fall&&h.life<=0&&h.t<=0)eventHazards.splice(i,1)}
- if(specialEventTimer<=0)endSpecialEvent();
+  if(!specialEvent){
+    if(!eventWarning&&gameTime>=nextSpecialEvent)startEventWarning();
+    if(eventWarning){eventWarningTimer--;if(eventWarningTimer<=0)startSpecialEvent()}
+    return;
+  }
+  specialEventTimer--;
+  if(specialEvent==="eruption"){
+    if(specialEventTimer%85===0&&eventHazards.length<5)createEruptionWarning();
+    for(let i=eventHazards.length-1;i>=0;i--){
+      const h=eventHazards[i];
+      if(!h.falling){
+        h.warning--;
+        if(h.warning<=0){h.falling=true;h.fallTimer=18}
+      }else{
+        h.fallTimer--;
+        if(h.fallTimer<=0){
+          h.falling=false;h.life=30;
+          createParticles(h.x,h.y,"#ff8a20",20);createParticles(h.x,h.y,"#ffcf45",12);
+          if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
+            h.hit=true;endGame(false);message.textContent="VOCÃ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
+          }
+        }
+      }
+      if(h.life>0)h.life--;
+      if(!h.falling&&h.warning<=0&&h.life<=0)eventHazards.splice(i,1);
+    }
+  }
+  if(specialEventTimer<=0)endSpecialEvent();
 }
-function createMeteor(){meteors.push({x:70+Math.random()*660,y:50+Math.random()*400,life:45})}
-function updateMeteors(){for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.life--;if(distance(player.x,player.y,m.x,m.y)<32){endGame(false);return}if(m.life<=0)meteors.splice(i,1)}}
-function updateGame(){
- if(gameOver||victory)return;gameTime++;updateEnvironment();updateSpecialEvent();if(gameOver)return;
- if(player.attackCooldown>0)player.attackCooldown--;if(player.attackAnimation>0)player.attackAnimation--;
- movePlayer();for(const m of monsters){moveMonster(m);if(gameOver)return}
- if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){coreCollected=true;updateMissionProgress("core");playSound("core");currentScore+=250;saveBestScore();addXP(50,"NÃCLEO RECUPERADO!");message.textContent="NÃCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÃS DE VOCÃ!"}
- if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
- if(gameTime>1200&&++meteorTimer>170){createMeteor();meteorTimer=0;message.textContent="ALERTA! CHUVA DE METEOROS!";playSound("warning")}
- updateMeteors();updateParticles();
+
+function drawEventHazards(){
+  for(const h of eventHazards){
+    ctx.save();
+    if(!h.falling&&h.warning>0){
+      const pulse=1+Math.sin(environmentTime/3)*0.15;
+      ctx.strokeStyle="#ff3322";ctx.lineWidth=4;ctx.globalAlpha=0.9;ctx.beginPath();ctx.arc(h.x,h.y,h.radius*pulse,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#ff4b20";ctx.globalAlpha=0.22;ctx.beginPath();ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("CUIDADO!",h.x,h.y-h.radius-8);
+    }
+    if(h.falling){
+      ctx.globalAlpha=1;ctx.strokeStyle="#ff9c2e";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(h.x-12,h.y-45);ctx.lineTo(h.x,h.y);ctx.stroke();
+      ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(h.x,h.y,12,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle="#ffdb56";ctx.beginPath();ctx.arc(h.x-3,h.y-4,6,0,Math.PI*2);ctx.fill();
+    }
+    if(!h.falling&&h.life>0){
+      ctx.globalAlpha=h.life/30;ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=15;ctx.beginPath();ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.textAlign="left";
 }
-function endGame(won){
- if(gameOver||victory)return;
- if(won){victory=true;playSound("victory");currentScore+=500;saveBestScore();addXP(100,"VITÃRIA!");totalWins++;updateMissionProgress("wins");saveProfile();updateProfile();message.textContent="MISSÃO CONCLUÃDA! +500 PONTOS E +100 XP!";restartButton.textContent="JOGAR NOVAMENTE"}
- else{gameOver=true;playSound("defeat");message.textContent="VOCÃ FOI ELIMINADO!";restartButton.textContent="RENASCER"}
- saveBestScore();keys={};resetJoystick();restartPanel.classList.add("show");
+
+function drawEventWarning(){
+  if(!eventWarning)return;
+  const pulse=0.75+Math.sin(environmentTime/5)*0.25;
+  ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle="#ff3025";ctx.fillRect(160,55,480,42);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.strokeRect(160,55,480,42);
+  ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";
+  let text="EVENTO SE APROXIMANDO!";
+  if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
+  if(eventWarning==="eruption")text="ERUPÃÃO VULCÃNICA IMINENTE!";
+  if(eventWarning==="blizzard")text="NEVASCA SE APROXIMANDO!";
+  if(eventWarning==="sandstorm")text="TEMPESTADE DE AREIA CHEGANDO!";
+  ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
 }
-function restartGame(){gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;meteors=[];particles=[];keys={};currentScore=0;player.attackCooldown=0;player.attackAnimation=0;generateMap();for(const m of monsters){m.health=m.maxHealth;m.alive=true;m.respawnTimer=0;m.hitFlash=0;m.knockbackX=0;m.knockbackY=0;if(m.kind==="saltador"){m.teleporting=false;m.teleportTimer=0;m.teleportCooldown=80}}resetJoystick();restartPanel.classList.remove("show");message.textContent="Novo mundo criado! Recupere o nÃºcleo e alcance a saÃ­da!"}
+
+function drawSpecialEventEffects(){
+  if(!specialEvent)return;
+  ctx.save();
+  if(specialEvent==="storm"){
+    const gradient=ctx.createRadialGradient(player.x,player.y,90,player.x,player.y,390);
+    gradient.addColorStop(0,"rgba(15,35,45,0.03)");gradient.addColorStop(1,"rgba(5,15,25,0.78)");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(205,235,255,0.65)";ctx.lineWidth=2;
+    for(let i=0;i<110;i++){const x=(i*83+environmentTime*5)%W,y=(i*47+environmentTime*9)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y+18);ctx.stroke()}
+    if(environmentTime%180<4){ctx.fillStyle="rgba(210,235,255,0.12)";ctx.fillRect(0,0,W,H)}
+  }
+  if(specialEvent==="blizzard"){
+    ctx.fillStyle="rgba(220,245,255,0.28)";ctx.fillRect(0,0,W,H);
+    const gradient=ctx.createRadialGradient(player.x,player.y,70,player.x,player.y,350);
+    gradient.addColorStop(0,"rgba(220,245,255,0)");gradient.addColorStop(1,"rgba(210,240,255,0.68)");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,255,255,0.75)";ctx.lineWidth=2;
+    for(let i=0;i<110;i++){const x=(i*97+environmentTime*4)%W,y=(i*59+environmentTime*7)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-13,y+5);ctx.stroke()}
+  }
+  if(specialEvent==="sandstorm"){
+    ctx.fillStyle="rgba(192,145,75,0.38)";ctx.fillRect(0,0,W,H);
+    const gradient=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,300);
+    gradient.addColorStop(0,"rgba(230,190,120,0.02)");gradient.addColorStop(1,"rgba(110,75,35,0.78)");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,225,165,0.65)";ctx.lineWidth=3;
+    for(let i=0;i<120;i++){const x=(i*73+environmentTime*7)%W,y=(i*43+environmentTime*2)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y-3);ctx.stroke()}
+  }
+  ctx.restore();
+}
+
+// CENÃRIO
 function drawBackground(){
- ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
- for(const d of decorations){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.angle);ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3);ctx.restore()}
- ctx.strokeStyle=biome.path;ctx.lineWidth=34;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);ctx.stroke();
- ctx.beginPath();for(let x=0;x<=W;x+=5){const y=riverY(x);if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=biome.waterDark;ctx.lineWidth=70;ctx.stroke();
- ctx.beginPath();for(let x=0;x<=W;x+=5){const y=riverY(x);if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=biome.water;ctx.lineWidth=53;ctx.stroke();
- const b=bridgeBounds();ctx.fillStyle="#49301e";ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);ctx.fillStyle=biome.decoration==="snow"?"#c7d5d9":"#ad7740";ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
- for(let y=b.top+8;y<b.bottom;y+=18){ctx.strokeStyle="#704522";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.left,y);ctx.lineTo(b.right,y);ctx.stroke()}
- if(biome.decoration==="lava"){ctx.fillStyle="#342b28";ctx.beginPath();ctx.moveTo(610,25);ctx.lineTo(680,25);ctx.lineTo(750,130);ctx.lineTo(555,130);ctx.closePath();ctx.fill();ctx.fillStyle="#ff5b19";ctx.beginPath();ctx.arc(650,78,25,0,Math.PI*2);ctx.fill()}
- if(biome.decoration==="snow"){ctx.fillStyle="#e9f8ff";for(let i=0;i<8;i++){const x=i*110+35;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+45,0);ctx.lineTo(x+15,55);ctx.closePath();ctx.fill()}}
+  ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
+  for(const d of decorations){
+    ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.angle);
+    if(biome.decoration==="snow"){ctx.fillStyle="#f4fcff";ctx.beginPath();ctx.arc(0,0,d.size,0,Math.PI*2);ctx.fill()}
+    else if(biome.decoration==="lava"){ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,d.size*2,d.size*2)}
+    else if(biome.decoration==="cactus"){ctx.fillStyle="#c69a5a";ctx.fillRect(-d.size,-1,d.size*2,2)}
+    else{ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3)}
+    ctx.restore();
+  }
+  ctx.strokeStyle=biome.path;ctx.lineWidth=34;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);
+  for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);
+  ctx.stroke();
+  ctx.beginPath();
+  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.strokeStyle=biome.waterDark;ctx.lineWidth=70;ctx.lineCap="round";ctx.stroke();
+  ctx.beginPath();
+  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.strokeStyle=biome.water;ctx.lineWidth=53;ctx.stroke();
+  drawRiverEffects();
+  const b=bridgeBounds();
+  ctx.fillStyle="#49301e";ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
+  ctx.fillStyle=biome.decoration==="snow"?"#c7d5d9":"#ad7740";ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
+  for(let y=b.top+8;y<b.bottom;y+=18){ctx.strokeStyle="#704522";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.left,y);ctx.lineTo(b.right,y);ctx.stroke()}
+  if(biome.decoration==="lava"){
+    ctx.fillStyle="#342b28";ctx.beginPath();ctx.moveTo(610,25);ctx.lineTo(680,25);ctx.lineTo(750,130);ctx.lineTo(555,130);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ff5b19";ctx.beginPath();ctx.arc(650,78,25,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffca39";ctx.beginPath();ctx.arc(650,78,12,0,Math.PI*2);ctx.fill();
+  }
+  if(biome.decoration==="snow"){
+    ctx.fillStyle="#e9f8ff";
+    for(let i=0;i<8;i++){const x=i*110+35;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+45,0);ctx.lineTo(x+15,55);ctx.closePath();ctx.fill()}
+  }
+  if(biome.decoration==="cactus"){ctx.fillStyle="#98734a";ctx.fillRect(0,0,W,8)}
 }
-function drawTrees(){for(const t of trees){if(biome.decoration==="cactus"){ctx.fillStyle="#397d39";ctx.fillRect(t.x-5,t.y-17,10,34);ctx.fillRect(t.x-13,t.y-9,8,5);ctx.fillRect(t.x+5,t.y-2,8,5)}else{ctx.fillStyle=biome.trunk;ctx.fillRect(t.x-5,t.y-4,10,18);ctx.fillStyle=biome.tree;ctx.beginPath();ctx.arc(t.x,t.y-12,17,0,Math.PI*2);ctx.fill();ctx.fillStyle=biome.tree2;ctx.beginPath();ctx.arc(t.x-7,t.y-17,10,0,Math.PI*2);ctx.fill();ctx.arc(t.x+8,t.y-13,9,0,Math.PI*2);ctx.fill()}}}
-function drawRocks(){for(const r of rocks){ctx.fillStyle=biome.rock;ctx.beginPath();ctx.arc(r.x,r.y,r.s,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffffff55";ctx.beginPath();ctx.arc(r.x-3,r.y-4,r.s/3,0,Math.PI*2);ctx.fill()}}
+
+function drawTrees(){
+  for(const t of trees){
+    if(biome.decoration==="cactus"){
+      ctx.fillStyle="#315d35";ctx.fillRect(t.x-5,t.y-14,10,34);ctx.fillRect(t.x-15,t.y-5,10,7);ctx.fillRect(t.x-15,t.y-5,6,17);ctx.fillRect(t.x+5,t.y-1,11,7);ctx.fillRect(t.x+10,t.y-12,6,18);continue;
+    }
+    ctx.fillStyle=biome.trunk;ctx.fillRect(t.x-4,t.y,8,14);
+    ctx.fillStyle=biome.tree;ctx.beginPath();ctx.arc(t.x,t.y-5,17,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=biome.tree2;ctx.beginPath();ctx.arc(t.x-7,t.y-11,10,0,Math.PI*2);ctx.fill();
+    if(biome.decoration==="snow"){ctx.fillStyle="#f2fbff";ctx.beginPath();ctx.arc(t.x,t.y-17,8,0,Math.PI*2);ctx.fill()}
+  }
+}
+
+function drawRocks(){
+  for(const r of rocks){
+    ctx.fillStyle=biome.rock;ctx.beginPath();ctx.arc(r.x,r.y,r.s,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffffff55";ctx.beginPath();ctx.arc(r.x-3,r.y-4,r.s/3,0,Math.PI*2);ctx.fill();
+  }
+}
+
+// PERSONAGEM COM VISUAIS DESBLOQUEÃVEIS
 function drawPlayer(){
- ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);ctx.fill();
- let dark="#163d8a",light="#38a6ff";if(selectedSkin==="guardiao"){dark="#14532d";light="#4ade80"}else if(selectedSkin==="lendario"){dark="#92400e";light="#facc15"}
- ctx.fillStyle=dark;ctx.beginPath();ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);ctx.fill();ctx.fillStyle=light;ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="white";ctx.beginPath();ctx.arc(player.x+player.facingX*5-2,player.y+player.facingY*5-3,3,0,Math.PI*2);ctx.fill();
- if(player.attackAnimation>0){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(Math.atan2(player.facingY,player.facingX));ctx.strokeStyle="#fff06a";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,39,-.85,.85);ctx.stroke();ctx.restore()}
+  ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);ctx.fill();
+  let playerDarkColor="#163d8a",playerLightColor="#38a6ff";
+  if(selectedSkin==="guardiao"){playerDarkColor="#14532d";playerLightColor="#4ade80"}
+  else if(selectedSkin==="lendario"){playerDarkColor="#92400e";playerLightColor="#facc15"}
+  ctx.fillStyle=playerDarkColor;ctx.beginPath();ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=playerLightColor;ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="white";ctx.beginPath();ctx.arc(player.x+player.facingX*5-2,player.y+player.facingY*5-3,3,0,Math.PI*2);ctx.fill();
+  if(player.attackAnimation>0){
+    const angle=Math.atan2(player.facingY,player.facingX);ctx.save();ctx.translate(player.x,player.y);ctx.rotate(angle);
+    ctx.strokeStyle="#fff06a";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,39,-0.85,0.85);ctx.stroke();ctx.restore();
+  }
 }
-function drawMonster(m){
- if(!m.alive||m.teleporting)return;ctx.save();ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(m.x,m.y+12,19,7,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=m.hitFlash>0?"#fff":m.darkColor;ctx.beginPath();ctx.arc(m.x,m.y,m.r+3,0,Math.PI*2);ctx.fill();ctx.fillStyle=m.hitFlash>0?"#fff":m.color;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="red";ctx.beginPath();ctx.arc(m.x-6,m.y-4,3,0,Math.PI*2);ctx.arc(m.x+6,m.y-4,3,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#ef4444";ctx.fillRect(m.x-20,m.y-30,40,6);ctx.fillStyle="#22c55e";ctx.fillRect(m.x-20,m.y-30,40*(m.health/m.maxHealth),6);
- ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(m.name,m.x,m.y-35);ctx.restore();ctx.textAlign="left";
+
+function drawMonster(monster){
+  if(!monster.alive||monster.teleporting)return;
+  let monsterAlpha=1;
+  if(specialEvent==="blizzard"){
+    const d=distance(player.x,player.y,monster.x,monster.y);
+    if(d>150)monsterAlpha=0.16;else if(d>95)monsterAlpha=0.5;
+  }
+  ctx.save();ctx.globalAlpha=monsterAlpha;
+  ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);ctx.fill();
+  if(monster.kind==="saltador"){ctx.shadowColor="#bd55ff";ctx.shadowBlur=15}
+  ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.darkColor;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.color;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle="red";ctx.beginPath();ctx.arc(monster.x-6,monster.y-4,3,0,Math.PI*2);ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="red";ctx.fillRect(monster.x-20,monster.y-30,40,6);
+  ctx.fillStyle="#ef4444";ctx.fillRect(monster.x-20,monster.y-30,40*(monster.health/monster.maxHealth),6);
+  ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(monster.name,monster.x,monster.y-35);
+  ctx.restore();ctx.textAlign="left";
 }
-function drawCore(){if(coreCollected)return;ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
-function drawExit(){ctx.fillStyle="#123fbd";ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#70e5ff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-7,0,Math.PI*2);ctx.stroke()}
-function drawParticles(){for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
-function drawMeteors(){for(const m of meteors){ctx.strokeStyle="#ffb52e";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(m.x-18,m.y-25);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.fillStyle="#f04422";ctx.beginPath();ctx.arc(m.x,m.y,9,0,Math.PI*2);ctx.fill()}}
-function drawEvent(){
- if(eventWarning){ctx.fillStyle="#ff3025";ctx.fillRect(160,55,480,42);ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.fillText("EVENTO ESPECIAL SE APROXIMANDO!",W/2,82);ctx.textAlign="left"}
- if(specialEvent){ctx.fillStyle="#ffffff";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.fillText(({storm:"TEMPESTADE TROPICAL",eruption:"ERUPÃÃO VULCÃNICA",blizzard:"NEVASCA",sandstorm:"TEMPESTADE DE AREIA"})[specialEvent]+" â¢ "+Math.ceil(specialEventTimer/60)+"s",W/2,28);ctx.textAlign="left";
-  if(specialEvent==="storm")ctx.fillStyle="rgba(5,15,25,.24)";else if(specialEvent==="blizzard")ctx.fillStyle="rgba(220,245,255,.2)";else if(specialEvent==="sandstorm")ctx.fillStyle="rgba(192,145,75,.25)";else ctx.fillStyle="rgba(255,80,20,.08)";ctx.fillRect(0,0,W,H)}
- for(const h of eventHazards){ctx.strokeStyle="#ff3322";ctx.lineWidth=4;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.stroke();if(h.fall){ctx.fillStyle="#ff4b16";ctx.beginPath();ctx.arc(h.x,h.y,12,0,Math.PI*2);ctx.fill()}}
+
+function drawCore(){
+  if(coreCollected)return;
+  ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
 }
-function drawHUD(){
- ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText("NÃCLEO: "+(coreCollected?"OK":"PENDENTE"),15,25);ctx.font="12px Arial";
- ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
- ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
- ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);
- ctx.fillStyle="#111827cc";ctx.fillRect(W-205,8,190,66);ctx.strokeStyle="#facc15";ctx.lineWidth=2;ctx.strokeRect(W-205,8,190,66);
- ctx.textAlign="right";ctx.fillStyle="#facc15";ctx.font="bold 17px Arial";ctx.fillText("PONTOS: "+currentScore,W-25,34);ctx.fillStyle="white";ctx.font="bold 13px Arial";ctx.fillText("RECORDE: "+bestScore,W-25,57);ctx.textAlign="left";
- ctx.fillStyle="#facc15";ctx.font="bold 13px Arial";ctx.fillText("VIDA: "+player.health+"/3",15,117);
+function drawExit(){
+  ctx.fillStyle="#123fbd";ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#70e5ff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-7,0,Math.PI*2);ctx.stroke();
 }
-function drawFinal(){
- if(!gameOver&&!victory)return;ctx.fillStyle="#000000cc";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÃDA!":"ELIMINADO!",W/2,H/2-85);
- ctx.fillStyle="white";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÃÃO: "+currentScore,W/2,H/2-25);ctx.fillStyle="#facc15";ctx.font="bold 23px Arial";ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);ctx.textAlign="left";
+function drawMeteors(){
+  for(const m of meteors){
+    ctx.strokeStyle="#ffb52e";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(m.x-18,m.y-25);ctx.lineTo(m.x,m.y);ctx.stroke();
+    ctx.fillStyle="#f04422";ctx.beginPath();ctx.arc(m.x,m.y,9,0,Math.PI*2);ctx.fill();
+  }
 }
-function draw(){drawBackground();drawTrees();drawRocks();drawEnvironment();drawExit();drawCore();drawMeteors();drawParticles();monsters.forEach(drawMonster);drawPlayer();drawEvent();drawHUD();drawFinal()}
+function drawParticles(){
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+function createParticles(x,y,color,amount){
+  for(let i=0;i<amount;i++){
+    const angle=Math.random()*Math.PI*2,speed=1+Math.random()*3;
+    particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:25,size:2+Math.random()*3,color});
+  }
+}
+function updateParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+
+function canMoveTo(x,y){
+  if(x<25||x>W-25||y<25||y>H-25)return false;
+  for(const t of trees){if(distance(x,y,t.x,t.y-4)<player.r+13)return false}
+  for(const r of rocks){if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false}
+  const b=bridgeBounds();
+  const onBridge=x>=b.left-player.r&&x<=b.right+player.r&&y>=b.top-player.r&&y<=b.bottom+player.r;
+  if(onBridge)return true;
+  if(Math.abs(y-riverY(x))<34)return false;
+  return true;
+}
+
+// MOVIMENTO PELO JOYSTICK E TECLADO
+function movePlayer(){
+  let dx=joystickX,dy=joystickY;
+  if(keys.up)dy--;if(keys.down)dy++;if(keys.left)dx--;if(keys.right)dx++;
+  const magnitude=Math.hypot(dx,dy);
+  if(magnitude>1){dx/=magnitude;dy/=magnitude}
+  if(Math.abs(dx)>0.05||Math.abs(dy)>0.05){player.facingX=dx;player.facingY=dy}
+  const nx=player.x+dx*player.speed,ny=player.y+dy*player.speed;
+  if(canMoveTo(nx,player.y))player.x=nx;
+  if(canMoveTo(player.x,ny))player.y=ny;
+}
+
+function attack(){
+  if(gameOver||victory||player.attackCooldown>0)return;
+  player.attackCooldown=28;player.attackAnimation=12;playSound("attack");
+  createParticles(player.x+player.facingX*25,player.y+player.facingY*25,"#ffe66d",7);
+  let target=null,nearestDistance=58;
+  for(const monster of monsters){
+    if(!monster.alive||monster.teleporting)continue;
+    const d=distance(player.x,player.y,monster.x,monster.y);
+    if(d<=nearestDistance){nearestDistance=d;target=monster}
+  }
+  if(!target){message.textContent="VocÃª atacou, mas nÃ£o acertou nenhum monstro!";return}
+  target.health--;target.hitFlash=8;playSound("hit");
+  let dx=target.x-player.x,dy=target.y-player.y;
+  const length=Math.hypot(dx,dy)||1;
+  target.knockbackX=(dx/length)*12;target.knockbackY=(dy/length)*12;
+  createParticles(target.x,target.y,target.color,14);
+  if(target.health<=0){
+    target.alive=false;target.respawnTimer=480;target.teleporting=false;
+    playSound("monster");addScore(100);addXP(25,"MONSTRO DERROTADO!");
+    createParticles(target.x,target.y,target.color,30);
+    message.textContent=target.name+" DERROTADO! +100 PONTOS E +25 XP!";
+  }else{
+    message.textContent=target.name+" ATINGIDO! VIDA: "+target.health+"/"+target.maxHealth;
+  }
+}
+
+function findTeleportPosition(monster){
+  for(let i=0;i<70;i++){
+    const angle=Math.random()*Math.PI*2,radius=85+Math.random()*45;
+    const x=player.x+Math.cos(angle)*radius,y=player.y+Math.sin(angle)*radius;
+    if(x<35||x>W-35||y<35||y>H-35)continue;
+    if(distance(x,y,player.x,player.y)<75)continue;
+    let blocked=false;
+    for(const t of trees){if(distance(x,y,t.x,t.y-4)<monster.r+18){blocked=true;break}}
+    if(blocked)continue;
+    for(const r of rocks){if(distance(x,y,r.x,r.y)<monster.r+r.s+5){blocked=true;break}}
+    if(blocked)continue;
+    for(const other of monsters){
+      if(other===monster||!other.alive)continue;
+      if(distance(x,y,other.x,other.y)<monster.r+other.r+8){blocked=true;break}
+    }
+    if(blocked)continue;
+    const b=bridgeBounds(),onBridge=x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;
+    if(Math.abs(y-riverY(x))<34&&!onBridge)continue;
+    return {x,y};
+  }
+  return null;
+}
+
+function updateSaltador(monster){
+  if(!coreCollected)return false;
+  if(monster.teleporting){
+    monster.teleportTimer--;
+    if(monster.teleportTimer<=0){
+      const position=findTeleportPosition(monster);
+      if(position){
+        monster.x=position.x;monster.y=position.y;createParticles(monster.x,monster.y,"#bd55ff",28);
+        monster.teleporting=false;monster.teleportCooldown=105;message.textContent="O SALTADOR SE TELEPORTOU!";
+      }else monster.teleportTimer=12;
+    }
+    return true;
+  }
+  if(monster.teleportCooldown>0){
+    monster.teleportCooldown--;
+    if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r)endGame(false);
+    return true;
+  }
+  monster.teleporting=true;monster.teleportTimer=18;createParticles(monster.x,monster.y,"#bd55ff",28);
+  return true;
+}
+
+function moveMonster(monster){
+  if(!monster.alive){
+    monster.respawnTimer--;
+    if(monster.respawnTimer<=0){
+      monster.alive=true;monster.health=monster.maxHealth;monster.x=monster.spawnX;monster.y=monster.spawnY;monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
+      if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
+      message.textContent="UM "+monster.name+" APARECEU NOVAMENTE!";
+    }
+    return;
+  }
+  if(monster.hitFlash>0)monster.hitFlash--;
+  if(Math.abs(monster.knockbackX)>0.2||Math.abs(monster.knockbackY)>0.2){
+    monster.x+=monster.knockbackX;monster.y+=monster.knockbackY;monster.knockbackX*=0.65;monster.knockbackY*=0.65;return;
+  }
+  if(monster.kind==="saltador"){if(updateSaltador(monster))return}
+  if(!coreCollected){
+    monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
+    monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;return;
+  }
+  const dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy);
+  if(d>0){
+    const nx=monster.x+dx/d*monster.speed,ny=monster.y+dy/d*monster.speed,b=bridgeBounds();
+    const onBridge=nx>=b.left&&nx<=b.right&&ny>=b.top&&ny<=b.bottom;
+    if(Math.abs(ny-riverY(nx))>34||onBridge){monster.x=nx;monster.y=ny}
+  }
+  if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r)endGame(false);
+}
+
+function createMeteor(){
+  const x=70+Math.random()*660,y=50+Math.random()*400;
+  meteors.push({x,y,life:45});
+}
+function updateMeteors(){
+  for(let i=meteors.length-1;i>=0;i--){
+    const m=meteors[i];m.life--;
+    if(distance(player.x,player.y,m.x,m.y)<32)endGame(false);
+    if(m.life<=0)meteors.splice(i,1);
+  }
+}
+
+function updateGame(){
+  if(gameOver||victory)return;
+  gameTime++;updateEnvironment();updateSpecialEvent();
+  if(gameOver)return;
+  if(player.attackCooldown>0)player.attackCooldown--;
+  if(player.attackAnimation>0)player.attackAnimation--;
+  movePlayer();
+  for(const monster of monsters){moveMonster(monster);if(gameOver)return}
+  if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
+    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÃCLEO RECUPERADO!");
+    message.textContent="NÃCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÃS DE VOCÃ!";
+  }
+  if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
+  if(gameTime>1200){
+    meteorTimer++;
+    if(meteorTimer>170){createMeteor();meteorTimer=0;message.textContent="ALERTA! CHUVA DE METEOROS!";playSound("warning")}
+  }
+  updateMeteors();updateParticles();
+}
+
+function endGame(won){
+  if(gameOver||victory)return;
+  if(won){
+    victory=true;playSound("victory");
+    if(!victoryBonusGiven){
+      addScore(500);addXP(100,"VITÃRIA!");victoryBonusGiven=true;
+      totalWins++;saveProfile();updateProfile();
+    }
+    message.textContent="MISSÃO CONCLUÃDA! +500 PONTOS E +100 XP!";
+    restartButton.textContent="JOGAR NOVAMENTE";
+  }else{
+    gameOver=true;playSound("defeat");message.textContent="VOCÃ FOI ELIMINADO!";restartButton.textContent="RENASCER";
+  }
+  saveBestScore();keys={};resetJoystick();restartPanel.classList.add("show");
+}
+
+function restartGame(){
+  gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;meteors=[];particles=[];keys={};resetJoystick();
+  currentScore=0;victoryBonusGiven=false;generateMap();
+  player.facingX=1;player.facingY=0;player.attackCooldown=0;player.attackAnimation=0;
+  for(const monster of monsters){
+    monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
+    if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
+  }
+  restartPanel.classList.remove("show");
+  message.textContent="Novo mundo criado! Recupere o nÃºcleo e alcance a saÃ­da!";
+}
+
+function drawEventStatus(){
+  if(!specialEvent)return;
+  let title="",color="#ffffff";
+  if(specialEvent==="storm"){title="TEMPESTADE TROPICAL";color="#8bd5ff"}
+  else if(specialEvent==="eruption"){title="ERUPÃÃO VULCÃNICA";color="#ff9b38"}
+  else if(specialEvent==="blizzard"){title="NEVASCA";color="#d8f5ff"}
+  else if(specialEvent==="sandstorm"){title="TEMPESTADE DE AREIA";color="#f5d18b"}
+  ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
+  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÃÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
+}
+
+function drawScoreHUD(){
+  ctx.save();ctx.textAlign="right";ctx.fillStyle="#111827cc";ctx.fillRect(W-205,8,190,66);
+  ctx.strokeStyle="#facc15";ctx.lineWidth=2;ctx.strokeRect(W-205,8,190,66);
+  ctx.fillStyle="#facc15";ctx.font="bold 17px Arial";ctx.fillText("PONTOS: "+currentScore,W-25,34);
+  ctx.fillStyle="#ffffff";ctx.font="bold 13px Arial";ctx.fillText("RECORDE: "+bestScore,W-25,57);ctx.restore();
+}
+
+function drawFinalResult(){
+  if(!gameOver&&!victory)return;
+  ctx.save();ctx.fillStyle="#000000cc";ctx.fillRect(0,0,W,H);ctx.textAlign="center";
+  ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÃDA!":"ELIMINADO!",W/2,H/2-85);
+  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÃÃO: "+currentScore,W/2,H/2-25);
+  ctx.fillStyle="#facc15";ctx.font="bold 23px Arial";ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);
+  if(currentScore>=bestScore&&currentScore>0){ctx.fillStyle="#9cff76";ctx.font="bold 17px Arial";ctx.fillText("NOVO RECORDE!",W/2,H/2+58)}
+  ctx.fillStyle="#d1d5db";ctx.font="15px Arial";ctx.fillText(victory?"VocÃª venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!",W/2,H/2+91);ctx.restore();
+}
+
+function draw(){
+  drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  for(const monster of monsters)drawMonster(monster);
+  drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();
+  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÃCLEO: OK":"NÃCLEO: PENDENTE",15,25);
+  ctx.font="12px Arial";
+  ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
+  ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
+  ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);
+  drawScoreHUD();drawFinalResult();
+}
+
 function loop(){updateGame();draw();requestAnimationFrame(loop)}
-const joystick=document.getElementById("joystick"),joystickKnob=document.getElementById("joystickKnob");let joystickPointer=null;
-function updateJoystick(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.31,d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}joystickX=dx/max;joystickY=dy/max;joystickKnob.style.left="calc(50% + "+dx+"px)";joystickKnob.style.top="calc(50% + "+dy+"px)"}
-function resetJoystick(){joystickX=0;joystickY=0;joystickPointer=null;joystickKnob.style.left="50%";joystickKnob.style.top="50%"}
-joystick.addEventListener("pointerdown",e=>{e.preventDefault();if(joystickPointer!==null)return;joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
-joystick.addEventListener("pointermove",e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateJoystick(e)}});
-joystick.addEventListener("pointerup",e=>{if(e.pointerId===joystickPointer){e.preventDefault();resetJoystick()}});
-joystick.addEventListener("pointercancel",resetJoystick);joystick.addEventListener("lostpointercapture",resetJoystick);
-document.getElementById("action").addEventListener("pointerdown",e=>{e.preventDefault();attack()});
-restartButton.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();restartGame()});
-window.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="w")keys.up=true;if(e.key==="ArrowDown"||e.key==="s")keys.down=true;if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "){e.preventDefault();attack()}});
-window.addEventListener("keyup",e=>{if(e.key==="ArrowUp"||e.key==="w")keys.up=false;if(e.key==="ArrowDown"||e.key==="s")keys.down=false;if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;if(e.key==="ArrowRight"||e.key==="d")keys.right=false});
-generateMap();loop();
+
+// JOYSTICK ANALÃGICO PARA IPHONE
+const joystick=document.getElementById("joystick");
+const joystickKnob=document.getElementById("joystickKnob");
+let joystickX=0,joystickY=0,joystickPointer=null;
+
+function updateJoystick(e){
+  const rect=joystick.getBoundingClientRect();
+  const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2;
+  let dx=e.clientX-centerX,dy=e.clientY-centerY;
+  const maxDistance=rect.width*0.31;
+  const distanceFromCenter=Math.hypot(dx,dy);
+  if(distanceFromCenter>maxDistance){const scale=maxDistance/distanceFromCenter;dx*=scale;dy*=scale}
+  joystickX=dx/maxDistance;joystickY=dy/maxDistance;
+  joystickKnob.style.left=`calc(50% + ${dx}px)`;
+  joystickKnob.style.top=`calc(50% + ${dy}px)`;
+}
+
+function resetJoystick(){
+  joystickX=0;joystickY=0;joystickPointer=null;
+  joystickKnob.style.left="50%";joystickKnob.style.top="50%";
+}
+
+joystick.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(joystickPointer!==null)return;
+  joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e);
+});
+joystick.addEventListener("pointermove",e=>{
+  if(e.pointerId!==joystickPointer)return;
+  e.preventDefault();updateJoystick(e);
+});
+joystick.addEventListener("pointerup",e=>{
+  if(e.pointerId!==joystickPointer)return;
+  e.preventDefault();resetJoystick();
+});
+joystick.addEventListener("pointercancel",resetJoystick);
+joystick.addEventListener("lostpointercapture",resetJoystick);
+
+// BOTÃO DE ATAQUE
+document.getElementById("action").addEventListener("pointerdown",e=>{
+  e.preventDefault();attack();
+});
+
+// BOTÃO DE RENASCER / JOGAR NOVAMENTE
+restartButton.addEventListener("pointerdown",e=>{
+  e.preventDefault();e.stopPropagation();restartGame();
+});
+
+// TECLADO PARA TESTES
+window.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
+  if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+  if(e.code==="Space")attack();
+});
+window.addEventListener("keyup",e=>{
+  if(e.key==="ArrowUp"||e.key==="w")keys.up=false;
+  if(e.key==="ArrowDown"||e.key==="s")keys.down=false;
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+});
+
+// PRIMEIRO MUNDO ALEATÃRIO
+generateMap();
+loop();
 </script>
 </body>
 </html>
