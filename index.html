@@ -37,21 +37,21 @@ button:active{background:#52758b}
 </head>
 <body>
 <h1>CAOS TOTAL</h1>
-<div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
-<button id="soundButton" type="button">🔊 ATIVAR SOM</button>
+<div id="info">MUNDO ALEATÃRIO â SOBREVIVA AO CAOS!</div>
+<button id="soundButton" type="button">ð ATIVAR SOM</button>
 
 <div id="profile">
   <div id="profileTop">
-    <span id="levelName">NÍVEL 1</span>
+    <span id="levelName">NÃVEL 1</span>
     <span id="xpText">0 / 100 XP</span>
   </div>
   <div id="xpBar"><div id="xpFill"></div></div>
   <div id="profileBottom">
-    <span id="totalXP">EXPERIÊNCIA: 0 XP</span>
-    <span id="totalWins">VITÓRIAS: 0</span>
+    <span id="totalXP">EXPERIÃNCIA: 0 XP</span>
+    <span id="totalWins">VITÃRIAS: 0</span>
   </div>
   <div class="rewardSelectors">
-    <label>TÍTULO:<select id="titleSelect"></select></label>
+    <label>TÃTULO:<select id="titleSelect"></select></label>
     <label>VISUAL:<select id="skinSelect"></select></label>
   </div>
 </div>
@@ -65,7 +65,7 @@ button:active{background:#52758b}
   <div id="joystick"><div id="joystickKnob"></div></div>
   <button id="action">ATAQUE</button>
 </div>
-<div id="message">Recupere o núcleo, ataque os monstros e alcance a saída!</div>
+<div id="message">Recupere o nÃºcleo, ataque os monstros e alcance a saÃ­da!</div>
 
 <script>
 const canvas=document.getElementById("game");
@@ -75,7 +75,7 @@ const restartPanel=document.getElementById("restartPanel");
 const restartButton=document.getElementById("restartButton");
 const info=document.getElementById("info");
 
-// SISTEMA DE ÁUDIO AJUSTADO PARA IPHONE
+// SISTEMA DE ÃUDIO AJUSTADO PARA IPHONE
 let audioContext=null;
 let musicInterval=null;
 let musicEnabled=false;
@@ -86,7 +86,7 @@ function createAudioContext(){
   if(audioContext)return audioContext;
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass){
-    soundButton.textContent="ÁUDIO INDISPONÍVEL";
+    soundButton.textContent="ÃUDIO INDISPONÃVEL";
     return null;
   }
   audioContext=new AudioContextClass();
@@ -97,7 +97,7 @@ function unlockAudio(){
   const audio=createAudioContext();
   if(!audio)return Promise.resolve(false);
 
-  // A chamada resume acontece imediatamente durante o toque do usuário.
+  // A chamada resume acontece imediatamente durante o toque do usuÃ¡rio.
   let resumePromise;
   try{
     resumePromise=audio.resume();
@@ -105,7 +105,7 @@ function unlockAudio(){
     resumePromise=Promise.reject(error);
   }
 
-  // Pequeno sinal silencioso para ajudar a liberar o áudio no Safari.
+  // Pequeno sinal silencioso para ajudar a liberar o Ã¡udio no Safari.
   try{
     const oscillator=audio.createOscillator();
     const gain=audio.createGain();
@@ -203,33 +203,33 @@ soundButton.addEventListener("pointerdown",e=>{
   if(musicEnabled){
     musicEnabled=false;
     stopMusic();
-    soundButton.textContent="🔇 SOM DESLIGADO";
+    soundButton.textContent="ð SOM DESLIGADO";
     return;
   }
 
   musicEnabled=true;
-  soundButton.textContent="⏳ ATIVANDO SOM...";
+  soundButton.textContent="â³ ATIVANDO SOM...";
 
-  // Não esperar antes de solicitar a liberação do áudio.
+  // NÃ£o esperar antes de solicitar a liberaÃ§Ã£o do Ã¡udio.
   unlockAudio().then(ready=>{
     if(ready&&musicEnabled){
-      soundButton.textContent="🔊 SOM LIGADO";
+      soundButton.textContent="ð SOM LIGADO";
       startMusic();
 
-      // Teste sonoro após o Safari liberar o AudioContext.
+      // Teste sonoro apÃ³s o Safari liberar o AudioContext.
       playTone(660,0.22,"sine",0.18);
       setTimeout(()=>playTone(880,0.25,"sine",0.18),220);
-      message.textContent="SOM ATIVADO! ÁUDIO FUNCIONANDO!";
+      message.textContent="SOM ATIVADO! ÃUDIO FUNCIONANDO!";
     }else{
       musicEnabled=false;
       soundButton.textContent="TOQUE PARA ATIVAR";
-      message.textContent="Não foi possível ativar o áudio. Toque novamente.";
+      message.textContent="NÃ£o foi possÃ­vel ativar o Ã¡udio. Toque novamente.";
     }
   });
 });
 
-// Se o Safari suspender o áudio, tentamos retomá-lo quando o usuário tocar
-// novamente no botão de som. Os controles do jogo não criam outro contexto.
+// Se o Safari suspender o Ã¡udio, tentamos retomÃ¡-lo quando o usuÃ¡rio tocar
+// novamente no botÃ£o de som. Os controles do jogo nÃ£o criam outro contexto.
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&musicEnabled&&audioContext){
     audioContext.resume().then(()=>{
@@ -257,7 +257,7 @@ let meteorTimer=0;
 let meteors=[];
 let particles=[];
 
-// SISTEMA DE PONTUAÇÃO
+// SISTEMA DE PONTUAÃÃO
 let currentScore=0;
 let bestScore=0;
 let victoryBonusGiven=false;
@@ -279,7 +279,7 @@ function addScore(points){
   saveBestScore();
 }
 
-// SISTEMA DE EXPERIÊNCIA E NÍVEIS
+// SISTEMA DE EXPERIÃNCIA E NÃVEIS
 let totalXP=0;
 let totalWins=0;
 let selectedTitle="Novato";
@@ -289,13 +289,13 @@ const PROFILE_KEY="caosTotal_profile_v1";
 const titlesUnlocked=[
   {name:"Novato",level:1},
   {name:"Sobrevivente",level:2},
-  {name:"Caçador de Monstros",level:5},
+  {name:"CaÃ§ador de Monstros",level:5},
   {name:"Lenda do Caos",level:8}
 ];
 const skinsUnlocked=[
   {name:"Normal",id:"normal",level:1},
-  {name:"Guardião",id:"guardiao",level:3},
-  {name:"Lendário",id:"lendario",level:10}
+  {name:"GuardiÃ£o",id:"guardiao",level:3},
+  {name:"LendÃ¡rio",id:"lendario",level:10}
 ];
 
 try{
@@ -355,11 +355,11 @@ function updateProfile(){
   const info=getLevelInfo();
   const percentage=(info.currentXP/info.requiredXP)*100;
   updateRewards();
-  levelName.textContent="NÍVEL "+info.level+" • "+selectedTitle.toUpperCase();
+  levelName.textContent="NÃVEL "+info.level+" â¢ "+selectedTitle.toUpperCase();
   xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
   xpFill.style.width=percentage+"%";
-  totalXPText.textContent="EXPERIÊNCIA: "+totalXP+" XP";
-  totalWinsText.textContent="VITÓRIAS: "+totalWins;
+  totalXPText.textContent="EXPERIÃNCIA: "+totalXP+" XP";
+  totalWinsText.textContent="VITÃRIAS: "+totalWins;
 }
 
 function saveProfile(){
@@ -378,10 +378,10 @@ function addXP(amount,reason){
   updateProfile();
   const newLevel=getLevelInfo().level;
   if(newLevel>oldLevel){
-    message.textContent="SUBIU DE NÍVEL! AGORA VOCÊ É NÍVEL "+newLevel+"!";
+    message.textContent="SUBIU DE NÃVEL! AGORA VOCÃ Ã NÃVEL "+newLevel+"!";
     const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
     const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
-    if(unlockedTitle)message.textContent+=" NOVO TÍTULO: "+unlockedTitle.name+"!";
+    if(unlockedTitle)message.textContent+=" NOVO TÃTULO: "+unlockedTitle.name+"!";
     if(unlockedSkin)message.textContent+=" NOVO VISUAL: "+unlockedSkin.name+"!";
   }else if(reason){
     message.textContent=reason+" +"+amount+" XP!";
@@ -405,6 +405,8 @@ let trees=[];
 let rocks=[];
 let decorations=[];
 let routePoints=[];
+let branchPaths=[];
+let mapLayout=null;
 let environmentParticles=[];
 let environmentWind=0;
 let weatherTimer=0;
@@ -422,7 +424,7 @@ let eventFlash=0;
 
 const biomes=[
 {name:"FLORESTA TROPICAL",ground:"#70ae48",ground2:"#619b3c",ground3:"#7dbb50",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
-{name:"TERRA VULCÂNICA",ground:"#55443b",ground2:"#49372f",ground3:"#695044",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
+{name:"TERRA VULCÃNICA",ground:"#55443b",ground2:"#49372f",ground3:"#695044",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
 {name:"TERRA CONGELADA",ground:"#c4dce7",ground2:"#a9c9d9",ground3:"#e1f2f8",tree:"#315d70",tree2:"#477f91",trunk:"#604d42",rock:"#8499a5",water:"#57b8df",waterDark:"#246b9b",path:"#e8e1d0",decoration:"snow"},
 {name:"DESERTO",ground:"#d9b36c",ground2:"#c89b55",ground3:"#e8c982",tree:"#52713a",tree2:"#78954c",trunk:"#76502b",rock:"#8e775b",water:"#4d9da9",waterDark:"#286878",path:"#edcf91",decoration:"cactus"}
 ];
@@ -470,9 +472,16 @@ function distanceFromRoute(x,y){
   return best;
 }
 
-// CRIA UM NOVO MUNDO
+// CRIA UM NOVO MUNDO COM CAMINHOS DIFERENTES A CADA PARTIDA
 function generateMap(){
   biome=biomes[Math.floor(Math.random()*biomes.length)];
+  const layouts=[
+    {name:"CAMINHO SINUOSO",style:"winding",amplitude:52,steps:5},
+    {name:"CAMINHOS DIVIDIDOS",style:"branch",amplitude:38,steps:4},
+    {name:"CORREDORES ESTREITOS",style:"narrow",amplitude:66,steps:6},
+    {name:"TERRENO ABERTO",style:"open",amplitude:22,steps:2}
+  ];
+  mapLayout=layouts[Math.floor(Math.random()*layouts.length)];
   environmentParticles=[];
   environmentWind=random(-0.5,0.5);
   weatherTimer=0;
@@ -488,14 +497,59 @@ function generateMap(){
   riverSlope=random(-0.035,0.025);
   riverWave=random(10,19);
   riverFrequency=random(95,145);
-  bridge.x=Math.floor(random(535,690));
-  player.x=95;player.y=100;
-  core.x=random(250,430);core.y=random(170,255);
-  exit.x=random(690,755);exit.y=random(455,495);
+  bridge.x=Math.floor(random(555,690));
+  player.x=random(65,155);player.y=random(75,155);
+  core.x=random(270,445);core.y=random(165,250);
+  exit.x=random(690,755);exit.y=random(420,490);
   const bridgeY=riverY(bridge.x);
   const bridgeTop=bridgeY-78;
   const bridgeBottom=bridgeY+78;
-  routePoints=[{x:player.x,y:player.y},{x:core.x,y:core.y},{x:bridge.x,y:bridgeTop},{x:bridge.x,y:bridgeBottom},{x:exit.x,y:exit.y}];
+  routePoints=[{x:player.x,y:player.y}];
+  branchPaths=[];
+
+  // Cria curvas intermediÃ¡rias sem alterar o caminho obrigatÃ³rio atÃ© a saÃ­da.
+  function addWindingLeg(from,to,amplitude,steps){
+    const dx=to.x-from.x,dy=to.y-from.y;
+    const length=Math.hypot(dx,dy)||1;
+    const nx=-dy/length,ny=dx/length;
+    for(let i=1;i<steps;i++){
+      const t=i/steps;
+      const wave=(Math.random()>0.5?1:-1)*random(amplitude*0.35,amplitude);
+      const bend=Math.sin(t*Math.PI)*wave;
+      routePoints.push({
+        x:Math.max(38,Math.min(W-38,from.x+dx*t+nx*bend)),
+        y:Math.max(58,Math.min(H-38,from.y+dy*t+ny*bend))
+      });
+    }
+    routePoints.push({x:to.x,y:to.y});
+  }
+
+  const first={x:core.x,y:core.y};
+  const beforeBridge={x:bridge.x,y:bridgeTop};
+  const afterBridge={x:bridge.x,y:bridgeBottom};
+  const last={x:exit.x,y:exit.y};
+  let amplitude=mapLayout.amplitude;
+  let steps=mapLayout.steps;
+  if(mapLayout.style==="open"){amplitude=18;steps=2}
+  addWindingLeg(routePoints[0],first,amplitude,steps);
+  addWindingLeg(first,beforeBridge,amplitude*0.82,Math.max(2,steps-1));
+  // A travessia do rio permanece alinhada com a ponte para nunca bloquear o jogador.
+  routePoints.push(afterBridge);
+  addWindingLeg(afterBridge,last,amplitude,steps);
+
+  // Algumas fases recebem trilhas secundÃ¡rias, becos sem saÃ­da e bifurcaÃ§Ãµes visuais.
+  const branchCount=mapLayout.style==="branch"?4:(mapLayout.style==="narrow"?2:(mapLayout.style==="open"?1:2));
+  for(let i=0;i<branchCount;i++){
+    const segmentIndex=1+Math.floor(Math.random()*Math.max(1,routePoints.length-3));
+    const a=routePoints[segmentIndex],b=routePoints[segmentIndex+1];
+    const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    const angle=Math.atan2(b.y-a.y,b.x-a.x)+(Math.random()>0.5?1:-1)*random(0.65,1.35);
+    const length=mapLayout.style==="narrow"?random(55,95):random(75,145);
+    const end={x:Math.max(35,Math.min(W-35,mid.x+Math.cos(angle)*length)),y:Math.max(55,Math.min(H-35,mid.y+Math.sin(angle)*length))};
+    if(Math.abs(end.y-riverY(end.x))<48)end.y=riverY(end.x)+(end.y<riverY(end.x)?-58:58);
+    branchPaths.push([mid,{x:Math.max(35,Math.min(W-35,mid.x+(end.x-mid.x)*0.55)),y:Math.max(55,Math.min(H-35,mid.y+(end.y-mid.y)*0.55))},end]);
+  }
+
   trees=[];rocks=[];decorations=[];
   let attempts=0;
   while(trees.length<29&&attempts<1500){
@@ -549,10 +603,9 @@ function generateMap(){
     if(!position)position={x:220+index*180,y:300};
     m.x=position.x;m.y=position.y;m.spawnX=position.x;m.spawnY=position.y;
   });
-  info.textContent=biome.name+" — SOBREVIVA AO CAOS!";
+  info.textContent=biome.name+" â "+mapLayout.name+" â SOBREVIVA AO CAOS!";
 }
-
-// PARTÍCULAS AMBIENTAIS
+// PARTÃCULAS AMBIENTAIS
 function spawnEnvironmentEffect(){
   if(environmentParticles.length>90)return;
   const type=biome.decoration;
@@ -632,14 +685,14 @@ function drawRiverEffects(){
   }
 }
 
-// AVISO E INÍCIO DOS EVENTOS
+// AVISO E INÃCIO DOS EVENTOS
 function startEventWarning(){
   if(specialEvent||eventWarning||gameOver||victory)return;
   const type=biome.decoration;
-  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÁ CHEGANDO!"}
-  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÁ ENTRANDO EM ERUPÇÃO!"}
-  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÁ SE APROXIMANDO!"}
-  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÁ CHEGANDO!"}
+  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÃ CHEGANDO!"}
+  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÃ ENTRANDO EM ERUPÃÃO!"}
+  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÃ SE APROXIMANDO!"}
+  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÃ CHEGANDO!"}
   eventWarningTimer=180;playSound("warning");
 }
 
@@ -648,7 +701,7 @@ function startSpecialEvent(){
   specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;specialEventDuration=600;specialEventTimer=specialEventDuration;eventHazards=[];
   playSound("event");
   if(specialEvent==="storm")message.textContent="TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
-  else if(specialEvent==="eruption")message.textContent="ERUPÇÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
+  else if(specialEvent==="eruption")message.textContent="ERUPÃÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
   else if(specialEvent==="blizzard")message.textContent="NEVASCA! CUIDADO COM OS MONSTROS!";
   else message.textContent="TEMPESTADE DE AREIA! ENXERGUE COM CUIDADO!";
 }
@@ -684,7 +737,7 @@ function updateSpecialEvent(){
           h.falling=false;h.life=30;
           createParticles(h.x,h.y,"#ff8a20",20);createParticles(h.x,h.y,"#ffcf45",12);
           if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
-            h.hit=true;endGame(false);message.textContent="VOCÊ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
+            h.hit=true;endGame(false);message.textContent="VOCÃ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
           }
         }
       }
@@ -724,7 +777,7 @@ function drawEventWarning(){
   ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";
   let text="EVENTO SE APROXIMANDO!";
   if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
-  if(eventWarning==="eruption")text="ERUPÇÃO VULCÂNICA IMINENTE!";
+  if(eventWarning==="eruption")text="ERUPÃÃO VULCÃNICA IMINENTE!";
   if(eventWarning==="blizzard")text="NEVASCA SE APROXIMANDO!";
   if(eventWarning==="sandstorm")text="TEMPESTADE DE AREIA CHEGANDO!";
   ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
@@ -757,7 +810,7 @@ function drawSpecialEventEffects(){
   ctx.restore();
 }
 
-// CENÁRIO
+// CENÃRIO
 function drawBackground(){
   ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
   for(const d of decorations){
@@ -768,6 +821,14 @@ function drawBackground(){
     else{ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3)}
     ctx.restore();
   }
+  // Trilhas secundÃ¡rias variam conforme o formato sorteado para esta partida.
+  ctx.save();ctx.strokeStyle=biome.path;ctx.globalAlpha=0.72;ctx.lineWidth=18;ctx.lineCap="round";ctx.lineJoin="round";
+  for(const branch of branchPaths){
+    ctx.beginPath();ctx.moveTo(branch[0].x,branch[0].y);
+    for(let i=1;i<branch.length;i++)ctx.lineTo(branch[i].x,branch[i].y);
+    ctx.stroke();
+  }
+  ctx.restore();
   ctx.strokeStyle=biome.path;ctx.lineWidth=34;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);
   for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);
   ctx.stroke();
@@ -813,7 +874,7 @@ function drawRocks(){
   }
 }
 
-// PERSONAGEM COM VISUAIS DESBLOQUEÁVEIS
+// PERSONAGEM COM VISUAIS DESBLOQUEÃVEIS
 function drawPlayer(){
   ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);ctx.fill();
   let playerDarkColor="#163d8a",playerLightColor="#38a6ff";
@@ -911,7 +972,7 @@ function attack(){
     const d=distance(player.x,player.y,monster.x,monster.y);
     if(d<=nearestDistance){nearestDistance=d;target=monster}
   }
-  if(!target){message.textContent="Você atacou, mas não acertou nenhum monstro!";return}
+  if(!target){message.textContent="VocÃª atacou, mas nÃ£o acertou nenhum monstro!";return}
   target.health--;target.hitFlash=8;playSound("hit");
   let dx=target.x-player.x,dy=target.y-player.y;
   const length=Math.hypot(dx,dy)||1;
@@ -1021,8 +1082,8 @@ function updateGame(){
   movePlayer();
   for(const monster of monsters){moveMonster(monster);if(gameOver)return}
   if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
-    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
-    message.textContent="NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
+    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÃCLEO RECUPERADO!");
+    message.textContent="NÃCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÃS DE VOCÃ!";
   }
   if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
   if(gameTime>1200){
@@ -1037,13 +1098,13 @@ function endGame(won){
   if(won){
     victory=true;playSound("victory");
     if(!victoryBonusGiven){
-      addScore(500);addXP(100,"VITÓRIA!");victoryBonusGiven=true;
+      addScore(500);addXP(100,"VITÃRIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
     }
-    message.textContent="MISSÃO CONCLUÍDA! +500 PONTOS E +100 XP!";
+    message.textContent="MISSÃO CONCLUÃDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
   }else{
-    gameOver=true;playSound("defeat");message.textContent="VOCÊ FOI ELIMINADO!";restartButton.textContent="RENASCER";
+    gameOver=true;playSound("defeat");message.textContent="VOCÃ FOI ELIMINADO!";restartButton.textContent="RENASCER";
   }
   saveBestScore();keys={};resetJoystick();restartPanel.classList.add("show");
 }
@@ -1057,18 +1118,18 @@ function restartGame(){
     if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
   }
   restartPanel.classList.remove("show");
-  message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
+  message.textContent="Novo mundo criado! Recupere o nÃºcleo e alcance a saÃ­da!";
 }
 
 function drawEventStatus(){
   if(!specialEvent)return;
   let title="",color="#ffffff";
   if(specialEvent==="storm"){title="TEMPESTADE TROPICAL";color="#8bd5ff"}
-  else if(specialEvent==="eruption"){title="ERUPÇÃO VULCÂNICA";color="#ff9b38"}
+  else if(specialEvent==="eruption"){title="ERUPÃÃO VULCÃNICA";color="#ff9b38"}
   else if(specialEvent==="blizzard"){title="NEVASCA";color="#d8f5ff"}
   else if(specialEvent==="sandstorm"){title="TEMPESTADE DE AREIA";color="#f5d18b"}
   ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
-  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
+  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÃÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
 }
 
 function drawScoreHUD(){
@@ -1081,18 +1142,18 @@ function drawScoreHUD(){
 function drawFinalResult(){
   if(!gameOver&&!victory)return;
   ctx.save();ctx.fillStyle="#000000cc";ctx.fillRect(0,0,W,H);ctx.textAlign="center";
-  ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÍDA!":"ELIMINADO!",W/2,H/2-85);
-  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÇÃO: "+currentScore,W/2,H/2-25);
+  ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÃDA!":"ELIMINADO!",W/2,H/2-85);
+  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÃÃO: "+currentScore,W/2,H/2-25);
   ctx.fillStyle="#facc15";ctx.font="bold 23px Arial";ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);
   if(currentScore>=bestScore&&currentScore>0){ctx.fillStyle="#9cff76";ctx.font="bold 17px Arial";ctx.fillText("NOVO RECORDE!",W/2,H/2+58)}
-  ctx.fillStyle="#d1d5db";ctx.font="15px Arial";ctx.fillText(victory?"Você venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!",W/2,H/2+91);ctx.restore();
+  ctx.fillStyle="#d1d5db";ctx.font="15px Arial";ctx.fillText(victory?"VocÃª venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!",W/2,H/2+91);ctx.restore();
 }
 
 function draw(){
   drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();
-  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÚCLEO: OK":"NÚCLEO: PENDENTE",15,25);
+  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÃCLEO: OK":"NÃCLEO: PENDENTE",15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
   ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
@@ -1102,7 +1163,7 @@ function draw(){
 
 function loop(){updateGame();draw();requestAnimationFrame(loop)}
 
-// JOYSTICK ANALÓGICO PARA IPHONE
+// JOYSTICK ANALÃGICO PARA IPHONE
 const joystick=document.getElementById("joystick");
 const joystickKnob=document.getElementById("joystickKnob");
 let joystickX=0,joystickY=0,joystickPointer=null;
@@ -1140,12 +1201,12 @@ joystick.addEventListener("pointerup",e=>{
 joystick.addEventListener("pointercancel",resetJoystick);
 joystick.addEventListener("lostpointercapture",resetJoystick);
 
-// BOTÃO DE ATAQUE
+// BOTÃO DE ATAQUE
 document.getElementById("action").addEventListener("pointerdown",e=>{
   e.preventDefault();attack();
 });
 
-// BOTÃO DE RENASCER / JOGAR NOVAMENTE
+// BOTÃO DE RENASCER / JOGAR NOVAMENTE
 restartButton.addEventListener("pointerdown",e=>{
   e.preventDefault();e.stopPropagation();restartGame();
 });
@@ -1165,7 +1226,7 @@ window.addEventListener("keyup",e=>{
   if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
 });
 
-// PRIMEIRO MUNDO ALEATÓRIO
+// PRIMEIRO MUNDO ALEATÃRIO
 generateMap();
 loop();
 </script>
