@@ -979,7 +979,9 @@ function attack(){
   target.knockbackX=(dx/length)*12;target.knockbackY=(dy/length)*12;
   createParticles(target.x,target.y,target.color,14);
   if(target.health<=0){
-    target.alive=false;target.respawnTimer=480;target.teleporting=false;
+    target.alive=false;
+    target.respawnTimer=window.CaosTotalAPI?window.CaosTotalAPI.getRespawnFrames():480;
+    target.teleporting=false;
     playSound("monster");addScore(100);addXP(25,"MONSTRO DERROTADO!");
     createParticles(target.x,target.y,target.color,30);
     message.textContent=target.name+" DERROTADO! +100 PONTOS E +25 XP!";
@@ -1080,7 +1082,16 @@ function updateGame(){
   if(player.attackCooldown>0)player.attackCooldown--;
   if(player.attackAnimation>0)player.attackAnimation--;
   movePlayer();
-  for(const monster of monsters){moveMonster(monster);if(gameOver)return}
+  if(window.CaosTotalAPI)window.CaosTotalAPI.sync();
+  for(const monster of monsters){
+    if(window.CaosTotalAPI)window.CaosTotalAPI.prepareMonster(monster);
+    if(window.CaosTotalAPI&&window.CaosTotalAPI.updateMonster(monster)){
+      if(gameOver)return;
+      continue;
+    }
+    moveMonster(monster);
+    if(gameOver)return;
+  }
   if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
     coreCollected=true;playSound("core");addScore(250);addXP(50,"NÃCLEO RECUPERADO!");
     message.textContent="NÃCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÃS DE VOCÃ!";
@@ -1225,6 +1236,34 @@ window.addEventListener("keyup",e=>{
   if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
   if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
 });
+
+// PONTE DE INTEGRAÇÃO DO SISTEMA DE ATUALIZAÇÕES
+window.CaosTotalAPI={
+  getLevel:()=>getLevelInfo().level,
+  player:()=>player,
+  monsters:()=>monsters,
+  world:()=>({W,H,trees,rocks,riverY,bridgeBounds}),
+  distance:(x1,y1,x2,y2)=>distance(x1,y1,x2,y2),
+  random:(min,max)=>random(min,max),
+  canMoveTo:(x,y)=>canMoveTo(x,y),
+  createParticles:(x,y,color,amount)=>createParticles(x,y,color,amount),
+  playSound:(type)=>playSound(type),
+  endGame:(won)=>endGame(won),
+  addScore:(amount)=>addScore(amount),
+  addXP:(amount,reason)=>addXP(amount,reason),
+  getRespawnFrames:()=>{
+    const tier=Math.floor((getLevelInfo().level-1)/5);
+    return Math.max(240,480-tier*30);
+  },
+  prepareMonster:(monster)=>{
+    if(monster.kind==="vigia")return;
+    if(monster.baseSpeed===undefined)monster.baseSpeed=monster.speed;
+    const tier=Math.floor((getLevelInfo().level-1)/5);
+    monster.speed=monster.baseSpeed*(1+0.12*tier);
+  },
+  sync:()=>{},
+  updateMonster:()=>false
+};
 
 // PRIMEIRO MUNDO ALEATÃRIO
 generateMap();
