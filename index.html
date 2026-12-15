@@ -355,7 +355,7 @@ function updateProfile(){
   const info=getLevelInfo();
   const percentage=(info.currentXP/info.requiredXP)*100;
   updateRewards();
-  levelName.textContent="NiVEL "+info.level+" â¢ "+selectedTitle.toUpperCase();
+  levelName.textContent="NiVEL "+info.level+"  "+selectedTitle.toUpperCase();
   xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
   xpFill.style.width=percentage+"%";
   totalXPText.textContent="EXPERIÃNCIA: "+totalXP+" XP";
