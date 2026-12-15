@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -22,62 +21,21 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 .rewardSelectors label{flex:1;text-align:left}
 .rewardSelectors select{display:block;width:100%;margin-top:4px;padding:6px;border-radius:7px;border:1px solid #64748b;background:#263b4b;color:white;font-size:11px}
 
-/* MISSÕES DIÁRIAS E CARTEIRA */
-#dailyMissions{
-  width:min(94%,500px);
-  margin:8px auto;
-  padding:11px;
-  background:#172b3b;
-  border:1px solid #64748b;
-  border-radius:12px;
-  text-align:left;
-}
-.missionHeader{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  color:#facc15;
-  font-size:14px;
-  margin-bottom:9px;
-}
-#coinWallet{
-  background:#334155;
-  padding:6px 10px;
-  border-radius:8px;
-  color:#fde68a;
-}
-.missionItem{
-  padding:8px;
-  margin-top:6px;
-  background:#263b4b;
-  border-radius:8px;
-  font-size:12px;
-}
+/* BOTÃO E PAINEL DE MISSÕES */
+#missionToggle{display:block;width:min(94%,500px);min-height:38px;margin:8px auto;padding:7px;background:#854d0e;border:2px solid #facc15;border-radius:10px;color:#fff7cc;font-size:13px;font-weight:bold;touch-action:manipulation}
+#missionOverlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:15px}
+#missionOverlay.open{display:flex}
+#missionDialog{position:relative;width:min(94%,500px);max-height:85vh;overflow-y:auto;background:#101820;border:2px solid #facc15;border-radius:15px;padding:12px}
+#missionClose{position:absolute;top:7px;right:8px;width:35px;height:35px;background:#991b1b;border:1px solid #fca5a5;border-radius:8px;color:white;font-size:18px;z-index:2;touch-action:manipulation}
+#dailyMissions{width:100%;margin:0;padding:48px 11px 11px;background:#172b3b;border:1px solid #64748b;border-radius:12px;text-align:left}
+.missionHeader{display:flex;justify-content:space-between;align-items:center;color:#facc15;font-size:14px;margin-bottom:9px}
+#coinWallet{background:#334155;padding:6px 10px;border-radius:8px;color:#fde68a}
+.missionItem{padding:8px;margin-top:6px;background:#263b4b;border-radius:8px;font-size:12px}
 .missionItem strong{color:#a3e635}
-.missionProgress{
-  height:7px;
-  margin-top:7px;
-  background:#475569;
-  border-radius:10px;
-  overflow:hidden;
-}
-.missionFill{
-  height:100%;
-  background:#22c55e;
-  width:0%;
-  transition:width .2s;
-}
-.missionStatus{
-  margin-top:5px;
-  color:#cbd5e1;
-  font-size:10px;
-}
-#missionFooter{
-  margin-top:9px;
-  color:#cbd5e1;
-  font-size:10px;
-  text-align:center;
-}
+.missionProgress{height:7px;margin-top:7px;background:#475569;border-radius:10px;overflow:hidden}
+.missionFill{height:100%;background:#22c55e;width:0%;transition:width .2s}
+.missionStatus{margin-top:5px;color:#cbd5e1;font-size:10px}
+#missionFooter{margin-top:9px;color:#cbd5e1;font-size:10px;text-align:center}
 
 #gameArea{position:relative;width:min(100vw,800px);margin:auto}
 canvas{display:block;width:100%;height:auto;max-height:62vh;margin:auto;border:2px solid #263b2a;touch-action:none}
@@ -115,14 +73,20 @@ button:active{background:#52758b}
   </div>
 </div>
 
-<!-- PAINEL DE MISSÕES DIÁRIAS -->
-<div id="dailyMissions">
-  <div class="missionHeader">
-    <strong>🎯 MISSÕES DIÁRIAS</strong>
-    <span id="coinWallet">🪙 0</span>
+<!-- BOTÃO E PAINEL DE MISSÕES -->
+<button id="missionToggle" type="button">🎯 MISSÕES • 🪙 0</button>
+<div id="missionOverlay">
+  <div id="missionDialog">
+    <button id="missionClose" type="button">✕</button>
+    <div id="dailyMissions">
+      <div class="missionHeader">
+        <strong>🎯 MISSÕES DIÁRIAS</strong>
+        <span id="coinWallet">🪙 0</span>
+      </div>
+      <div id="missionList"></div>
+      <div id="missionFooter">Complete os desafios para ganhar moedas!</div>
+    </div>
   </div>
-  <div id="missionList"></div>
-  <div id="missionFooter">Complete os desafios para ganhar moedas!</div>
 </div>
 
 <div id="gameArea">
@@ -174,9 +138,7 @@ function createAudioContext(){
 }
 
 function playTone(frequency,duration,type="sine",volume=0.12){
-  if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
-
-  try{
+  if(!audioContext||audioContext.state!=="running"||!musicEnabled)  try{
     const now=audioContext.currentTime;
     const oscillator=audioContext.createOscillator();
     const gain=audioContext.createGain();
@@ -439,7 +401,7 @@ function getLevelInfo(){
   let remainingXP=totalXP;
   let requiredXP=100;
   while(remainingXP>=requiredXP){
-    remainingXP-=requiredXP;
+     remainingXP-=requiredXP;
     level++;
     requiredXP=100+(level-1)*50;
   }
@@ -551,10 +513,14 @@ function saveDailyData(){
 function updateDailyUI(){
   const wallet=document.getElementById("coinWallet");
   const list=document.getElementById("missionList");
+  const missionToggle=document.getElementById("missionToggle");
 
   if(!wallet||!list)return;
 
   wallet.textContent="🪙 "+walletCoins;
+  if(missionToggle){
+    missionToggle.textContent="🎯 MISSÕES • 🪙 "+walletCoins;
+  }
   list.innerHTML="";
 
   for(const mission of dailyMissions){
@@ -705,7 +671,7 @@ let nextSpecialEvent=0;
 let eventWarning=null;
 let eventWarningTimer=0;
 let eventHazards=[];
-let eventFlash=0;
+ eventFlash=0;
 
 const biomes=[
 {name:"FLORESTA TROPICAL",ground:"#70ae48",ground2:"#619b3c",ground3:"#7dbb50",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
@@ -855,7 +821,8 @@ function spawnEnvironmentEffect(){
     p.kind="snow";p.x=random(-10,W+10);p.vx=random(-0.6,0.6);p.vy=random(0.7,1.9);p.life=random(180,290);p.maxLife=p.life;p.size=random(2,4);p.color=Math.random()>0.5?"#ffffff":"#c8f1ff";
   }
   if(type==="cactus"){
-    p.kind="sand";p.x=Math.random()>0.5?-8:W+8;p.y=random(40,H-30);p.vx=p.x<0?random(1.2,2.7):random(-2.7,-1.2);p.vy=random(-0.25,0.4);p.life=random(100,180);p.maxLife=p.life;p.size=random(2,4);p.color=Math.random()>0.5?"#f5d18b":"#b98b4d";
+    p.kind="sand";p.x=Math.random()>0.5?-8:W+8;p.y=random(40,H-30);p.vx=p.x<0?random(1.2,2.7):random(-2.7,-1.2);p.vy=random(-0.25,0.
+    4);p.life=random(100,180);p.maxLife=p.life;p.size=random(2,4);p.color=Math.random()>0.5?"#f5d18b":"#b98b4d";
   }
   environmentParticles.push(p);
 }
@@ -1007,7 +974,8 @@ function drawEventHazards(){
 function drawEventWarning(){
   if(!eventWarning)return;
   const pulse=0.75+Math.sin(environmentTime/5)*0.25;
-  ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle="#ff3025";ctx.fillRect(160,55,480,42);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.strokeRect(160,55,480,42);
+  ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle="#ff302
+  5";ctx.fillRect(160,55,480,42);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.strokeRect(160,55,480,42);
   ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";
   let text="EVENTO SE APROXIMANDO!";
   if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
@@ -1124,7 +1092,8 @@ function drawMonster(monster){
   }
   ctx.save();ctx.globalAlpha=monsterAlpha;
   ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);ctx.fill();
-  if(monster.kind==="saltador"){ctx.shadowColor="#bd55ff";ctx.shadowBlur=15}
+  if(mo
+  nster.kind==="saltador"){ctx.shadowColor="#bd55ff";ctx.shadowBlur=15}
   ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.darkColor;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.color;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);ctx.fill();
   ctx.shadowBlur=0;ctx.fillStyle="red";ctx.beginPath();ctx.arc(monster.x-6,monster.y-4,3,0,Math.PI*2);ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);ctx.fill();
@@ -1426,7 +1395,8 @@ function resetJoystick(){
 joystick.addEventListener("pointerdown",e=>{
   e.preventDefault();
   if(joystickPointer!==null)return;
-  joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e);
+  joystickPointer=e.pointerId;joystick.setPoi
+  nterCapture(e.pointerId);updateJoystick(e);
 });
 joystick.addEventListener("pointermove",e=>{
   if(e.pointerId!==joystickPointer)return;
@@ -1438,6 +1408,21 @@ joystick.addEventListener("pointerup",e=>{
 });
 joystick.addEventListener("pointercancel",resetJoystick);
 joystick.addEventListener("lostpointercapture",resetJoystick);
+
+// ABRIR E FECHAR PAINEL DE MISSÕES
+const missionToggle=document.getElementById("missionToggle");
+const missionOverlay=document.getElementById("missionOverlay");
+const missionClose=document.getElementById("missionClose");
+const missionDialog=document.getElementById("missionDialog");
+missionToggle.addEventListener("click",()=>{
+  updateDailyUI();
+  missionOverlay.classList.add("open");
+});
+missionClose.addEventListener("click",()=>missionOverlay.classList.remove("open"));
+missionOverlay.addEventListener("click",e=>{
+  if(e.target===missionOverlay)missionOverlay.classList.remove("open");
+});
+missionDialog.addEventListener("click",e=>e.stopPropagation());
 
 // BOTÃO DE ATAQUE
 document.getElementById("action").addEventListener("pointerdown",e=>{
