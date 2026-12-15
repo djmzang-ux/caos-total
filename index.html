@@ -21,6 +21,64 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 .rewardSelectors{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:11px;color:#facc15}
 .rewardSelectors label{flex:1;text-align:left}
 .rewardSelectors select{display:block;width:100%;margin-top:4px;padding:6px;border-radius:7px;border:1px solid #64748b;background:#263b4b;color:white;font-size:11px}
+
+/* MISSÕES DIÁRIAS E CARTEIRA */
+#dailyMissions{
+  width:min(94%,500px);
+  margin:8px auto;
+  padding:11px;
+  background:#172b3b;
+  border:1px solid #64748b;
+  border-radius:12px;
+  text-align:left;
+}
+.missionHeader{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  color:#facc15;
+  font-size:14px;
+  margin-bottom:9px;
+}
+#coinWallet{
+  background:#334155;
+  padding:6px 10px;
+  border-radius:8px;
+  color:#fde68a;
+}
+.missionItem{
+  padding:8px;
+  margin-top:6px;
+  background:#263b4b;
+  border-radius:8px;
+  font-size:12px;
+}
+.missionItem strong{color:#a3e635}
+.missionProgress{
+  height:7px;
+  margin-top:7px;
+  background:#475569;
+  border-radius:10px;
+  overflow:hidden;
+}
+.missionFill{
+  height:100%;
+  background:#22c55e;
+  width:0%;
+  transition:width .2s;
+}
+.missionStatus{
+  margin-top:5px;
+  color:#cbd5e1;
+  font-size:10px;
+}
+#missionFooter{
+  margin-top:9px;
+  color:#cbd5e1;
+  font-size:10px;
+  text-align:center;
+}
+
 #gameArea{position:relative;width:min(100vw,800px);margin:auto}
 canvas{display:block;width:100%;height:auto;max-height:62vh;margin:auto;border:2px solid #263b2a;touch-action:none}
 #restartPanel{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;padding:15px}
@@ -55,6 +113,16 @@ button:active{background:#52758b}
     <label>TÍTULO:<select id="titleSelect"></select></label>
     <label>VISUAL:<select id="skinSelect"></select></label>
   </div>
+</div>
+
+<!-- PAINEL DE MISSÕES DIÁRIAS -->
+<div id="dailyMissions">
+  <div class="missionHeader">
+    <strong>🎯 MISSÕES DIÁRIAS</strong>
+    <span id="coinWallet">🪙 0</span>
+  </div>
+  <div id="missionList"></div>
+  <div id="missionFooter">Complete os desafios para ganhar moedas!</div>
 </div>
 
 <div id="gameArea">
@@ -240,12 +308,8 @@ soundButton.addEventListener("click",function(e){
   let resumePromise;
 
   try{
-    // IMPORTANTE: a liberação é solicitada durante o próprio toque.
     resumePromise=audio.resume();
-
-    // O som de teste também começa durante o toque do usuário.
     playUnlockTest(audio);
-
   }catch(error){
     musicEnabled=false;
     soundButton.textContent="TOQUE PARA ATIVAR";
@@ -418,6 +482,171 @@ function updateProfile(){
   totalWinsText.textContent="VITÓRIAS: "+totalWins;
 }
 
+// SISTEMA DE MOEDAS E MISSÕES DIÁRIAS
+const DAILY_KEY="caosTotal_daily_v1";
+const WALLET_KEY="caosTotal_wallet_v1";
+
+function getToday(){
+  const now=new Date();
+  return now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
+}
+
+let walletCoins=0;
+let dailyData={
+  date:getToday(),
+  kills:0,
+  cores:0,
+  wins:0,
+  claimed:[]
+};
+
+// CARREGA A CARTEIRA PERMANENTE
+try{
+  const savedWallet=Number(localStorage.getItem(WALLET_KEY));
+  if(Number.isFinite(savedWallet)&&savedWallet>=0){
+    walletCoins=savedWallet;
+  }
+}catch(e){
+  walletCoins=0;
+}
+
+// CARREGA O PROGRESSO DO DIA
+try{
+  const savedDaily=JSON.parse(localStorage.getItem(DAILY_KEY)||"null");
+
+  if(savedDaily&&savedDaily.date===getToday()){
+    dailyData={
+      date:getToday(),
+      kills:Math.max(0,Number(savedDaily.kills)||0),
+      cores:Math.max(0,Number(savedDaily.cores)||0),
+      wins:Math.max(0,Number(savedDaily.wins)||0),
+      claimed:Array.isArray(savedDaily.claimed)?savedDaily.claimed:[]
+    };
+  }
+}catch(e){
+  dailyData={
+    date:getToday(),
+    kills:0,
+    cores:0,
+    wins:0,
+    claimed:[]
+  };
+}
+
+const dailyMissions=[
+  {id:"kills",name:"Derrote 10 monstros",goal:10,reward:50},
+  {id:"cores",name:"Recupere 2 núcleos",goal:2,reward:75},
+  {id:"wins",name:"Vença 1 partida",goal:1,reward:100}
+];
+
+function saveDailyData(){
+  try{
+    localStorage.setItem(WALLET_KEY,String(walletCoins));
+    localStorage.setItem(DAILY_KEY,JSON.stringify(dailyData));
+  }catch(e){
+    console.log("Não foi possível salvar as missões:",e);
+  }
+}
+
+function updateDailyUI(){
+  const wallet=document.getElementById("coinWallet");
+  const list=document.getElementById("missionList");
+
+  if(!wallet||!list)return;
+
+  wallet.textContent="🪙 "+walletCoins;
+  list.innerHTML="";
+
+  for(const mission of dailyMissions){
+    const progress=dailyData[mission.id]||0;
+    const completed=progress>=mission.goal;
+    const claimed=dailyData.claimed.includes(mission.id);
+
+    const item=document.createElement("div");
+    item.className="missionItem";
+
+    const reward=document.createElement("strong");
+    reward.textContent="🪙 +"+mission.reward+" moedas";
+
+    const name=document.createElement("div");
+    name.textContent=mission.name;
+
+    const bar=document.createElement("div");
+    bar.className="missionProgress";
+
+    const fill=document.createElement("div");
+    fill.className="missionFill";
+    fill.style.width=Math.min(100,progress/mission.goal*100)+"%";
+
+    bar.appendChild(fill);
+
+    const status=document.createElement("div");
+    status.className="missionStatus";
+
+    if(claimed){
+      status.textContent="✅ RECOMPENSA RECEBIDA";
+    }else if(completed){
+      status.textContent="🎁 MISSÃO CONCLUÍDA";
+    }else{
+      status.textContent="Progresso: "+progress+"/"+mission.goal;
+    }
+
+    item.append(reward,name,bar,status);
+    list.appendChild(item);
+  }
+}
+
+function addMissionProgress(type,amount=1){
+  const mission=dailyMissions.find(m=>m.id===type);
+
+  if(!mission||dailyData.claimed.includes(type))return;
+
+  dailyData[type]=Math.min(
+    mission.goal,
+    (dailyData[type]||0)+amount
+  );
+
+  if(dailyData[type]>=mission.goal){
+    walletCoins+=mission.reward;
+    dailyData.claimed.push(type);
+
+    message.textContent="MISSÃO CONCLUÍDA! +"+mission.reward+" MOEDAS!";
+  }
+
+  saveDailyData();
+  updateDailyUI();
+}
+
+// REINICIA SOMENTE AS MISSÕES QUANDO MUDA O DIA
+function checkDailyReset(){
+  if(dailyData.date!==getToday()){
+    dailyData={
+      date:getToday(),
+      kills:0,
+      cores:0,
+      wins:0,
+      claimed:[]
+    };
+
+    // A carteira não é zerada.
+    saveDailyData();
+    updateDailyUI();
+  }
+}
+
+// VERIFICA A VIRADA DO DIA
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+    checkDailyReset();
+  }
+});
+
+setInterval(checkDailyReset,60000);
+
+// SALVA E MOSTRA OS DADOS AO ABRIR O JOGO
+saveDailyData();
+updateDailyUI();
+
 function saveProfile(){
   try{
     localStorage.setItem(PROFILE_KEY,JSON.stringify({
@@ -445,11 +674,13 @@ function addXP(amount,reason){
 }
 
 updateProfile();
+
 titleSelect.addEventListener("change",()=>{
   selectedTitle=titleSelect.value;
   saveProfile();
   updateProfile();
 });
+
 skinSelect.addEventListener("change",()=>{
   selectedSkin=skinSelect.value;
   saveProfile();
@@ -975,6 +1206,10 @@ function attack(){
   createParticles(target.x,target.y,target.color,14);
   if(target.health<=0){
     target.alive=false;target.respawnTimer=480;target.teleporting=false;
+
+    // PROGRESSO DA MISSÃO: DERROTAR MONSTROS
+    addMissionProgress("kills");
+
     playSound("monster");addScore(100);addXP(25,"MONSTRO DERROTADO!");
     createParticles(target.x,target.y,target.color,30);
     message.textContent=target.name+" DERROTADO! +100 PONTOS E +25 XP!";
@@ -1077,7 +1312,12 @@ function updateGame(){
   movePlayer();
   for(const monster of monsters){moveMonster(monster);if(gameOver)return}
   if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
-    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
+    coreCollected=true;
+
+    // PROGRESSO DA MISSÃO: RECUPERAR NÚCLEOS
+    addMissionProgress("cores");
+
+    playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
     message.textContent="NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
   if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
@@ -1095,6 +1335,9 @@ function endGame(won){
     if(!victoryBonusGiven){
       addScore(500);addXP(100,"VITÓRIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
+
+      // PROGRESSO DA MISSÃO: VENCER PARTIDA
+      addMissionProgress("wins");
     }
     message.textContent="MISSÃO CONCLUÍDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
