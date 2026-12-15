@@ -392,7 +392,7 @@ function addXP(amount,reason){
   updateProfile();
   const newLevel=getLevelInfo().level;
   if(newLevel>oldLevel){
-    message.textContent="SUBIU DE NiVEL! AGORA VOCÊ Ã NÃVEL "+newLevel+"!";
+    message.textContent="SUBIU DE NiVEL! AGORA VOCÊ É NÍVEL "+newLevel+"!";
     const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
     const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
     if(unlockedTitle)message.textContent+=" NOVO TÍTULO: "+unlockedTitle.name+"!";
@@ -551,7 +551,7 @@ function generateMap(){
   routePoints.push(afterBridge);
   addWindingLeg(afterBridge,last,amplitude,steps);
 
-  // Algumas fases recebem trilhas secundárias, becos sem saída e bifurcaçÃµes visuais.
+  // Algumas fases recebem trilhas secundárias, becos sem saída e bifurcações visuais.
   const branchCount=mapLayout.style==="branch"?4:(mapLayout.style==="narrow"?2:(mapLayout.style==="open"?1:2));
   for(let i=0;i<branchCount;i++){
     const segmentIndex=1+Math.floor(Math.random()*Math.max(1,routePoints.length-3));
