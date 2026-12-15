@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#101820;color:white;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;overflow:hidden;touch-action:none}
-h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
+h1{margin:8px 112px 2px 8px;font-size:25px;letter-spacing:2px;text-align:center}
 #info{font-size:13px;margin-bottom:5px;color:#d9f99d}
 #soundButton{display:block;width:150px;height:34px;margin:5px auto 7px;padding:4px;background:#166534;border:2px solid #86efac;border-radius:9px;font-size:12px;color:white;touch-action:manipulation}
 #profile{width:min(94%,500px);margin:5px auto 8px;padding:7px 12px;background:#172b3b;border:1px solid #4b7186;border-radius:12px;text-align:left}
@@ -23,9 +23,11 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 
 /* MISSÃES EM JANELA */
 #missionOpenButton{
-  display:block;width:min(94%,500px);margin:8px auto 10px;padding:10px 14px;
-  background:#334155;border:2px solid #facc15;border-radius:11px;
-  color:#fde68a;font-size:14px;font-weight:bold;touch-action:manipulation;
+  position:fixed;top:8px;right:8px;z-index:45;
+  width:96px;min-height:34px;margin:0;padding:7px 8px;
+  background:#334155;border:2px solid #facc15;border-radius:10px;
+  color:#fde68a;font-size:12px;font-weight:bold;touch-action:manipulation;
+  box-shadow:0 3px 10px #0008;
 }
 #missionOverlay{
   display:none;position:fixed;inset:0;z-index:50;
@@ -92,7 +94,7 @@ button:active{background:#52758b}
   </div>
 </div>
 
-<button id="missionOpenButton" type="button">ð¯ MISSÃES E RECOMPENSAS â ðª 0</button>
+<button id="missionOpenButton" type="button" aria-label="Abrir missÃµes e recompensas">MISSÃES</button>
 <div id="missionOverlay" aria-hidden="true">
   <div id="missionDialog" role="dialog" aria-modal="true" aria-label="MissÃµes diÃ¡rias e recompensas">
     <div class="missionHeader">
@@ -335,7 +337,7 @@ function updateDailyUI(){
   const wallet=document.getElementById("coinWallet"),list=document.getElementById("missionList");
   if(!wallet||!list)return;
   wallet.textContent="ðª "+walletCoins;
-  missionOpenButton.textContent="ð¯ MISSÃES E RECOMPENSAS â ðª "+walletCoins;
+  missionOpenButton.textContent="MISSÃES";
   list.innerHTML="";
   for(const mission of dailyMissions){
     const progress=dailyData[mission.id]||0,completed=progress>=mission.goal,claimed=dailyData.claimed.includes(mission.id);
@@ -396,7 +398,7 @@ const biomes=[
 {name:"TERRA CONGELADA",ground:"#c4dce7",ground2:"#a9c9d9",ground3:"#e1f2f8",tree:"#315d70",tree2:"#477f91",trunk:"#604d42",rock:"#8499a5",water:"#57b8df",waterDark:"#246b9b",path:"#e8e1d0",decoration:"snow"},
 {name:"DESERTO",ground:"#d9b36c",ground2:"#c89b55",ground3:"#e8c982",tree:"#52713a",tree2:"#78954c",trunk:"#76502b",rock:"#8e775b",water:"#4d9da9",waterDark:"#286878",path:"#edcf91",decoration:"cactus"}
 ];
-const player={x:95,y:100,r:12,speed:1.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0};
+const player={x:95,y:100,r:12,speed:2.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0};
 const monsters=[
 {name:"RASTEJANTE",x:170,y:145,spawnX:170,spawnY:145,r:17,speed:1.15,health:3,maxHealth:3,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#a52bb5",darkColor:"#54115e",patrolOffset:0},
 {name:"BRUTAMONTE",x:600,y:210,spawnX:600,spawnY:210,r:17,speed:0.85,health:5,maxHealth:5,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#9b5a2e",darkColor:"#593018",patrolOffset:90},
