@@ -435,6 +435,7 @@ let eventWarning=null;
 let eventWarningTimer=0;
 let eventHazards=[];
 let eventFlash=0;
+let eventTreasure=null;
 
 const biomes=[
 {name:"FLORESTA_TROPICAL",ground:"#70ae48",ground2:"#619b3c",ground3:"#7dbb50",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
@@ -504,9 +505,10 @@ function generateMap(){
   specialEventTimer=0;
   eventWarning=null;
   eventWarningTimer=0;
-  nextSpecialEvent=Math.floor(random(750,1150));
+  nextSpecialEvent=Math.floor(random(3600,5400));
   eventHazards=[];
   eventFlash=0;
+  eventTreasure=null;
   riverBase=random(350,390);
   riverSlope=random(-0.035,0.025);
   riverWave=random(10,19);
@@ -702,28 +704,39 @@ function drawRiverEffects(){
 // AVISO E INÍCIO DOS EVENTOS
 function startEventWarning(){
   if(specialEvent||eventWarning||gameOver||victory)return;
-  const type=biome.decoration;
-  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÁ CHEGANDO!"}
-  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÁ ENTRANDO EM ERUPÇÃO!"}
-  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÁ SE APROXIMANDO!"}
-  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÁ CHEGANDO!"}
-  eventWarningTimer=180;playSound("warning");
+  const events=["meteor","toxicFog","hunt","treasure","lightning"];
+  eventWarning=events[Math.floor(Math.random()*events.length)];
+  const names={meteor:"CHUVA DE METEOROS",toxicFog:"NÉVOA TÓXICA",hunt:"CAÇADA DOS MONSTROS",treasure:"BAÚ MISTERIOSO",lightning:"TEMPESTADE ELÉTRICA"};
+  message.textContent="ALERTA! "+names[eventWarning]+" SE APROXIMANDO!";
+  eventWarningTimer=180;
+  playSound("warning");
 }
-
 function startSpecialEvent(){
   if(!eventWarning||gameOver||victory)return;
-  specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;specialEventDuration=600;specialEventTimer=specialEventDuration;eventHazards=[];
+  specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;
+  specialEventDuration=600;specialEventTimer=specialEventDuration;eventHazards=[];eventTreasure=null;
   playSound("event");
-  if(specialEvent==="storm")message.textContent="TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
-  else if(specialEvent==="eruption")message.textContent="ERUPÇÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
-  else if(specialEvent==="blizzard")message.textContent="NEVASCA! CUIDADO COM OS MONSTROS!";
-  else message.textContent="TEMPESTADE DE AREIA! ENXERGUE COM CUIDADO!";
+  const messages={
+    meteor:"CHUVA DE METEOROS! DESVIE DAS ÁREAS MARCADAS!",
+    toxicFog:"NÉVOA TÓXICA! VISIBILIDADE REDUZIDA!",
+    hunt:"CAÇADA! OS MONSTROS ESTÃO MAIS RÁPIDOS!",
+    treasure:"BAÚ MISTERIOSO! ENCONTRE-O ANTES QUE DESAPAREÇA!",
+    lightning:"TEMPESTADE ELÉTRICA! FUJA DOS PONTOS MARCADOS!"
+  };
+  if(specialEvent==="treasure"){
+    for(let i=0;i<80;i++){
+      const x=random(55,W-55),y=random(75,H-55);
+      if(canMoveTo(x,y)&&distance(x,y,player.x,player.y)>100&&distance(x,y,core.x,core.y)>55&&distance(x,y,exit.x,exit.y)>55){
+        eventTreasure={x,y};break;
+      }
+    }
+  }
+  message.textContent=messages[specialEvent]||"EVENTO ESPECIAL INICIADO!";
 }
-
 function endSpecialEvent(){
-  specialEvent=null;specialEventTimer=0;eventHazards=[];eventFlash=0;
+  specialEvent=null;specialEventTimer=0;eventHazards=[];eventTreasure=null;eventFlash=0;
   message.textContent="O EVENTO ESPECIAL TERMINOU! CONTINUE!";
-  nextSpecialEvent=gameTime+Math.floor(random(1000,1600));
+  nextSpecialEvent=gameTime+Math.floor(random(3600,5400));
 }
 
 function createEruptionWarning(){
@@ -738,26 +751,36 @@ function updateSpecialEvent(){
     return;
   }
   specialEventTimer--;
-  if(specialEvent==="eruption"){
-    if(specialEventTimer%85===0&&eventHazards.length<5)createEruptionWarning();
-    for(let i=eventHazards.length-1;i>=0;i--){
-      const h=eventHazards[i];
-      if(!h.falling){
-        h.warning--;
-        if(h.warning<=0){h.falling=true;h.fallTimer=18}
-      }else{
-        h.fallTimer--;
-        if(h.fallTimer<=0){
-          h.falling=false;h.life=30;
-          createParticles(h.x,h.y,"#ff8a20",20);createParticles(h.x,h.y,"#ffcf45",12);
-          if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
-            h.hit=true;endGame(false);message.textContent="VOCÊ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
-          }
+  if(specialEvent==="meteor"||specialEvent==="lightning"){
+    const interval=specialEvent==="meteor"?85:125;
+    if(specialEventTimer%interval===0&&eventHazards.length<5){
+      const x=random(55,W-55),y=random(70,H-55);
+      eventHazards.push({x,y,radius:specialEvent==="meteor"?random(20,30):random(24,34),warning:specialEvent==="meteor"?55:70,falling:false,fallTimer:specialEvent==="meteor"?18:22,life:0,hit:false,kind:specialEvent});
+    }
+  }
+  for(let i=eventHazards.length-1;i>=0;i--){
+    const h=eventHazards[i];
+    if(!h.falling){h.warning--;if(h.warning<=0)h.falling=true}
+    else{
+      h.fallTimer--;
+      if(h.fallTimer<=0){
+        h.falling=false;h.life=30;
+        createParticles(h.x,h.y,h.kind==="lightning"?"#75d9ff":"#ff8a20",24);
+        createParticles(h.x,h.y,"#ffcf45",12);
+        if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
+          h.hit=true;endGame(false);
+          message.textContent=h.kind==="lightning"?"VOCÊ FOI ATINGIDO POR UM RAIO!":"VOCÊ FOI ATINGIDO POR UM METEORO!";
+          return;
         }
       }
-      if(h.life>0)h.life--;
-      if(!h.falling&&h.warning<=0&&h.life<=0)eventHazards.splice(i,1);
     }
+    if(h.life>0)h.life--;
+    if(!h.falling&&h.warning<=0&&h.life<=0)eventHazards.splice(i,1);
+  }
+  if(specialEvent==="treasure"&&eventTreasure&&distance(player.x,player.y,eventTreasure.x,eventTreasure.y)<player.r+25){
+    eventTreasure=null;addScore(250);addXP(100,"BAÚ MISTERIOSO!");
+    createParticles(player.x,player.y,"#facc15",45);playSound("core");
+    message.textContent="BAÚ ENCONTRADO! +250 PONTOS E +100 XP!";
   }
   if(specialEventTimer<=0)endSpecialEvent();
 }
@@ -772,9 +795,14 @@ function drawEventHazards(){
       ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("CUIDADO!",h.x,h.y-h.radius-8);
     }
     if(h.falling){
-      ctx.globalAlpha=1;ctx.strokeStyle="#ff9c2e";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(h.x-12,h.y-45);ctx.lineTo(h.x,h.y);ctx.stroke();
-      ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(h.x,h.y,12,0,Math.PI*2);ctx.fill();
-      ctx.shadowBlur=0;ctx.fillStyle="#ffdb56";ctx.beginPath();ctx.arc(h.x-3,h.y-4,6,0,Math.PI*2);ctx.fill();
+      if(h.kind==="lightning"){
+        ctx.globalAlpha=1;ctx.strokeStyle="#8be7ff";ctx.shadowColor="#4ccfff";ctx.shadowBlur=18;ctx.lineWidth=7;
+        ctx.beginPath();ctx.moveTo(h.x,h.y-65);ctx.lineTo(h.x-9,h.y-35);ctx.lineTo(h.x+7,h.y-20);ctx.lineTo(h.x,h.y);ctx.stroke();ctx.shadowBlur=0;
+      }else{
+        ctx.globalAlpha=1;ctx.strokeStyle="#ff9c2e";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(h.x-12,h.y-45);ctx.lineTo(h.x,h.y);ctx.stroke();
+        ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(h.x,h.y,12,0,Math.PI*2);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#ffdb56";ctx.beginPath();ctx.arc(h.x-3,h.y-4,6,0,Math.PI*2);ctx.fill();
+      }
     }
     if(!h.falling&&h.life>0){
       ctx.globalAlpha=h.life/30;ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=15;ctx.beginPath();ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);ctx.fill();
@@ -792,8 +820,11 @@ function drawEventWarning(){
   let text="EVENTO SE APROXIMANDO!";
   if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
   if(eventWarning==="eruption")text="ERUPÇÃO VULCÂNICA IMINENTE!";
-  if(eventWarning==="blizzard")text="NEVASCA SE APROXIMANDO!";
-  if(eventWarning==="sandstorm")text="TEMPESTADE DE AREIA CHEGANDO!";
+  if(eventWarning==="meteor")text="CHUVA DE METEOROS CHEGANDO!";
+  if(eventWarning==="toxicFog")text="NÉVOA TÓXICA SE APROXIMANDO!";
+  if(eventWarning==="hunt")text="OS MONSTROS VÃO CAÇAR VOCÊ!";
+  if(eventWarning==="treasure")text="UM BAÚ MISTERIOSO VAI APARECER!";
+  if(eventWarning==="lightning")text="TEMPESTADE ELÉTRICA CHEGANDO!";
   ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
 }
 
@@ -814,12 +845,12 @@ function drawSpecialEventEffects(){
     ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,255,255,0.75)";ctx.lineWidth=2;
     for(let i=0;i<110;i++){const x=(i*97+environmentTime*4)%W,y=(i*59+environmentTime*7)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-13,y+5);ctx.stroke()}
   }
-  if(specialEvent==="sandstorm"){
-    ctx.fillStyle="rgba(192,145,75,0.38)";ctx.fillRect(0,0,W,H);
-    const gradient=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,300);
-    gradient.addColorStop(0,"rgba(230,190,120,0.02)");gradient.addColorStop(1,"rgba(110,75,35,0.78)");
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,225,165,0.65)";ctx.lineWidth=3;
-    for(let i=0;i<120;i++){const x=(i*73+environmentTime*7)%W,y=(i*43+environmentTime*2)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y-3);ctx.stroke()}
+  if(specialEvent==="toxicFog"){
+    ctx.fillStyle="rgba(75,145,45,0.35)";ctx.fillRect(0,0,W,H);
+    const fog=ctx.createRadialGradient(player.x,player.y,55,player.x,player.y,310);
+    fog.addColorStop(0,"rgba(125,205,70,0.02)");fog.addColorStop(1,"rgba(35,90,30,0.78)");
+    ctx.fillStyle=fog;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<24;i++){const x=(i*97+environmentTime*0.45)%W,y=(i*61+Math.sin(environmentTime/25+i)*24)%H;ctx.globalAlpha=0.18;ctx.fillStyle="#b7ef75";ctx.beginPath();ctx.arc(x,y,18+(i%4)*5,0,Math.PI*2);ctx.fill()}
   }
   ctx.restore();
 }
@@ -1064,7 +1095,7 @@ function moveMonster(monster){
     monster.x+=monster.knockbackX;monster.y+=monster.knockbackY;monster.knockbackX*=0.65;monster.knockbackY*=0.65;return;
   }
   if(monster.kind==="saltador"){if(updateSaltador(monster))return}
-  if(!coreCollected){
+  if(!coreCollected&&specialEvent!=="hunt"){
     monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
     monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;return;
   }
@@ -1155,14 +1186,26 @@ function restartGame(){
 function drawEventStatus(){
   if(!specialEvent)return;
   let title="",color="#ffffff";
-  if(specialEvent==="storm"){title="TEMPESTADE TROPICAL";color="#8bd5ff"}
-  else if(specialEvent==="eruption"){title="ERUPÇÃO VULCÂNICA";color="#ff9b38"}
-  else if(specialEvent==="blizzard"){title="NEVASCA";color="#d8f5ff"}
-  else if(specialEvent==="sandstorm"){title="TEMPESTADE DE AREIA";color="#f5d18b"}
+  if(specialEvent==="meteor"){title="CHUVA DE METEOROS";color="#ff9b38"}
+  else if(specialEvent==="toxicFog"){title="NÉVOA TÓXICA";color="#b7ef75"}
+  else if(specialEvent==="hunt"){title="CAÇADA DOS MONSTROS";color="#ff7777"}
+  else if(specialEvent==="treasure"){title="BAÚ MISTERIOSO";color="#facc15"}
+  else if(specialEvent==="lightning"){title="TEMPESTADE ELÉTRICA";color="#8bd5ff"}
   ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
   ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
 }
 
+function drawTreasureChest(){
+  if(!eventTreasure)return;
+  const x=eventTreasure.x,y=eventTreasure.y;
+  ctx.save();ctx.shadowColor="#facc15";ctx.shadowBlur=18;
+  ctx.fillStyle="#854d0e";ctx.fillRect(x-18,y-12,36,25);
+  ctx.fillStyle="#facc15";ctx.fillRect(x-20,y-17,40,9);
+  ctx.fillStyle="#fde68a";ctx.fillRect(x-3,y-8,6,14);
+  ctx.strokeStyle="#fff2a8";ctx.lineWidth=2;ctx.strokeRect(x-18,y-12,36,25);
+  ctx.shadowBlur=0;ctx.fillStyle="white";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText("BAÚ!",x,y-25);
+  ctx.restore();ctx.textAlign="left";
+}
 function drawScoreHUD(){
   ctx.save();ctx.textAlign="right";ctx.fillStyle="#111827cc";ctx.fillRect(W-205,8,190,66);
   ctx.strokeStyle="#facc15";ctx.lineWidth=2;ctx.strokeRect(W-205,8,190,66);
@@ -1178,7 +1221,7 @@ function drawFinalResult(){
 function draw(){
   drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
-  drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();
+  drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
@@ -1274,7 +1317,8 @@ window.CaosTotalAPI={
     if(monster.kind==="vigia")return;
     if(monster.baseSpeed===undefined)monster.baseSpeed=monster.speed;
     const tier=Math.floor((getLevelInfo().level-1)/5);
-    monster.speed=monster.baseSpeed*(1+0.12*tier);
+    const huntBoost=specialEvent==="hunt"?1.65:1;
+    monster.speed=monster.baseSpeed*(1+0.12*tier)*huntBoost;
   },
   sync:()=>{},
   updateMonster:()=>false
