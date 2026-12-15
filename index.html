@@ -76,7 +76,7 @@ const restartPanel=document.getElementById("restartPanel");
 const restartButton=document.getElementById("restartButton");
 const info=document.getElementById("info");
 
-// SISTEMA DE ÁUDIO AJUSTADO PARA IPHONE
+// SISTEMA DE ÁUDIO AJUSTADO PARA SAFARI E IPHONE
 let audioContext=null;
 let musicInterval=null;
 let musicEnabled=false;
@@ -85,93 +85,112 @@ const soundButton=document.getElementById("soundButton");
 
 function createAudioContext(){
   if(audioContext)return audioContext;
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContextClass){
+
+  const AudioClass=window.AudioContext||window.webkitAudioContext;
+
+  if(!AudioClass){
     soundButton.textContent="ÁUDIO INDISPONÍVEL";
+    message.textContent="Este navegador não oferece suporte ao áudio.";
     return null;
   }
-  audioContext=new AudioContextClass();
-  return audioContext;
-}
 
-function unlockAudio(){
-  const audio=createAudioContext();
-  if(!audio)return Promise.resolve(false);
-
-  // A chamada resume acontece imediatamente durante o toque do usuário.
-  let resumePromise;
   try{
-    resumePromise=audio.resume();
+    audioContext=new AudioClass();
+    return audioContext;
   }catch(error){
-    resumePromise=Promise.reject(error);
+    soundButton.textContent="ERRO NO ÁUDIO";
+    message.textContent="Não foi possível criar o sistema de áudio.";
+    console.log("Erro ao criar áudio:",error);
+    return null;
   }
-
-  // Pequeno sinal silencioso para ajudar a liberar o áudio no Safari.
-  try{
-    const oscillator=audio.createOscillator();
-    const gain=audio.createGain();
-    gain.gain.setValueAtTime(0.0001,audio.currentTime);
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-    oscillator.start();
-    oscillator.stop(audio.currentTime+0.03);
-  }catch(error){}
-
-  return Promise.resolve(resumePromise).then(()=>{
-    return audio.state==="running";
-  }).catch(()=>{
-    return false;
-  });
 }
 
 function playTone(frequency,duration,type="sine",volume=0.12){
   if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
+
   try{
     const now=audioContext.currentTime;
     const oscillator=audioContext.createOscillator();
     const gain=audioContext.createGain();
+
     oscillator.type=type;
     oscillator.frequency.setValueAtTime(frequency,now);
+
     gain.gain.setValueAtTime(volume,now);
     gain.gain.exponentialRampToValueAtTime(0.001,now+duration);
+
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
+
     oscillator.start(now);
     oscillator.stop(now+duration);
-  }catch(error){}
+  }catch(error){
+    console.log("Erro ao reproduzir áudio:",error);
+  }
+}
+
+// SOM DE TESTE INICIADO DIRETAMENTE NO TOQUE
+function playUnlockTest(audio){
+  try{
+    const oscillator=audio.createOscillator();
+    const gain=audio.createGain();
+
+    oscillator.type="sine";
+    oscillator.frequency.setValueAtTime(660,audio.currentTime);
+
+    gain.gain.setValueAtTime(0.18,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+0.4);
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime+0.4);
+
+  }catch(error){
+    console.log("Erro no teste de áudio:",error);
+  }
 }
 
 function playSound(type){
   if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
+
   switch(type){
     case "attack":
       playTone(180,0.12,"sawtooth",0.13);
       break;
+
     case "hit":
       playTone(120,0.16,"square",0.14);
       break;
+
     case "monster":
       playTone(220,0.15,"triangle",0.14);
       setTimeout(()=>playTone(110,0.28,"triangle",0.13),130);
       break;
+
     case "core":
       playTone(523,0.18,"sine",0.14);
       setTimeout(()=>playTone(659,0.18,"sine",0.14),150);
       setTimeout(()=>playTone(784,0.35,"sine",0.14),300);
       break;
+
     case "warning":
       playTone(440,0.2,"square",0.13);
       setTimeout(()=>playTone(440,0.2,"square",0.13),270);
       break;
+
     case "event":
       playTone(220,0.4,"sawtooth",0.13);
       setTimeout(()=>playTone(330,0.4,"sawtooth",0.13),280);
       break;
+
     case "victory":
       [523,659,784,1046].forEach((note,i)=>{
         setTimeout(()=>playTone(note,0.35,"sine",0.15),i*190);
       });
       break;
+
     case "defeat":
       playTone(330,0.3,"triangle",0.14);
       setTimeout(()=>playTone(220,0.4,"triangle",0.14),280);
@@ -182,10 +201,13 @@ function playSound(type){
 
 function startMusic(){
   if(!audioContext||musicInterval||!musicEnabled)return;
+
   const melody=[196,220,261,220,174,196,233,196];
+
   musicInterval=setInterval(()=>{
     if(!audioContext||audioContext.state!=="running"||!musicEnabled)return;
-    playTone(melody[musicStep%melody.length],0.32,"sine",0.035);
+
+    playTone(melody[musicStep%melody.length],0.32,"sine",0.045);
     musicStep++;
   },430);
 }
@@ -197,42 +219,75 @@ function stopMusic(){
   }
 }
 
-soundButton.addEventListener("pointerdown",e=>{
+// ATIVAÇÃO DIRETA PELO TOQUE DO BOTÃO
+soundButton.addEventListener("click",function(e){
   e.preventDefault();
-  e.stopPropagation();
 
   if(musicEnabled){
     musicEnabled=false;
     stopMusic();
     soundButton.textContent="🔇 SOM DESLIGADO";
+    message.textContent="Som desligado.";
     return;
   }
+
+  const audio=createAudioContext();
+  if(!audio)return;
 
   musicEnabled=true;
   soundButton.textContent="⏳ ATIVANDO SOM...";
 
-  // Não esperar antes de solicitar a liberação do áudio.
-  unlockAudio().then(ready=>{
-    if(ready&&musicEnabled){
+  let resumePromise;
+
+  try{
+    // IMPORTANTE: a liberação é solicitada durante o próprio toque.
+    resumePromise=audio.resume();
+
+    // O som de teste também começa durante o toque do usuário.
+    playUnlockTest(audio);
+
+  }catch(error){
+    musicEnabled=false;
+    soundButton.textContent="TOQUE PARA ATIVAR";
+    message.textContent="Erro ao iniciar o áudio. Tente novamente.";
+    console.log("Erro ao ativar áudio:",error);
+    return;
+  }
+
+  Promise.resolve(resumePromise).then(()=>{
+    if(!musicEnabled)return;
+
+    if(audio.state==="running"){
       soundButton.textContent="🔊 SOM LIGADO";
+      message.textContent="Áudio liberado! Teste de som iniciado.";
+
       startMusic();
 
-      // Teste sonoro após o Safari liberar o AudioContext.
-      playTone(660,0.22,"sine",0.18);
-      setTimeout(()=>playTone(880,0.25,"sine",0.18),220);
-      message.textContent="SOM ATIVADO! ÁUDIO FUNCIONANDO!";
+      setTimeout(()=>{
+        if(musicEnabled)playTone(880,0.3,"sine",0.18);
+      },450);
+
     }else{
       musicEnabled=false;
       soundButton.textContent="TOQUE PARA ATIVAR";
-      message.textContent="Não foi possível ativar o áudio. Toque novamente.";
+      message.textContent="O Safari não liberou o áudio. Toque novamente.";
     }
+
+  }).catch(error=>{
+    musicEnabled=false;
+    soundButton.textContent="TOQUE PARA ATIVAR";
+    message.textContent="Falha ao ativar o áudio. Tente novamente.";
+    console.log("Falha no AudioContext:",error);
   });
 });
 
-// Se o Safari suspender o áudio, tentamos retomá-lo quando o usuário tocar
-// novamente no botão de som. Os controles do jogo não criam outro contexto.
+// RETOMADA DO ÁUDIO QUANDO O SAFARI VOLTAR AO JOGO
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&musicEnabled&&audioContext){
+  if(
+    document.visibilityState==="visible"&&
+    musicEnabled&&
+    audioContext
+  ){
     audioContext.resume().then(()=>{
       if(audioContext.state==="running")startMusic();
     }).catch(()=>{});
