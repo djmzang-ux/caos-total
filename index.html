@@ -1098,7 +1098,7 @@ function endGame(won){
   if(won){
     victory=true;playSound("victory");
     if(!victoryBonusGiven){
-      addScore(500);addXP(100,"VITÃRIA!");victoryBonusGiven=true;
+      addScore(500);addXP(100,"VITORIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
     }
     message.textContent="MISSÃO CONCLUÃDA! +500 PONTOS E +100 XP!";
