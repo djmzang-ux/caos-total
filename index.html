@@ -6,7 +6,7 @@
 <title>CAOS TOTAL</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow:hidden;touch-action:none}
+body{margin:0;background:#101820;color:white;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;overflow:hidden;touch-action:none}
 h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 #info{font-size:13px;margin-bottom:5px;color:#d9f99d}
 #soundButton{display:block;width:150px;height:34px;margin:5px auto 7px;padding:4px;background:#166534;border:2px solid #86efac;border-radius:9px;font-size:12px;color:white;touch-action:manipulation}
@@ -74,7 +74,7 @@ button:active{background:#52758b}
 <body>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÃRIO â SOBREVIVA AO CAOS!</div>
-<button id="soundButton" type="button">ð ATIVAR SOM</button>
+<button id="soundButton" type="button">SOM: DESLIGADO</button>
 
 <div id="profile">
   <div id="profileTop">
@@ -203,10 +203,10 @@ function stopMusic(){if(musicInterval){clearInterval(musicInterval);musicInterva
 soundButton.addEventListener("click",function(e){
   e.preventDefault();
   if(musicEnabled){
-    musicEnabled=false;stopMusic();soundButton.textContent="ð SOM DESLIGADO";message.textContent="Som desligado.";return;
+    musicEnabled=false;stopMusic();soundButton.textContent="SOM: DESLIGADO";message.textContent="Som desligado.";return;
   }
   const audio=createAudioContext();if(!audio)return;
-  musicEnabled=true;soundButton.textContent="â³ ATIVANDO SOM...";
+  musicEnabled=true;soundButton.textContent="ATIVANDO SOM...";
   let resumePromise;
   try{resumePromise=audio.resume();playUnlockTest(audio)}
   catch(error){
@@ -215,7 +215,7 @@ soundButton.addEventListener("click",function(e){
   Promise.resolve(resumePromise).then(()=>{
     if(!musicEnabled)return;
     if(audio.state==="running"){
-      soundButton.textContent="ð SOM LIGADO";message.textContent="Ãudio liberado! Teste de som iniciado.";startMusic();
+      soundButton.textContent="SOM: LIGADO";message.textContent="Ãudio liberado! Teste de som iniciado.";startMusic();
       setTimeout(()=>{if(musicEnabled)playTone(880,0.3,"sine",0.18)},450);
     }else{musicEnabled=false;soundButton.textContent="TOQUE PARA ATIVAR";message.textContent="O Safari nÃ£o liberou o Ã¡udio. Toque novamente."}
   }).catch(error=>{
