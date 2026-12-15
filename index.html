@@ -38,20 +38,20 @@ button:active{background:#52758b}
 <body>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÃRIO â SOBREVIVA AO CAOS!</div>
-<button id="soundButton" type="button">ð ATIVAR SOM</button>
+<button id="soundButton" type="button">ATIVAR SOM</button>
 
 <div id="profile">
   <div id="profileTop">
-    <span id="levelName">NÃVEL 1</span>
+    <span id="levelName">NiVEL 1</span>
     <span id="xpText">0 / 100 XP</span>
   </div>
   <div id="xpBar"><div id="xpFill"></div></div>
   <div id="profileBottom">
     <span id="totalXP">EXPERIÃNCIA: 0 XP</span>
-    <span id="totalWins">VITÃRIAS: 0</span>
+    <span id="totalWins">VITORIAS: 0</span>
   </div>
   <div class="rewardSelectors">
-    <label>TÃTULO:<select id="titleSelect"></select></label>
+    <label>TiTULO:<select id="titleSelect"></select></label>
     <label>VISUAL:<select id="skinSelect"></select></label>
   </div>
 </div>
@@ -65,7 +65,7 @@ button:active{background:#52758b}
   <div id="joystick"><div id="joystickKnob"></div></div>
   <button id="action">ATAQUE</button>
 </div>
-<div id="message">Recupere o nÃºcleo, ataque os monstros e alcance a saÃ­da!</div>
+<div id="message">Recupere o nucleo, ataque os monstros e alcance a saida!</div>
 
 <script>
 const canvas=document.getElementById("game");
@@ -86,7 +86,7 @@ function createAudioContext(){
   if(audioContext)return audioContext;
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass){
-    soundButton.textContent="ÃUDIO INDISPONÃVEL";
+    soundButton.textContent="AUDIO INDISPONIVEL";
     return null;
   }
   audioContext=new AudioContextClass();
