@@ -22,8 +22,12 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 .rewardSelectors select{display:block;width:100%;margin-top:4px;padding:6px;border-radius:7px;border:1px solid #64748b;background:#263b4b;color:white;font-size:11px}
 #gameArea{position:relative;width:min(100vw,800px);margin:auto}
 canvas{display:block;width:100%;height:auto;max-height:62vh;margin:auto;border:2px solid #263b2a;touch-action:none}
-#restartPanel{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;padding:15px}
+#restartPanel{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:18px;background:#000b;text-align:center}
 #restartPanel.show{display:flex}
+#resultTitle{font-size:clamp(24px,6vw,38px);font-weight:bold;color:#9cff76;text-shadow:0 2px 5px #000}
+#resultScore{font-size:clamp(18px,4vw,25px);font-weight:bold;color:white}
+#resultRecord{font-size:clamp(16px,3.5vw,22px);font-weight:bold;color:#facc15}
+#resultSubtitle{font-size:14px;color:#e5e7eb;margin:2px 0 8px}
 #restartButton{width:min(90%,420px);min-height:76px;background:#16a34a;border:5px solid #a7f3bd;border-radius:28px;color:white;font-size:clamp(20px,5vw,30px);font-weight:bold;box-shadow:0 7px 0 #14532d;touch-action:manipulation}
 #controls{width:100%;max-width:800px;margin:8px auto;display:flex;justify-content:space-between;align-items:center;padding:0 22px;gap:10px}
 #joystick{width:138px;height:138px;position:relative;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#42596b,#1b2b39);border:4px solid #78909f;box-shadow:inset 0 3px 12px #0009,0 4px 8px #0008;touch-action:none}
@@ -37,28 +41,34 @@ button:active{background:#52758b}
 </head>
 <body>
 <h1>CAOS TOTAL</h1>
-<div id="info">MUNDO ALEATORIO SOBREVIVA AO CAOS!</div>
+<div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 <button id="soundButton" type="button">ATIVAR SOM</button>
 
 <div id="profile">
   <div id="profileTop">
-    <span id="levelName">NiVEL 1</span>
+    <span id="levelName">NÍVEL 1</span>
     <span id="xpText">0 / 100 XP</span>
   </div>
   <div id="xpBar"><div id="xpFill"></div></div>
   <div id="profileBottom">
     <span id="totalXP">EXPERIÊNCIA: 0 XP</span>
-    <span id="totalWins">VITORIAS: 0</span>
+    <span id="totalWins">VITÓRIAS: 0</span>
   </div>
   <div class="rewardSelectors">
-    <label>TiTULO:<select id="titleSelect"></select></label>
+    <label>TÍTULO:<select id="titleSelect"></select></label>
     <label>VISUAL:<select id="skinSelect"></select></label>
   </div>
 </div>
 
 <div id="gameArea">
   <canvas id="game" width="800" height="540"></canvas>
-  <div id="restartPanel"><button id="restartButton">RENASCER</button></div>
+  <div id="restartPanel">
+    <div id="resultTitle">FIM DE JOGO</div>
+    <div id="resultScore"></div>
+    <div id="resultRecord"></div>
+    <div id="resultSubtitle"></div>
+    <button id="restartButton">RENASCER</button>
+  </div>
 </div>
 
 <div id="controls">
@@ -73,6 +83,10 @@ const ctx=canvas.getContext("2d");
 const message=document.getElementById("message");
 const restartPanel=document.getElementById("restartPanel");
 const restartButton=document.getElementById("restartButton");
+const resultTitle=document.getElementById("resultTitle");
+const resultScore=document.getElementById("resultScore");
+const resultRecord=document.getElementById("resultRecord");
+const resultSubtitle=document.getElementById("resultSubtitle");
 const info=document.getElementById("info");
 
 // SISTEMA DE AUDIO AJUSTADO PARA IPHONE
@@ -97,7 +111,7 @@ function unlockAudio(){
   const audio=createAudioContext();
   if(!audio)return Promise.resolve(false);
 
-  // A chamada resume acontece imediatamente durante o toque do usuÃ¡rio.
+  // A chamada resume acontece imediatamente durante o toque do usuário.
   let resumePromise;
   try{
     resumePromise=audio.resume();
@@ -105,7 +119,7 @@ function unlockAudio(){
     resumePromise=Promise.reject(error);
   }
 
-  // Pequeno sinal silencioso para ajudar a liberar o Ã¡udio no Safari.
+  // Pequeno sinal silencioso para ajudar a liberar o áudio no Safari.
   try{
     const oscillator=audio.createOscillator();
     const gain=audio.createGain();
@@ -210,13 +224,13 @@ soundButton.addEventListener("pointerdown",e=>{
   musicEnabled=true;
   soundButton.textContent="ATIVANDO SOM...";
 
-  // NÃ£o esperar antes de solicitar a liberaÃ§Ã£o do Ã¡udio.
+  // Não esperar antes de solicitar a liberação do áudio.
   unlockAudio().then(ready=>{
     if(ready&&musicEnabled){
       soundButton.textContent="SOM LIGADO";
       startMusic();
 
-      // Teste sonoro apÃ³s o Safari liberar o AudioContext.
+      // Teste sonoro após o Safari liberar o AudioContext.
       playTone(660,0.22,"sine",0.18);
       setTimeout(()=>playTone(880,0.25,"sine",0.18),220);
       message.textContent="SOM ATIVADO! AUDIO FUNCIONANDO!";
@@ -228,8 +242,8 @@ soundButton.addEventListener("pointerdown",e=>{
   });
 });
 
-// Se o Safari suspender o Ã¡udio, tentamos retomÃ¡-lo quando o usuÃ¡rio tocar
-// novamente no botÃ£o de som. Os controles do jogo nÃ£o criam outro contexto.
+// Se o Safari suspender o áudio, tentamos retomá-lo quando o usuário tocar
+// novamente no botão de som. Os controles do jogo não criam outro contexto.
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&musicEnabled&&audioContext){
     audioContext.resume().then(()=>{
@@ -257,7 +271,7 @@ let meteorTimer=0;
 let meteors=[];
 let particles=[];
 
-// SISTEMA DE PONTUAÃÃO
+// SISTEMA DE PONTUAÇÃO
 let currentScore=0;
 let bestScore=0;
 let victoryBonusGiven=false;
@@ -355,11 +369,11 @@ function updateProfile(){
   const info=getLevelInfo();
   const percentage=(info.currentXP/info.requiredXP)*100;
   updateRewards();
-  levelName.textContent="NiVEL "+info.level+"  "+selectedTitle.toUpperCase();
+  levelName.textContent="NÍVEL "+info.level+"  "+selectedTitle.toUpperCase();
   xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
   xpFill.style.width=percentage+"%";
   totalXPText.textContent="EXPERIÊNCIA: "+totalXP+" XP";
-  totalWinsText.textContent="VITORIAS: "+totalWins;
+  totalWinsText.textContent="VITÓRIAS: "+totalWins;
 }
 
 function saveProfile(){
@@ -378,10 +392,10 @@ function addXP(amount,reason){
   updateProfile();
   const newLevel=getLevelInfo().level;
   if(newLevel>oldLevel){
-    message.textContent="SUBIU DE NiVEL! AGORA VOCÃ Ã NÃVEL "+newLevel+"!";
+    message.textContent="SUBIU DE NiVEL! AGORA VOCÊ Ã NÃVEL "+newLevel+"!";
     const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
     const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
-    if(unlockedTitle)message.textContent+=" NOVO TÃTULO: "+unlockedTitle.name+"!";
+    if(unlockedTitle)message.textContent+=" NOVO TÍTULO: "+unlockedTitle.name+"!";
     if(unlockedSkin)message.textContent+=" NOVO VISUAL: "+unlockedSkin.name+"!";
   }else if(reason){
     message.textContent=reason+" +"+amount+" XP!";
@@ -424,7 +438,7 @@ let eventFlash=0;
 
 const biomes=[
 {name:"FLORESTA_TROPICAL",ground:"#70ae48",ground2:"#619b3c",ground3:"#7dbb50",tree:"#205b2c",tree2:"#347c37",trunk:"#68452c",rock:"#777d79",water:"#36a9d6",waterDark:"#176ba0",path:"#b99a62",decoration:"leaf"},
-{name:"TERRA_VULCÃNICA",ground:"#55443b",ground2:"#49372f",ground3:"#695044",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
+{name:"TERRA_VULCÂNICA",ground:"#55443b",ground2:"#49372f",ground3:"#695044",tree:"#49382e",tree2:"#74503a",trunk:"#30251f",rock:"#77716b",water:"#e65b23",waterDark:"#8d2418",path:"#a98261",decoration:"lava"},
 {name:"TERRA_CONGELADA",ground:"#c4dce7",ground2:"#a9c9d9",ground3:"#e1f2f8",tree:"#315d70",tree2:"#477f91",trunk:"#604d42",rock:"#8499a5",water:"#57b8df",waterDark:"#246b9b",path:"#e8e1d0",decoration:"snow"},
 {name:"DESERTO",ground:"#d9b36c",ground2:"#c89b55",ground3:"#e8c982",tree:"#52713a",tree2:"#78954c",trunk:"#76502b",rock:"#8e775b",water:"#4d9da9",waterDark:"#286878",path:"#edcf91",decoration:"cactus"}
 ];
@@ -507,7 +521,7 @@ function generateMap(){
   routePoints=[{x:player.x,y:player.y}];
   branchPaths=[];
 
-  // Cria curvas intermediÃ¡rias sem alterar o caminho obrigatÃ³rio atÃ© a saÃ­da.
+  // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
   function addWindingLeg(from,to,amplitude,steps){
     const dx=to.x-from.x,dy=to.y-from.y;
     const length=Math.hypot(dx,dy)||1;
@@ -537,7 +551,7 @@ function generateMap(){
   routePoints.push(afterBridge);
   addWindingLeg(afterBridge,last,amplitude,steps);
 
-  // Algumas fases recebem trilhas secundÃ¡rias, becos sem saÃ­da e bifurcaÃ§Ãµes visuais.
+  // Algumas fases recebem trilhas secundárias, becos sem saída e bifurcaçÃµes visuais.
   const branchCount=mapLayout.style==="branch"?4:(mapLayout.style==="narrow"?2:(mapLayout.style==="open"?1:2));
   for(let i=0;i<branchCount;i++){
     const segmentIndex=1+Math.floor(Math.random()*Math.max(1,routePoints.length-3));
@@ -605,7 +619,7 @@ function generateMap(){
   });
   info.textContent=biome.name+"  "+mapLayout.name+" SOBREVIVA AO CAOS!";
 }
-// PARTÃCULAS AMBIENTAIS
+// PARTÍCULAS AMBIENTAIS
 function spawnEnvironmentEffect(){
   if(environmentParticles.length>90)return;
   const type=biome.decoration;
@@ -685,14 +699,14 @@ function drawRiverEffects(){
   }
 }
 
-// AVISO E INÃCIO DOS EVENTOS
+// AVISO E INÍCIO DOS EVENTOS
 function startEventWarning(){
   if(specialEvent||eventWarning||gameOver||victory)return;
   const type=biome.decoration;
-  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÃ CHEGANDO!"}
-  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÃ ENTRANDO EM ERUPÃÃO!"}
-  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÃ SE APROXIMANDO!"}
-  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÃ CHEGANDO!"}
+  if(type==="leaf"){eventWarning="storm";message.textContent="ALERTA: UMA TEMPESTADE TROPICAL ESTÁ CHEGANDO!"}
+  else if(type==="lava"){eventWarning="eruption";message.textContent="ALERTA: O VULCÃO ESTÁ ENTRANDO EM ERUPÇÃO!"}
+  else if(type==="snow"){eventWarning="blizzard";message.textContent="ALERTA: UMA NEVASCA ESTÁ SE APROXIMANDO!"}
+  else{eventWarning="sandstorm";message.textContent="ALERTA: UMA TEMPESTADE DE AREIA ESTÁ CHEGANDO!"}
   eventWarningTimer=180;playSound("warning");
 }
 
@@ -701,7 +715,7 @@ function startSpecialEvent(){
   specialEvent=eventWarning;eventWarning=null;eventWarningTimer=0;specialEventDuration=600;specialEventTimer=specialEventDuration;eventHazards=[];
   playSound("event");
   if(specialEvent==="storm")message.textContent="TEMPESTADE TROPICAL! VISIBILIDADE REDUZIDA!";
-  else if(specialEvent==="eruption")message.textContent="ERUPÃÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
+  else if(specialEvent==="eruption")message.textContent="ERUPÇÃO! DESVIE DAS PEDRAS INCANDESCENTES!";
   else if(specialEvent==="blizzard")message.textContent="NEVASCA! CUIDADO COM OS MONSTROS!";
   else message.textContent="TEMPESTADE DE AREIA! ENXERGUE COM CUIDADO!";
 }
@@ -737,7 +751,7 @@ function updateSpecialEvent(){
           h.falling=false;h.life=30;
           createParticles(h.x,h.y,"#ff8a20",20);createParticles(h.x,h.y,"#ffcf45",12);
           if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
-            h.hit=true;endGame(false);message.textContent="VOCÃ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
+            h.hit=true;endGame(false);message.textContent="VOCÊ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
           }
         }
       }
@@ -777,7 +791,7 @@ function drawEventWarning(){
   ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";
   let text="EVENTO SE APROXIMANDO!";
   if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
-  if(eventWarning==="eruption")text="ERUPÃÃO VULCÃNICA IMINENTE!";
+  if(eventWarning==="eruption")text="ERUPÇÃO VULCÂNICA IMINENTE!";
   if(eventWarning==="blizzard")text="NEVASCA SE APROXIMANDO!";
   if(eventWarning==="sandstorm")text="TEMPESTADE DE AREIA CHEGANDO!";
   ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
@@ -810,7 +824,7 @@ function drawSpecialEventEffects(){
   ctx.restore();
 }
 
-// CENÃRIO
+// CENÁRIO
 function drawBackground(){
   ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
   for(const d of decorations){
@@ -821,7 +835,7 @@ function drawBackground(){
     else{ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3)}
     ctx.restore();
   }
-  // Trilhas secundÃ¡rias variam conforme o formato sorteado para esta partida.
+  // Trilhas secundárias variam conforme o formato sorteado para esta partida.
   ctx.save();ctx.strokeStyle=biome.path;ctx.globalAlpha=0.72;ctx.lineWidth=18;ctx.lineCap="round";ctx.lineJoin="round";
   for(const branch of branchPaths){
     ctx.beginPath();ctx.moveTo(branch[0].x,branch[0].y);
@@ -874,7 +888,7 @@ function drawRocks(){
   }
 }
 
-// PERSONAGEM COM VISUAIS DESBLOQUEÃVEIS
+// PERSONAGEM COM VISUAIS DESBLOQUEÁVEIS
 function drawPlayer(){
   ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);ctx.fill();
   let playerDarkColor="#163d8a",playerLightColor="#38a6ff";
@@ -972,7 +986,7 @@ function attack(){
     const d=distance(player.x,player.y,monster.x,monster.y);
     if(d<=nearestDistance){nearestDistance=d;target=monster}
   }
-  if(!target){message.textContent="VocÃª atacou, mas nÃ£o acertou nenhum monstro!";return}
+  if(!target){message.textContent="Você atacou, mas não acertou nenhum monstro!";return}
   target.health--;target.hitFlash=8;playSound("hit");
   let dx=target.x-player.x,dy=target.y-player.y;
   const length=Math.hypot(dx,dy)||1;
@@ -1093,8 +1107,8 @@ function updateGame(){
     if(gameOver)return;
   }
   if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
-    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÃCLEO RECUPERADO!");
-    message.textContent="NÃCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÃS DE VOCÃ!";
+    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
+    message.textContent="NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
   if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
   if(gameTime>1200){
@@ -1112,12 +1126,18 @@ function endGame(won){
       addScore(500);addXP(100,"VITORIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
     }
-    message.textContent="MISSÃO CONCLUÃDA! +500 PONTOS E +100 XP!";
+    message.textContent="MISSÃO CONCLUÍDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
   }else{
-    gameOver=true;playSound("defeat");message.textContent="VOCÃ FOI ELIMINADO!";restartButton.textContent="RENASCER";
+    gameOver=true;playSound("defeat");message.textContent="VOCÊ FOI ELIMINADO!";restartButton.textContent="RENASCER";
   }
-  saveBestScore();keys={};resetJoystick();restartPanel.classList.add("show");
+  saveBestScore();keys={};resetJoystick();
+  resultTitle.textContent=won?"MISSÃO CONCLUÍDA!":"VOCÊ FOI ELIMINADO!";
+  resultTitle.style.color=won?"#9cff76":"#ff7777";
+  resultScore.textContent="PONTUAÇÃO: "+currentScore;
+  resultRecord.textContent="RECORDE: "+bestScore;
+  resultSubtitle.textContent=won?"Você venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!";
+  restartPanel.classList.add("show");
 }
 
 function restartGame(){
@@ -1129,18 +1149,18 @@ function restartGame(){
     if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
   }
   restartPanel.classList.remove("show");
-  message.textContent="Novo mundo criado! Recupere o nÃºcleo e alcance a saÃ­da!";
+  message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
 }
 
 function drawEventStatus(){
   if(!specialEvent)return;
   let title="",color="#ffffff";
   if(specialEvent==="storm"){title="TEMPESTADE TROPICAL";color="#8bd5ff"}
-  else if(specialEvent==="eruption"){title="ERUPÃÃO VULCÃNICA";color="#ff9b38"}
+  else if(specialEvent==="eruption"){title="ERUPÇÃO VULCÂNICA";color="#ff9b38"}
   else if(specialEvent==="blizzard"){title="NEVASCA";color="#d8f5ff"}
   else if(specialEvent==="sandstorm"){title="TEMPESTADE DE AREIA";color="#f5d18b"}
   ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
-  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÃÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
+  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
 }
 
 function drawScoreHUD(){
@@ -1152,12 +1172,7 @@ function drawScoreHUD(){
 
 function drawFinalResult(){
   if(!gameOver&&!victory)return;
-  ctx.save();ctx.fillStyle="#000000cc";ctx.fillRect(0,0,W,H);ctx.textAlign="center";
-  ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÃDA!":"ELIMINADO!",W/2,H/2-85);
-  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÃÃO: "+currentScore,W/2,H/2-25);
-  ctx.fillStyle="#facc15";ctx.font="bold 23px Arial";ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);
-  if(currentScore>=bestScore&&currentScore>0){ctx.fillStyle="#9cff76";ctx.font="bold 17px Arial";ctx.fillText("NOVO RECORDE!",W/2,H/2+58)}
-  ctx.fillStyle="#d1d5db";ctx.font="15px Arial";ctx.fillText(victory?"VocÃª venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!",W/2,H/2+91);ctx.restore();
+  ctx.save();ctx.fillStyle="#00000099";ctx.fillRect(0,0,W,H);ctx.restore();
 }
 
 function draw(){
@@ -1174,7 +1189,7 @@ function draw(){
 
 function loop(){updateGame();draw();requestAnimationFrame(loop)}
 
-// JOYSTICK ANALÃGICO PARA IPHONE
+// JOYSTICK ANALÓGICO PARA IPHONE
 const joystick=document.getElementById("joystick");
 const joystickKnob=document.getElementById("joystickKnob");
 let joystickX=0,joystickY=0,joystickPointer=null;
@@ -1212,12 +1227,12 @@ joystick.addEventListener("pointerup",e=>{
 joystick.addEventListener("pointercancel",resetJoystick);
 joystick.addEventListener("lostpointercapture",resetJoystick);
 
-// BOTÃO DE ATAQUE
+// BOTÃO DE ATAQUE
 document.getElementById("action").addEventListener("pointerdown",e=>{
   e.preventDefault();attack();
 });
 
-// BOTÃO DE RENASCER / JOGAR NOVAMENTE
+// BOTÃO DE RENASCER / JOGAR NOVAMENTE
 restartButton.addEventListener("pointerdown",e=>{
   e.preventDefault();e.stopPropagation();restartGame();
 });
@@ -1265,7 +1280,7 @@ window.CaosTotalAPI={
   updateMonster:()=>false
 };
 
-// PRIMEIRO MUNDO ALEATÃRIO
+// PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
 loop();
 </script>
