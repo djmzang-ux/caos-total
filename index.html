@@ -1153,7 +1153,7 @@ function draw(){
   drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();
-  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÃCLEO: OK":"NÃCLEO: PENDENTE",15,25);
+  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÃCLEO: OK":"NUCLEO: PENDENTE",15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
   ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
