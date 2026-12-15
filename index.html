@@ -505,7 +505,7 @@ function generateMap(){
   specialEventTimer=0;
   eventWarning=null;
   eventWarningTimer=0;
-  nextSpecialEvent=Math.floor(random(3600,5400));
+  nextSpecialEvent=Math.floor(random(600,900));
   eventHazards=[];
   eventFlash=0;
   eventTreasure=null;
@@ -736,7 +736,7 @@ function startSpecialEvent(){
 function endSpecialEvent(){
   specialEvent=null;specialEventTimer=0;eventHazards=[];eventTreasure=null;eventFlash=0;
   message.textContent="O EVENTO ESPECIAL TERMINOU! CONTINUE!";
-  nextSpecialEvent=gameTime+Math.floor(random(3600,5400));
+  nextSpecialEvent=gameTime+Math.floor(random(1200,1800));
 }
 
 function createEruptionWarning(){
