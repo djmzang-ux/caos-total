@@ -33,6 +33,21 @@ button:active{background:#52758b}
 #action{width:105px;height:65px;background:#c0392b;font-size:15px}
 #message{font-size:13px;color:#fef3c7;min-height:18px}
 @media(max-width:420px){#joystick{width:125px;height:125px}#joystickKnob{width:54px;height:54px}#controls{padding:0 14px}}
+
+#missionToggle{display:block;width:min(94%,800px);margin:9px auto 12px;padding:11px;background:#263b4b;border:2px solid #facc15;border-radius:12px;color:#facc15;font-weight:bold;font-size:14px;touch-action:manipulation}
+#missionOverlay{display:none;position:fixed;inset:0;z-index:1000;background:#000b;align-items:center;justify-content:center;padding:14px}
+#missionOverlay.show{display:flex}
+#missionDialog{width:min(100%,460px);max-height:85vh;overflow:auto;background:#172635;border:2px solid #facc15;border-radius:18px;padding:16px;color:#fff;box-shadow:0 12px 40px #000b}
+#missionHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#missionHeader h2{margin:0;color:#facc15;font-size:20px}
+#missionClose{background:#7f1d1d;border:0;border-radius:8px;color:white;font-size:20px;padding:5px 11px}
+#coinWallet{font-weight:bold;color:#facc15;font-size:17px;margin:8px 0 14px}
+.missionCard{background:#263b4b;border:1px solid #526779;border-radius:12px;padding:12px;margin:9px 0}
+.missionTitle{font-weight:bold;font-size:14px}
+.missionDescription{color:#d1d5db;font-size:12px;margin-top:4px}
+.missionProgress{height:9px;background:#101820;border-radius:10px;overflow:hidden;margin-top:9px}
+.missionProgress>div{height:100%;background:linear-gradient(90deg,#16a34a,#a3e635);width:0%;transition:width .2s}
+.missionStatus{font-size:12px;color:#facc15;margin-top:6px}
 </style>
 </head>
 <body>
@@ -53,6 +68,19 @@ button:active{background:#52758b}
   <div class="rewardSelectors">
     <label>TÍTULO:<select id="titleSelect"></select></label>
     <label>VISUAL:<select id="skinSelect"></select></label>
+  </div>
+</div>
+
+<button id="missionToggle" type="button">🎯 MISSÕES DIÁRIAS • 🪙 0</button>
+<div id="missionOverlay">
+  <div id="missionDialog" role="dialog" aria-modal="true" aria-label="Missões diárias">
+    <div id="missionHeader">
+      <h2>🎯 MISSÕES DIÁRIAS</h2>
+      <button id="missionClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div id="coinWallet">🪙 Moedas: 0</div>
+    <div id="missionList"></div>
+    <p class="missionDescription">As missões e moedas ficam salvas neste aparelho. As missões reiniciam diariamente.</p>
   </div>
 </div>
 
@@ -97,7 +125,6 @@ function unlockAudio(){
   const audio=createAudioContext();
   if(!audio)return Promise.resolve(false);
 
-  // A chamada resume acontece imediatamente durante o toque do usuário.
   let resumePromise;
   try{
     resumePromise=audio.resume();
@@ -105,7 +132,6 @@ function unlockAudio(){
     resumePromise=Promise.reject(error);
   }
 
-  // Pequeno sinal silencioso para ajudar a liberar o áudio no Safari.
   try{
     const oscillator=audio.createOscillator();
     const gain=audio.createGain();
@@ -210,13 +236,10 @@ soundButton.addEventListener("pointerdown",e=>{
   musicEnabled=true;
   soundButton.textContent="⏳ ATIVANDO SOM...";
 
-  // Não esperar antes de solicitar a liberação do áudio.
   unlockAudio().then(ready=>{
     if(ready&&musicEnabled){
       soundButton.textContent="🔊 SOM LIGADO";
       startMusic();
-
-      // Teste sonoro após o Safari liberar o AudioContext.
       playTone(660,0.22,"sine",0.18);
       setTimeout(()=>playTone(880,0.25,"sine",0.18),220);
       message.textContent="SOM ATIVADO! ÁUDIO FUNCIONANDO!";
@@ -228,8 +251,6 @@ soundButton.addEventListener("pointerdown",e=>{
   });
 });
 
-// Se o Safari suspender o áudio, tentamos retomá-lo quando o usuário tocar
-// novamente no botão de som. Os controles do jogo não criam outro contexto.
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&musicEnabled&&audioContext){
     audioContext.resume().then(()=>{
@@ -326,6 +347,99 @@ function getLevelInfo(){
   return {level,currentXP:remainingXP,requiredXP};
 }
 
+function updateRewards(){
+  const level=getLevelInfo().level;
+  const availableTitles=titlesUnlocked.filter(item=>level>=item.level);
+  const availableSkins=skinsUnlocked.filter(item=>level>=item.level);
+  if(!availableTitles.some(item=>item.name===selectedTitle))selectedTitle=availableTitles[0].name;
+  if(!availableSkins.some(item=>item.id===selectedSkin))selectedSkin=availableSkins[0].id;
+
+  titleSelect.innerHTML="";
+  availableTitles.forEach(item=>{
+    const option=document.createElement("option");
+    option.value=item.name;
+    option.textContent=item.name;
+    titleSelect.appendChild(option);
+  });
+  skinSelect.innerHTML="";
+  availableSkins.forEach(item=>{
+    const option=document.createElement("option");
+    option.value=item.id;
+    option.textContent=item.name;
+    skinSelect.appendChild(option);
+  });
+  titleSelect.value=selectedTitle;
+  skinSelect.value=selectedSkin;
+}
+
+function updateProfile(){
+  const info=getLevelInfo();
+  const percentage=(info.currentXP/info.requiredXP)*100;
+  updateRewards();
+  levelName.textContent="NÍVEL "+info.level+" • "+selectedTitle.toUpperCase();
+  xpText.textContent=info.currentXP+" / "+info.requiredXP+" XP";
+  xpFill.style.width=percentage+"%";
+  totalXPText.textContent="EXPERIÊNCIA: "+totalXP+" XP";
+  totalWinsText.textContent="VITÓRIAS: "+totalWins;
+}
+
+function saveProfile(){
+  try{
+    localStorage.setItem(PROFILE_KEY,JSON.stringify({
+      totalXP:totalXP,totalWins:totalWins,
+      selectedTitle:selectedTitle,selectedSkin:selectedSkin
+    }));
+  }catch(e){}
+}
+
+function addXP(amount,reason){
+  const oldLevel=getLevelInfo().level;
+  totalXP+=amount;
+  saveProfile();
+  updateProfile();
+  const newLevel=getLevelInfo().level;
+  if(newLevel>oldLevel){
+    message.textContent="SUBIU DE NÍVEL! AGORA VOCÊ É NÍVEL "+newLevel+"!";
+    const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
+    const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
+    if(unlockedTitle)message.textContent+=" NOVO TÍTULO: "+unlockedTitle.name+"!";
+    if(unlockedSkin)message.textContent+=" NOVO VISUAL: "+unlockedSkin.name+"!";
+  }else if(reason){
+    message.textContent=reason+" +"+amount+" XP!";
+  }
+}
+
+updateProfile();
+titleSelect.addEventListener("change",()=>{
+  selectedTitle=titleSelect.value;
+  saveProfile();
+  updateProfile();
+});
+skinSelect.addEventListener("change",()=>{
+  selectedSkin=skinSelect.value;
+  saveProfile();
+  updateProfile();
+});
+
+let biome=null;
+let trees=[];
+let rocks=[];
+let decorations=[];
+let routePoints=[];
+let environmentParticles=[];
+let environmentWind=0;
+let weatherTimer=0;
+let environmentTime=0;
+
+// SISTEMA DE EVENTOS ESPECIAIS
+let specialEvent=null;
+let specialEventTimer=0;
+let specialEventDuration=600;
+let nextSpecialEvent=0;
+let eventWarning=null;
+let eventWarningTimer=0;
+let eventHazards=[];
+let eventFlash=0;
 function updateRewards(){
   const level=getLevelInfo().level;
   const availableTitles=titlesUnlocked.filter(item=>level>=item.level);
@@ -663,513 +777,3 @@ function createEruptionWarning(){
   const x=random(55,W-55),y=random(65,H-55);
   eventHazards.push({x,y,radius:random(20,30),warning:55,falling:false,fallTimer:0,life:0,hit:false});
 }
-
-function updateSpecialEvent(){
-  if(!specialEvent){
-    if(!eventWarning&&gameTime>=nextSpecialEvent)startEventWarning();
-    if(eventWarning){eventWarningTimer--;if(eventWarningTimer<=0)startSpecialEvent()}
-    return;
-  }
-  specialEventTimer--;
-  if(specialEvent==="eruption"){
-    if(specialEventTimer%85===0&&eventHazards.length<5)createEruptionWarning();
-    for(let i=eventHazards.length-1;i>=0;i--){
-      const h=eventHazards[i];
-      if(!h.falling){
-        h.warning--;
-        if(h.warning<=0){h.falling=true;h.fallTimer=18}
-      }else{
-        h.fallTimer--;
-        if(h.fallTimer<=0){
-          h.falling=false;h.life=30;
-          createParticles(h.x,h.y,"#ff8a20",20);createParticles(h.x,h.y,"#ffcf45",12);
-          if(!h.hit&&distance(player.x,player.y,h.x,h.y)<h.radius+player.r+5){
-            h.hit=true;endGame(false);message.textContent="VOCÊ FOI ATINGIDO POR UMA PEDRA INCANDESCENTE!";return;
-          }
-        }
-      }
-      if(h.life>0)h.life--;
-      if(!h.falling&&h.warning<=0&&h.life<=0)eventHazards.splice(i,1);
-    }
-  }
-  if(specialEventTimer<=0)endSpecialEvent();
-}
-
-function drawEventHazards(){
-  for(const h of eventHazards){
-    ctx.save();
-    if(!h.falling&&h.warning>0){
-      const pulse=1+Math.sin(environmentTime/3)*0.15;
-      ctx.strokeStyle="#ff3322";ctx.lineWidth=4;ctx.globalAlpha=0.9;ctx.beginPath();ctx.arc(h.x,h.y,h.radius*pulse,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle="#ff4b20";ctx.globalAlpha=0.22;ctx.beginPath();ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("CUIDADO!",h.x,h.y-h.radius-8);
-    }
-    if(h.falling){
-      ctx.globalAlpha=1;ctx.strokeStyle="#ff9c2e";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(h.x-12,h.y-45);ctx.lineTo(h.x,h.y);ctx.stroke();
-      ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(h.x,h.y,12,0,Math.PI*2);ctx.fill();
-      ctx.shadowBlur=0;ctx.fillStyle="#ffdb56";ctx.beginPath();ctx.arc(h.x-3,h.y-4,6,0,Math.PI*2);ctx.fill();
-    }
-    if(!h.falling&&h.life>0){
-      ctx.globalAlpha=h.life/30;ctx.fillStyle="#ff4b16";ctx.shadowColor="#ff5a12";ctx.shadowBlur=15;ctx.beginPath();ctx.arc(h.x,h.y,h.radius,0,Math.PI*2);ctx.fill();
-    }
-    ctx.restore();
-  }
-  ctx.textAlign="left";
-}
-
-function drawEventWarning(){
-  if(!eventWarning)return;
-  const pulse=0.75+Math.sin(environmentTime/5)*0.25;
-  ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle="#ff3025";ctx.fillRect(160,55,480,42);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.strokeRect(160,55,480,42);
-  ctx.fillStyle="white";ctx.font="bold 17px Arial";ctx.textAlign="center";
-  let text="EVENTO SE APROXIMANDO!";
-  if(eventWarning==="storm")text="TEMPESTADE TROPICAL CHEGANDO!";
-  if(eventWarning==="eruption")text="ERUPÇÃO VULCÂNICA IMINENTE!";
-  if(eventWarning==="blizzard")text="NEVASCA SE APROXIMANDO!";
-  if(eventWarning==="sandstorm")text="TEMPESTADE DE AREIA CHEGANDO!";
-  ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
-}
-
-function drawSpecialEventEffects(){
-  if(!specialEvent)return;
-  ctx.save();
-  if(specialEvent==="storm"){
-    const gradient=ctx.createRadialGradient(player.x,player.y,90,player.x,player.y,390);
-    gradient.addColorStop(0,"rgba(15,35,45,0.03)");gradient.addColorStop(1,"rgba(5,15,25,0.78)");
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(205,235,255,0.65)";ctx.lineWidth=2;
-    for(let i=0;i<110;i++){const x=(i*83+environmentTime*5)%W,y=(i*47+environmentTime*9)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y+18);ctx.stroke()}
-    if(environmentTime%180<4){ctx.fillStyle="rgba(210,235,255,0.12)";ctx.fillRect(0,0,W,H)}
-  }
-  if(specialEvent==="blizzard"){
-    ctx.fillStyle="rgba(220,245,255,0.28)";ctx.fillRect(0,0,W,H);
-    const gradient=ctx.createRadialGradient(player.x,player.y,70,player.x,player.y,350);
-    gradient.addColorStop(0,"rgba(220,245,255,0)");gradient.addColorStop(1,"rgba(210,240,255,0.68)");
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,255,255,0.75)";ctx.lineWidth=2;
-    for(let i=0;i<110;i++){const x=(i*97+environmentTime*4)%W,y=(i*59+environmentTime*7)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-13,y+5);ctx.stroke()}
-  }
-  if(specialEvent==="sandstorm"){
-    ctx.fillStyle="rgba(192,145,75,0.38)";ctx.fillRect(0,0,W,H);
-    const gradient=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,300);
-    gradient.addColorStop(0,"rgba(230,190,120,0.02)");gradient.addColorStop(1,"rgba(110,75,35,0.78)");
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,225,165,0.65)";ctx.lineWidth=3;
-    for(let i=0;i<120;i++){const x=(i*73+environmentTime*7)%W,y=(i*43+environmentTime*2)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y-3);ctx.stroke()}
-  }
-  ctx.restore();
-}
-
-// CENÁRIO
-function drawBackground(){
-  ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
-  for(const d of decorations){
-    ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.angle);
-    if(biome.decoration==="snow"){ctx.fillStyle="#f4fcff";ctx.beginPath();ctx.arc(0,0,d.size,0,Math.PI*2);ctx.fill()}
-    else if(biome.decoration==="lava"){ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,d.size*2,d.size*2)}
-    else if(biome.decoration==="cactus"){ctx.fillStyle="#c69a5a";ctx.fillRect(-d.size,-1,d.size*2,2)}
-    else{ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3)}
-    ctx.restore();
-  }
-  ctx.strokeStyle=biome.path;ctx.lineWidth=34;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);
-  for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);
-  ctx.stroke();
-  ctx.beginPath();
-  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
-  ctx.strokeStyle=biome.waterDark;ctx.lineWidth=70;ctx.lineCap="round";ctx.stroke();
-  ctx.beginPath();
-  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
-  ctx.strokeStyle=biome.water;ctx.lineWidth=53;ctx.stroke();
-  drawRiverEffects();
-  const b=bridgeBounds();
-  ctx.fillStyle="#49301e";ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
-  ctx.fillStyle=biome.decoration==="snow"?"#c7d5d9":"#ad7740";ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
-  for(let y=b.top+8;y<b.bottom;y+=18){ctx.strokeStyle="#704522";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.left,y);ctx.lineTo(b.right,y);ctx.stroke()}
-  if(biome.decoration==="lava"){
-    ctx.fillStyle="#342b28";ctx.beginPath();ctx.moveTo(610,25);ctx.lineTo(680,25);ctx.lineTo(750,130);ctx.lineTo(555,130);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#ff5b19";ctx.beginPath();ctx.arc(650,78,25,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#ffca39";ctx.beginPath();ctx.arc(650,78,12,0,Math.PI*2);ctx.fill();
-  }
-  if(biome.decoration==="snow"){
-    ctx.fillStyle="#e9f8ff";
-    for(let i=0;i<8;i++){const x=i*110+35;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+45,0);ctx.lineTo(x+15,55);ctx.closePath();ctx.fill()}
-  }
-  if(biome.decoration==="cactus"){ctx.fillStyle="#98734a";ctx.fillRect(0,0,W,8)}
-}
-
-function drawTrees(){
-  for(const t of trees){
-    if(biome.decoration==="cactus"){
-      ctx.fillStyle="#315d35";ctx.fillRect(t.x-5,t.y-14,10,34);ctx.fillRect(t.x-15,t.y-5,10,7);ctx.fillRect(t.x-15,t.y-5,6,17);ctx.fillRect(t.x+5,t.y-1,11,7);ctx.fillRect(t.x+10,t.y-12,6,18);continue;
-    }
-    ctx.fillStyle=biome.trunk;ctx.fillRect(t.x-4,t.y,8,14);
-    ctx.fillStyle=biome.tree;ctx.beginPath();ctx.arc(t.x,t.y-5,17,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=biome.tree2;ctx.beginPath();ctx.arc(t.x-7,t.y-11,10,0,Math.PI*2);ctx.fill();
-    if(biome.decoration==="snow"){ctx.fillStyle="#f2fbff";ctx.beginPath();ctx.arc(t.x,t.y-17,8,0,Math.PI*2);ctx.fill()}
-  }
-}
-
-function drawRocks(){
-  for(const r of rocks){
-    ctx.fillStyle=biome.rock;ctx.beginPath();ctx.arc(r.x,r.y,r.s,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#ffffff55";ctx.beginPath();ctx.arc(r.x-3,r.y-4,r.s/3,0,Math.PI*2);ctx.fill();
-  }
-}
-
-// PERSONAGEM COM VISUAIS DESBLOQUEÁVEIS
-function drawPlayer(){
-  ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(player.x,player.y+10,13,6,0,0,Math.PI*2);ctx.fill();
-  let playerDarkColor="#163d8a",playerLightColor="#38a6ff";
-  if(selectedSkin==="guardiao"){playerDarkColor="#14532d";playerLightColor="#4ade80"}
-  else if(selectedSkin==="lendario"){playerDarkColor="#92400e";playerLightColor="#facc15"}
-  ctx.fillStyle=playerDarkColor;ctx.beginPath();ctx.arc(player.x,player.y,player.r+3,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=playerLightColor;ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="white";ctx.beginPath();ctx.arc(player.x+player.facingX*5-2,player.y+player.facingY*5-3,3,0,Math.PI*2);ctx.fill();
-  if(player.attackAnimation>0){
-    const angle=Math.atan2(player.facingY,player.facingX);ctx.save();ctx.translate(player.x,player.y);ctx.rotate(angle);
-    ctx.strokeStyle="#fff06a";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,39,-0.85,0.85);ctx.stroke();ctx.restore();
-  }
-}
-
-function drawMonster(monster){
-  if(!monster.alive||monster.teleporting)return;
-  let monsterAlpha=1;
-  if(specialEvent==="blizzard"){
-    const d=distance(player.x,player.y,monster.x,monster.y);
-    if(d>150)monsterAlpha=0.16;else if(d>95)monsterAlpha=0.5;
-  }
-  ctx.save();ctx.globalAlpha=monsterAlpha;
-  ctx.fillStyle="#31512c";ctx.beginPath();ctx.ellipse(monster.x,monster.y+12,19,7,0,0,Math.PI*2);ctx.fill();
-  if(monster.kind==="saltador"){ctx.shadowColor="#bd55ff";ctx.shadowBlur=15}
-  ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.darkColor;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r+3,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=monster.hitFlash>0?"#ffffff":monster.color;ctx.beginPath();ctx.arc(monster.x,monster.y,monster.r,0,Math.PI*2);ctx.fill();
-  ctx.shadowBlur=0;ctx.fillStyle="red";ctx.beginPath();ctx.arc(monster.x-6,monster.y-4,3,0,Math.PI*2);ctx.arc(monster.x+6,monster.y-4,3,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="red";ctx.fillRect(monster.x-20,monster.y-30,40,6);
-  ctx.fillStyle="#ef4444";ctx.fillRect(monster.x-20,monster.y-30,40*(monster.health/monster.maxHealth),6);
-  ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(monster.name,monster.x,monster.y-35);
-  ctx.restore();ctx.textAlign="left";
-}
-
-function drawCore(){
-  if(coreCollected)return;
-  ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-}
-function drawExit(){
-  ctx.fillStyle="#123fbd";ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#70e5ff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-7,0,Math.PI*2);ctx.stroke();
-}
-function drawMeteors(){
-  for(const m of meteors){
-    ctx.strokeStyle="#ffb52e";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(m.x-18,m.y-25);ctx.lineTo(m.x,m.y);ctx.stroke();
-    ctx.fillStyle="#f04422";ctx.beginPath();ctx.arc(m.x,m.y,9,0,Math.PI*2);ctx.fill();
-  }
-}
-function drawParticles(){
-  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}
-  ctx.globalAlpha=1;
-}
-function createParticles(x,y,color,amount){
-  for(let i=0;i<amount;i++){
-    const angle=Math.random()*Math.PI*2,speed=1+Math.random()*3;
-    particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:25,size:2+Math.random()*3,color});
-  }
-}
-function updateParticles(){
-  for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;
-    if(p.life<=0)particles.splice(i,1);
-  }
-}
-
-function canMoveTo(x,y){
-  if(x<25||x>W-25||y<25||y>H-25)return false;
-  for(const t of trees){if(distance(x,y,t.x,t.y-4)<player.r+13)return false}
-  for(const r of rocks){if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false}
-  const b=bridgeBounds();
-  const onBridge=x>=b.left-player.r&&x<=b.right+player.r&&y>=b.top-player.r&&y<=b.bottom+player.r;
-  if(onBridge)return true;
-  if(Math.abs(y-riverY(x))<34)return false;
-  return true;
-}
-
-// MOVIMENTO PELO JOYSTICK E TECLADO
-function movePlayer(){
-  let dx=joystickX,dy=joystickY;
-  if(keys.up)dy--;if(keys.down)dy++;if(keys.left)dx--;if(keys.right)dx++;
-  const magnitude=Math.hypot(dx,dy);
-  if(magnitude>1){dx/=magnitude;dy/=magnitude}
-  if(Math.abs(dx)>0.05||Math.abs(dy)>0.05){player.facingX=dx;player.facingY=dy}
-  const nx=player.x+dx*player.speed,ny=player.y+dy*player.speed;
-  if(canMoveTo(nx,player.y))player.x=nx;
-  if(canMoveTo(player.x,ny))player.y=ny;
-}
-
-function attack(){
-  if(gameOver||victory||player.attackCooldown>0)return;
-  player.attackCooldown=28;player.attackAnimation=12;playSound("attack");
-  createParticles(player.x+player.facingX*25,player.y+player.facingY*25,"#ffe66d",7);
-  let target=null,nearestDistance=58;
-  for(const monster of monsters){
-    if(!monster.alive||monster.teleporting)continue;
-    const d=distance(player.x,player.y,monster.x,monster.y);
-    if(d<=nearestDistance){nearestDistance=d;target=monster}
-  }
-  if(!target){message.textContent="Você atacou, mas não acertou nenhum monstro!";return}
-  target.health--;target.hitFlash=8;playSound("hit");
-  let dx=target.x-player.x,dy=target.y-player.y;
-  const length=Math.hypot(dx,dy)||1;
-  target.knockbackX=(dx/length)*12;target.knockbackY=(dy/length)*12;
-  createParticles(target.x,target.y,target.color,14);
-  if(target.health<=0){
-    target.alive=false;target.respawnTimer=480;target.teleporting=false;
-    playSound("monster");addScore(100);addXP(25,"MONSTRO DERROTADO!");
-    createParticles(target.x,target.y,target.color,30);
-    message.textContent=target.name+" DERROTADO! +100 PONTOS E +25 XP!";
-  }else{
-    message.textContent=target.name+" ATINGIDO! VIDA: "+target.health+"/"+target.maxHealth;
-  }
-}
-
-function findTeleportPosition(monster){
-  for(let i=0;i<70;i++){
-    const angle=Math.random()*Math.PI*2,radius=85+Math.random()*45;
-    const x=player.x+Math.cos(angle)*radius,y=player.y+Math.sin(angle)*radius;
-    if(x<35||x>W-35||y<35||y>H-35)continue;
-    if(distance(x,y,player.x,player.y)<75)continue;
-    let blocked=false;
-    for(const t of trees){if(distance(x,y,t.x,t.y-4)<monster.r+18){blocked=true;break}}
-    if(blocked)continue;
-    for(const r of rocks){if(distance(x,y,r.x,r.y)<monster.r+r.s+5){blocked=true;break}}
-    if(blocked)continue;
-    for(const other of monsters){
-      if(other===monster||!other.alive)continue;
-      if(distance(x,y,other.x,other.y)<monster.r+other.r+8){blocked=true;break}
-    }
-    if(blocked)continue;
-    const b=bridgeBounds(),onBridge=x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;
-    if(Math.abs(y-riverY(x))<34&&!onBridge)continue;
-    return {x,y};
-  }
-  return null;
-}
-
-function updateSaltador(monster){
-  if(!coreCollected)return false;
-  if(monster.teleporting){
-    monster.teleportTimer--;
-    if(monster.teleportTimer<=0){
-      const position=findTeleportPosition(monster);
-      if(position){
-        monster.x=position.x;monster.y=position.y;createParticles(monster.x,monster.y,"#bd55ff",28);
-        monster.teleporting=false;monster.teleportCooldown=105;message.textContent="O SALTADOR SE TELEPORTOU!";
-      }else monster.teleportTimer=12;
-    }
-    return true;
-  }
-  if(monster.teleportCooldown>0){
-    monster.teleportCooldown--;
-    if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r)endGame(false);
-    return true;
-  }
-  monster.teleporting=true;monster.teleportTimer=18;createParticles(monster.x,monster.y,"#bd55ff",28);
-  return true;
-}
-
-function moveMonster(monster){
-  if(!monster.alive){
-    monster.respawnTimer--;
-    if(monster.respawnTimer<=0){
-      monster.alive=true;monster.health=monster.maxHealth;monster.x=monster.spawnX;monster.y=monster.spawnY;monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
-      if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
-      message.textContent="UM "+monster.name+" APARECEU NOVAMENTE!";
-    }
-    return;
-  }
-  if(monster.hitFlash>0)monster.hitFlash--;
-  if(Math.abs(monster.knockbackX)>0.2||Math.abs(monster.knockbackY)>0.2){
-    monster.x+=monster.knockbackX;monster.y+=monster.knockbackY;monster.knockbackX*=0.65;monster.knockbackY*=0.65;return;
-  }
-  if(monster.kind==="saltador"){if(updateSaltador(monster))return}
-  if(!coreCollected){
-    monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
-    monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;return;
-  }
-  const dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy);
-  if(d>0){
-    const nx=monster.x+dx/d*monster.speed,ny=monster.y+dy/d*monster.speed,b=bridgeBounds();
-    const onBridge=nx>=b.left&&nx<=b.right&&ny>=b.top&&ny<=b.bottom;
-    if(Math.abs(ny-riverY(nx))>34||onBridge){monster.x=nx;monster.y=ny}
-  }
-  if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r)endGame(false);
-}
-
-function createMeteor(){
-  const x=70+Math.random()*660,y=50+Math.random()*400;
-  meteors.push({x,y,life:45});
-}
-function updateMeteors(){
-  for(let i=meteors.length-1;i>=0;i--){
-    const m=meteors[i];m.life--;
-    if(distance(player.x,player.y,m.x,m.y)<32)endGame(false);
-    if(m.life<=0)meteors.splice(i,1);
-  }
-}
-
-function updateGame(){
-  if(gameOver||victory)return;
-  gameTime++;updateEnvironment();updateSpecialEvent();
-  if(gameOver)return;
-  if(player.attackCooldown>0)player.attackCooldown--;
-  if(player.attackAnimation>0)player.attackAnimation--;
-  movePlayer();
-  for(const monster of monsters){moveMonster(monster);if(gameOver)return}
-  if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
-    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
-    message.textContent="NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
-  }
-  if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
-  if(gameTime>1200){
-    meteorTimer++;
-    if(meteorTimer>170){createMeteor();meteorTimer=0;message.textContent="ALERTA! CHUVA DE METEOROS!";playSound("warning")}
-  }
-  updateMeteors();updateParticles();
-}
-
-function endGame(won){
-  if(gameOver||victory)return;
-  if(won){
-    victory=true;playSound("victory");
-    if(!victoryBonusGiven){
-      addScore(500);addXP(100,"VITÓRIA!");victoryBonusGiven=true;
-      totalWins++;saveProfile();updateProfile();
-    }
-    message.textContent="MISSÃO CONCLUÍDA! +500 PONTOS E +100 XP!";
-    restartButton.textContent="JOGAR NOVAMENTE";
-  }else{
-    gameOver=true;playSound("defeat");message.textContent="VOCÊ FOI ELIMINADO!";restartButton.textContent="RENASCER";
-  }
-  saveBestScore();keys={};resetJoystick();restartPanel.classList.add("show");
-}
-
-function restartGame(){
-  gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;meteors=[];particles=[];keys={};resetJoystick();
-  currentScore=0;victoryBonusGiven=false;generateMap();
-  player.facingX=1;player.facingY=0;player.attackCooldown=0;player.attackAnimation=0;
-  for(const monster of monsters){
-    monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
-    if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
-  }
-  restartPanel.classList.remove("show");
-  message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
-}
-
-function drawEventStatus(){
-  if(!specialEvent)return;
-  let title="",color="#ffffff";
-  if(specialEvent==="storm"){title="TEMPESTADE TROPICAL";color="#8bd5ff"}
-  else if(specialEvent==="eruption"){title="ERUPÇÃO VULCÂNICA";color="#ff9b38"}
-  else if(specialEvent==="blizzard"){title="NEVASCA";color="#d8f5ff"}
-  else if(specialEvent==="sandstorm"){title="TEMPESTADE DE AREIA";color="#f5d18b"}
-  ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
-  ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
-}
-
-function drawScoreHUD(){
-  ctx.save();ctx.textAlign="right";ctx.fillStyle="#111827cc";ctx.fillRect(W-205,8,190,66);
-  ctx.strokeStyle="#facc15";ctx.lineWidth=2;ctx.strokeRect(W-205,8,190,66);
-  ctx.fillStyle="#facc15";ctx.font="bold 17px Arial";ctx.fillText("PONTOS: "+currentScore,W-25,34);
-  ctx.fillStyle="#ffffff";ctx.font="bold 13px Arial";ctx.fillText("RECORDE: "+bestScore,W-25,57);ctx.restore();
-}
-
-function drawFinalResult(){
-  if(!gameOver&&!victory)return;
-  ctx.save();ctx.fillStyle="#000000cc";ctx.fillRect(0,0,W,H);ctx.textAlign="center";
-  ctx.fillStyle=victory?"#9cff76":"#ff7777";ctx.font="bold 38px Arial";ctx.fillText(victory?"MISSÃO CONCLUÍDA!":"ELIMINADO!",W/2,H/2-85);
-  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial";ctx.fillText("PONTUAÇÃO: "+currentScore,W/2,H/2-25);
-  ctx.fillStyle="#facc15";ctx.font="bold 23px Arial";ctx.fillText("RECORDE: "+bestScore,W/2,H/2+20);
-  if(currentScore>=bestScore&&currentScore>0){ctx.fillStyle="#9cff76";ctx.font="bold 17px Arial";ctx.fillText("NOVO RECORDE!",W/2,H/2+58)}
-  ctx.fillStyle="#d1d5db";ctx.font="15px Arial";ctx.fillText(victory?"Você venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!",W/2,H/2+91);ctx.restore();
-}
-
-function draw(){
-  drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
-  for(const monster of monsters)drawMonster(monster);
-  drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();
-  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NÚCLEO: OK":"NÚCLEO: PENDENTE",15,25);
-  ctx.font="12px Arial";
-  ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
-  ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
-  ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);
-  drawScoreHUD();drawFinalResult();
-}
-
-function loop(){updateGame();draw();requestAnimationFrame(loop)}
-
-// JOYSTICK ANALÓGICO PARA IPHONE
-const joystick=document.getElementById("joystick");
-const joystickKnob=document.getElementById("joystickKnob");
-let joystickX=0,joystickY=0,joystickPointer=null;
-
-function updateJoystick(e){
-  const rect=joystick.getBoundingClientRect();
-  const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2;
-  let dx=e.clientX-centerX,dy=e.clientY-centerY;
-  const maxDistance=rect.width*0.31;
-  const distanceFromCenter=Math.hypot(dx,dy);
-  if(distanceFromCenter>maxDistance){const scale=maxDistance/distanceFromCenter;dx*=scale;dy*=scale}
-  joystickX=dx/maxDistance;joystickY=dy/maxDistance;
-  joystickKnob.style.left=`calc(50% + ${dx}px)`;
-  joystickKnob.style.top=`calc(50% + ${dy}px)`;
-}
-
-function resetJoystick(){
-  joystickX=0;joystickY=0;joystickPointer=null;
-  joystickKnob.style.left="50%";joystickKnob.style.top="50%";
-}
-
-joystick.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  if(joystickPointer!==null)return;
-  joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e);
-});
-joystick.addEventListener("pointermove",e=>{
-  if(e.pointerId!==joystickPointer)return;
-  e.preventDefault();updateJoystick(e);
-});
-joystick.addEventListener("pointerup",e=>{
-  if(e.pointerId!==joystickPointer)return;
-  e.preventDefault();resetJoystick();
-});
-joystick.addEventListener("pointercancel",resetJoystick);
-joystick.addEventListener("lostpointercapture",resetJoystick);
-
-// BOTÃO DE ATAQUE
-document.getElementById("action").addEventListener("pointerdown",e=>{
-  e.preventDefault();attack();
-});
-
-// BOTÃO DE RENASCER / JOGAR NOVAMENTE
-restartButton.addEventListener("pointerdown",e=>{
-  e.preventDefault();e.stopPropagation();restartGame();
-});
-
-// TECLADO PARA TESTES
-window.addEventListener("keydown",e=>{
-  if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
-  if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
-  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
-  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
-  if(e.code==="Space")attack();
-});
-window.addEventListener("keyup",e=>{
-  if(e.key==="ArrowUp"||e.key==="w")keys.up=false;
-  if(e.key==="ArrowDown"||e.key==="s")keys.down=false;
-  if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
-  if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
-});
-
-// PRIMEIRO MUNDO ALEATÓRIO
-generateMap();
-loop();
-</script>
-</body>
-</html>
-
-Script de segurança
