@@ -1922,20 +1922,20 @@ caosSetupSkills();
     try{
       const q="?select=progress,completed_at,reward_claimed_at&event_id=eq."+encodeURIComponent(ev.id)+"&player_id=eq."+encodeURIComponent(playerId)+"&limit=1";
       const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress"+q,{headers,cache:"no-store"});
-      if(!r.ok)return;
+      if(!r.ok){specialEventLoadingId="";return;}
       const rows=await r.json(),row=rows&&rows[0];
       specialEventProgress=row?Number(row.progress)||0:0;
       specialEventClaimed=!!(row&&row.reward_claimed_at);
       updateSpecialEventDisplay();
       if(row&&row.completed_at&&!specialEventClaimed)claimSpecialEventReward(ev);
-    }catch(e){}
+    }catch(e){specialEventLoadingId="";}
   }
   function syncSpecialEvent(ev){
-    if(!ev||!ev.id){activeSpecialEvent=null;specialEventProgress=0;eventPanel.classList.remove("active");return}
+    if(!ev||!ev.id){activeSpecialEvent=null;specialEventProgress=0;specialEventLoadingId="";eventPanel.classList.remove("active");return}
     if(!activeSpecialEvent||activeSpecialEvent.id!==ev.id){
       activeSpecialEvent=ev;specialEventProgress=0;specialEventClaimed=false;
-      if(specialEventLoadingId!==ev.id){specialEventLoadingId=ev.id;loadSpecialEventProgress(ev)}
     }else activeSpecialEvent=ev;
+    if(specialEventLoadingId!==ev.id){specialEventLoadingId=ev.id;loadSpecialEventProgress(ev)}
     updateSpecialEventDisplay();
   }
   function saveSpecialEventProgress(ev){
