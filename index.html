@@ -29,14 +29,18 @@ canvas{display:block;width:100%;height:auto;max-height:62vh;margin:auto;border:2
 #resultRecord{position:relative;z-index:1;width:100%;font-size:clamp(16px,3.5vw,22px);line-height:1.25;font-weight:bold;color:#facc15}
 #resultSubtitle{position:relative;z-index:1;width:100%;font-size:14px;line-height:1.35;color:#e5e7eb;margin:2px 0 4px}
 #restartButton{display:block;position:relative;z-index:2;width:min(90%,420px);min-height:76px;margin:4px auto 8px;padding:10px;background:#16a34a;border:5px solid #a7f3bd;border-radius:28px;color:white;font-size:clamp(20px,5vw,30px);line-height:1.15;font-weight:bold;white-space:normal;box-shadow:0 7px 0 #14532d;touch-action:manipulation}
-#controls{width:100%;max-width:800px;margin:8px auto;display:flex;justify-content:space-between;align-items:center;padding:0 22px;gap:10px}
-#joystick{width:138px;height:138px;position:relative;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#42596b,#1b2b39);border:4px solid #78909f;box-shadow:inset 0 3px 12px #0009,0 4px 8px #0008;touch-action:none}
-#joystickKnob{position:absolute;width:58px;height:58px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9d8ed,#39718e 70%);border:3px solid #d6efff;box-shadow:0 4px 8px #0008;pointer-events:none}
+#controls{width:100%;max-width:800px;margin:12px auto 10px;display:grid;grid-template-columns:minmax(150px,1.15fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,76px);align-items:center;justify-items:stretch;padding:0 18px;gap:12px}
+#joystick{grid-column:1;grid-row:1 / span 2;width:164px;height:164px;justify-self:center;align-self:center;position:relative;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#42596b,#1b2b39);border:4px solid #78909f;box-shadow:inset 0 3px 12px #0009,0 4px 8px #0008;touch-action:none}
+#joystickKnob{position:absolute;width:68px;height:68px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9d8ed,#39718e 70%);border:3px solid #d6efff;box-shadow:0 4px 8px #0008;pointer-events:none}
 button{border:2px solid #ffffff55;border-radius:12px;background:#263b4b;color:white;font-size:22px;font-weight:bold;touch-action:none}
 button:active{background:#52758b}
-#action{width:105px;height:65px;background:#c0392b;font-size:15px}
+#action,#skillDash,#skillShield,#skillBurst{width:100%;min-width:0;height:70px;padding:8px 5px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-size:clamp(11px,2.8vw,15px);font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #0006}
+#action{background:#c0392b;grid-column:2;grid-row:1}
+#skillDash{grid-column:3;grid-row:1}
+#skillShield{grid-column:2;grid-row:2}
+#skillBurst{grid-column:3;grid-row:2}
 #message{font-size:13px;color:#fef3c7;min-height:18px}
-@media(max-width:420px){#joystick{width:125px;height:125px}#joystickKnob{width:54px;height:54px}#controls{padding:0 14px}}
+@media(max-width:420px){#controls{grid-template-columns:minmax(118px,1.05fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,68px);gap:9px;padding:0 10px;margin:10px auto 8px}#joystick{width:132px;height:132px}#joystickKnob{width:58px;height:58px}#action,#skillDash,#skillShield,#skillBurst{height:64px;padding:6px 3px;font-size:clamp(10px,2.7vw,13px)}}
 #publicStats{width:min(94%,500px);margin:5px auto 8px;padding:8px 12px;background:#102a25;border:1px solid #22c55e;border-radius:10px;display:flex;justify-content:space-around;gap:8px;font-size:11px;color:#d1fae5}
 #publicStats strong{display:block;font-size:17px;color:#86efac;margin-top:2px}
 #publicStats .stat{flex:1}
