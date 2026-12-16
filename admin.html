@@ -55,7 +55,6 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <div id="boostStatus" class="note">Bônus desligado.</div>
     </div>
     <div class="card">
-    <div class="card">
       <h2>🌟 Evento especial e recompensas</h2>
       <p>Crie um desafio temporário para todos os jogadores. O jogo acompanha a meta e entrega a recompensa quando cada pessoa concluir.</p>
       <label for="eventTitle">Nome do evento</label>
@@ -81,6 +80,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <small>Progresso dos jogadores (atualizado automaticamente)</small>
       <div id="eventProgressList" class="note">Nenhum progresso para mostrar.</div>
     </div>
+    <div class="card">
       <h2>🛠️ Manutenção e testes</h2>
       <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
       <input id="maintenanceMessage" maxlength="120" value="CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
@@ -133,6 +133,8 @@ async function loadSettings(){
  const active=settings.xp_multiplier===2&&settings.xp_boost_until&&Date.parse(settings.xp_boost_until)>Date.now();
  $("boostStatus").textContent=active?"2X XP ativo até "+new Date(settings.xp_boost_until).toLocaleString("pt-BR"):"Bônus de XP desligado.";
  $("maintenanceStatus").textContent=settings.maintenance_mode?"PAUSA GLOBAL ATIVA":"Jogo funcionando normalmente.";
+ renderSpecialEventAdmin();
+ await loadEventProgress();
  renderSpecialEventAdmin();
  await loadEventProgress();
 }
