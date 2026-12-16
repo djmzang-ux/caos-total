@@ -920,96 +920,73 @@ function drawRocks(){
 // PERSONAGEM COM VISUAIS DESBLOQUEÁVEIS
 function drawPlayer(){
   const x=player.x,y=player.y;
-  const skins={
-    normal:{coat:"#2563eb",trim:"#93c5fd",hair:"#5b3825",pants:"#243047",boots:"#392719",cape:"#1d4ed8",accent:"#f8fafc"},
-    explorador:{coat:"#b7791f",trim:"#facc15",hair:"#49301f",pants:"#36513b",boots:"#38291e",cape:"#166534",accent:"#d1fae5"},
-    guardiao:{coat:"#15803d",trim:"#86efac",hair:"#d1d5db",pants:"#334155",boots:"#1e293b",cape:"#14532d",accent:"#fef3c7"},
-    sombra:{coat:"#312e81",trim:"#c4b5fd",hair:"#111827",pants:"#17152d",boots:"#09090b",cape:"#1e1b4b",accent:"#a78bfa"},
-    lendario:{coat:"#b45309",trim:"#fde047",hair:"#fef3c7",pants:"#713f12",boots:"#451a03",cape:"#7f1d1d",accent:"#fff7cc"}
+  const palettes={
+    normal:{armor:"#2456a6",light:"#75b9e8",dark:"#142b50",cloth:"#26354b",metal:"#c5d2d9",skin:"#c98f6b",hair:"#38251c"},
+    explorador:{armor:"#80602e",light:"#d5ad61",dark:"#3e3420",cloth:"#344a35",metal:"#b8a16c",skin:"#c98f6b",hair:"#49301f"},
+    guardiao:{armor:"#236447",light:"#80c6a0",dark:"#123d2d",cloth:"#263c3a",metal:"#c4d1c8",skin:"#c98f6b",hair:"#b9c2c4"},
+    sombra:{armor:"#34315f",light:"#9285c8",dark:"#17172e",cloth:"#17182a",metal:"#8e8aa7",skin:"#b98068",hair:"#14131d"},
+    lendario:{armor:"#a56a1b",light:"#ffe18a",dark:"#59340f",cloth:"#612d27",metal:"#f5d77a",skin:"#d7a17b",hair:"#e9d6a3"}
   };
-  const skin=skins[selectedSkin]||skins.normal;
-  ctx.save();
-  // Sombra e capa
-  ctx.fillStyle="#17251dcc";ctx.beginPath();ctx.ellipse(x,y+17,16,6,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=skin.cape;ctx.beginPath();ctx.moveTo(x-10,y-7);ctx.lineTo(x-16,y+17);ctx.lineTo(x+12,y+15);ctx.lineTo(x+9,y-8);ctx.closePath();ctx.fill();
-  // Pernas e botas
-  ctx.lineCap="round";ctx.lineWidth=6;ctx.strokeStyle=skin.pants;
-  ctx.beginPath();ctx.moveTo(x-5,y+7);ctx.lineTo(x-7,y+17);ctx.moveTo(x+5,y+7);ctx.lineTo(x+7,y+17);ctx.stroke();
-  ctx.lineWidth=7;ctx.strokeStyle=skin.boots;
-  ctx.beginPath();ctx.moveTo(x-7,y+17);ctx.lineTo(x-10,y+19);ctx.moveTo(x+7,y+17);ctx.lineTo(x+10,y+19);ctx.stroke();
-  // Braços
-  ctx.lineWidth=6;ctx.strokeStyle=skin.coat;
-  ctx.beginPath();ctx.moveTo(x-9,y-5);ctx.lineTo(x-14,y+5);ctx.moveTo(x+9,y-5);ctx.lineTo(x+14,y+4);ctx.stroke();
-  ctx.fillStyle="#e8b58c";ctx.beginPath();ctx.arc(x-14,y+6,3.5,0,Math.PI*2);ctx.arc(x+14,y+5,3.5,0,Math.PI*2);ctx.fill();
-  // Tronco e detalhes da roupa
-  ctx.fillStyle=skin.coat;ctx.beginPath();ctx.moveTo(x-9,y-9);ctx.lineTo(x+9,y-9);ctx.lineTo(x+11,y+8);ctx.lineTo(x-11,y+8);ctx.closePath();ctx.fill();
-  ctx.fillStyle=skin.trim;ctx.fillRect(x-9,y+2,18,3);ctx.fillRect(x-2,y-8,4,16);
-  ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(x,y+3,2.5,0,Math.PI*2);ctx.fill();
-  // Pescoço e cabeça
-  ctx.fillStyle="#d99b72";ctx.fillRect(x-3,y-13,6,6);
-  ctx.fillStyle="#f0bd91";ctx.beginPath();ctx.arc(x,y-19,9,0,Math.PI*2);ctx.fill();
-  // Cabelo / capuz / elmo conforme a skin
-  if(selectedSkin==="sombra"){
-    ctx.fillStyle=skin.hair;ctx.beginPath();ctx.arc(x,y-22,10,Math.PI,Math.PI*2);ctx.lineTo(x+9,y-15);ctx.lineTo(x-9,y-15);ctx.closePath();ctx.fill();
-    ctx.fillStyle=skin.trim;ctx.fillRect(x-8,y-18,16,3);
-  }else if(selectedSkin==="guardiao"||selectedSkin==="lendario"){
-    ctx.fillStyle=skin.trim;ctx.beginPath();ctx.arc(x,y-21,10,Math.PI,Math.PI*2);ctx.fill();
-    ctx.fillStyle=skin.coat;ctx.fillRect(x-10,y-21,20,4);
-    if(selectedSkin==="lendario"){ctx.fillStyle="#fef08a";ctx.beginPath();ctx.moveTo(x,y-36);ctx.lineTo(x-4,y-25);ctx.lineTo(x+4,y-25);ctx.closePath();ctx.fill()}
-  }else{
-    ctx.fillStyle=skin.hair;ctx.beginPath();ctx.arc(x,y-22,9,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(x-9,y-23,5,6);
-    if(selectedSkin==="explorador"){ctx.fillStyle="#166534";ctx.fillRect(x-11,y-24,22,4);ctx.fillRect(x-6,y-29,12,5)}
-  }
-  // Olhos acompanham a direção
-  const ex=player.facingX*2,ey=player.facingY*1.5;
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-3+ex,y-19+ey,2,0,Math.PI*2);ctx.arc(x+3+ex,y-19+ey,2,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#172033";ctx.beginPath();ctx.arc(x-3+ex,y-19+ey,1,0,Math.PI*2);ctx.arc(x+3+ex,y-19+ey,1,0,Math.PI*2);ctx.fill();
-  // Pequeno brilho para diferenciar cada roupa
-  if(selectedSkin==="lendario"){ctx.strokeStyle="#fde047";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-5,16,0,Math.PI*2);ctx.stroke()}
+  const p=palettes[selectedSkin]||palettes.normal;
+  const bob=(typeof frame!=="undefined"?Math.sin(frame*.18)*1.2:0);
+  ctx.save();ctx.translate(x,y+bob);
+  // Sombra de contato e capa com volume.
+  ctx.fillStyle="#050b0a99";ctx.beginPath();ctx.ellipse(3,17,17,7,.12,0,Math.PI*2);ctx.fill();
+  const cape=ctx.createLinearGradient(-12,-7,13,17);cape.addColorStop(0,p.light);cape.addColorStop(.35,p.armor);cape.addColorStop(1,p.dark);
+  ctx.fillStyle=cape;ctx.beginPath();ctx.moveTo(-9,-9);ctx.quadraticCurveTo(-17,1,-14,17);ctx.quadraticCurveTo(0,13,14,18);ctx.lineTo(10,-9);ctx.closePath();ctx.fill();
+  // Pernas, joelheiras e botas.
+  ctx.lineCap="round";ctx.lineWidth=7;ctx.strokeStyle=p.cloth;ctx.beginPath();ctx.moveTo(-5,4);ctx.lineTo(-7,15);ctx.moveTo(5,4);ctx.lineTo(7,15);ctx.stroke();
+  ctx.fillStyle=p.dark;ctx.beginPath();ctx.ellipse(-8,16,6,3,-.2,0,Math.PI*2);ctx.ellipse(8,16,6,3,.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=p.metal;ctx.beginPath();ctx.arc(-6,7,3,0,Math.PI*2);ctx.arc(6,7,3,0,Math.PI*2);ctx.fill();
+  // Braços e manoplas.
+  ctx.lineWidth=6;ctx.strokeStyle=p.armor;ctx.beginPath();ctx.moveTo(-8,-7);ctx.lineTo(-13,3);ctx.moveTo(8,-7);ctx.lineTo(13,3);ctx.stroke();
+  ctx.fillStyle=p.metal;ctx.beginPath();ctx.arc(-13,4,3.5,0,Math.PI*2);ctx.arc(13,4,3.5,0,Math.PI*2);ctx.fill();
+  // Peitoral com luz lateral, placas e rebites.
+  const chest=ctx.createLinearGradient(-10,-12,11,8);chest.addColorStop(0,p.light);chest.addColorStop(.35,p.armor);chest.addColorStop(1,p.dark);
+  ctx.fillStyle=chest;ctx.beginPath();ctx.moveTo(-9,-11);ctx.lineTo(-5,-14);ctx.lineTo(6,-14);ctx.lineTo(10,-10);ctx.lineTo(9,6);ctx.lineTo(0,10);ctx.lineTo(-9,6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=p.metal;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(0,8);ctx.moveTo(-7,-4);ctx.lineTo(7,-4);ctx.stroke();
+  ctx.fillStyle=p.light;for(const q of [-6,6]){ctx.beginPath();ctx.arc(q,-8,1.3,0,Math.PI*2);ctx.fill()}
+  // Pescoço e cabeça com iluminação e cabelo.
+  ctx.fillStyle=p.skin;ctx.fillRect(-3,-17,6,6);
+  const face=ctx.createRadialGradient(-3,-22,1,0,-19,11);face.addColorStop(0,"#f4c9a4");face.addColorStop(1,p.skin);
+  ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,-22,8,9,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-25,8.5,Math.PI,Math.PI*2);ctx.lineTo(8,-19);ctx.quadraticCurveTo(0,-23,-8,-18);ctx.closePath();ctx.fill();
+  if(selectedSkin==="explorador"){ctx.fillStyle="#31563a";ctx.beginPath();ctx.ellipse(0,-27,12,3,0,0,Math.PI*2);ctx.fill();ctx.fillRect(-5,-31,10,4)}
+  if(selectedSkin==="guardiao"||selectedSkin==="lendario"){ctx.fillStyle=p.metal;ctx.beginPath();ctx.moveTo(-9,-24);ctx.lineTo(-7,-34);ctx.lineTo(0,-39);ctx.lineTo(7,-34);ctx.lineTo(9,-24);ctx.closePath();ctx.fill();ctx.fillStyle=p.dark;ctx.fillRect(-8,-26,16,4);ctx.fillStyle=p.light;ctx.fillRect(-2,-34,4,8)}
+  if(selectedSkin==="sombra"){ctx.fillStyle="#151326";ctx.beginPath();ctx.moveTo(-9,-24);ctx.lineTo(-7,-34);ctx.lineTo(0,-38);ctx.lineTo(8,-32);ctx.lineTo(9,-23);ctx.closePath();ctx.fill();ctx.fillStyle=p.light;ctx.fillRect(-7,-24,14,2)}
+  const fx=player.facingX*2,fy=player.facingY*1.5;ctx.fillStyle="#f7f4e9";ctx.beginPath();ctx.arc(-3+fx,-21+fy,1.7,0,Math.PI*2);ctx.arc(3+fx,-21+fy,1.7,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17202a";ctx.beginPath();ctx.arc(-3+fx,-21+fy,1,0,Math.PI*2);ctx.arc(3+fx,-21+fy,1,0,Math.PI*2);ctx.fill();
+  // Arma curta metálica, apontada na direção do movimento.
+  ctx.save();ctx.rotate(Math.atan2(player.facingY,player.facingX));ctx.fillStyle="#4a3828";ctx.fillRect(9,-1,12,3);ctx.fillStyle=p.metal;ctx.beginPath();ctx.moveTo(19,-3);ctx.lineTo(28,0);ctx.lineTo(19,3);ctx.closePath();ctx.fill();ctx.strokeStyle="#ffffff88";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(19,-1);ctx.lineTo(26,0);ctx.stroke();ctx.restore();
   ctx.restore();
-  if(player.attackAnimation>0){
-    const angle=Math.atan2(player.facingY,player.facingX);ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    ctx.strokeStyle="#fff06a";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,39,-0.85,0.85);ctx.stroke();ctx.restore();
-  }
+  if(player.attackAnimation>0){const angle=Math.atan2(player.facingY,player.facingX);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.strokeStyle="#fff3b0";ctx.shadowColor="#ffd45b";ctx.shadowBlur=9;ctx.lineWidth=5;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,37,-.8,.8);ctx.stroke();ctx.restore()}
 }
 
 function drawMonster(monster){
   if(!monster.alive||monster.teleporting)return;
-  let monsterAlpha=1;
-  if(specialEvent==="blizzard"){
-    const d=distance(player.x,player.y,monster.x,monster.y);
-    if(d>150)monsterAlpha=0.16;else if(d>95)monsterAlpha=0.5;
-  }
-  const x=monster.x,y=monster.y;
-  ctx.save();ctx.globalAlpha=monsterAlpha;
-  ctx.fillStyle="#17251dcc";ctx.beginPath();ctx.ellipse(x,y+15,monster.r+3,6,0,0,Math.PI*2);ctx.fill();
-  const flash=monster.hitFlash>0;
-  if(monster.kind==="saltador"){
-    ctx.shadowColor="#bd55ff";ctx.shadowBlur=17;
-    ctx.fillStyle=flash?"#fff":"#7e22ce";
-    ctx.beginPath();ctx.moveTo(x,y-monster.r-5);ctx.lineTo(x+monster.r,y+5);ctx.lineTo(x,y+monster.r+4);ctx.lineTo(x-monster.r,y+5);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#e9d5ff";ctx.beginPath();ctx.arc(x-5,y-2,3,0,Math.PI*2);ctx.arc(x+5,y-2,3,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#3b0764";ctx.fillRect(x-4,y+7,8,3);
-  }else if(monster.name==="BRUTAMONTE"){
-    ctx.fillStyle=flash?"#fff":"#713f25";ctx.beginPath();ctx.ellipse(x,y+2,monster.r+5,monster.r+1,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=flash?"#fff":"#a16236";ctx.beginPath();ctx.arc(x,y-7,monster.r-2,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#d6b48b";ctx.beginPath();ctx.moveTo(x-12,y-17);ctx.lineTo(x-18,y-28);ctx.lineTo(x-5,y-21);ctx.moveTo(x+12,y-17);ctx.lineTo(x+18,y-28);ctx.lineTo(x+5,y-21);ctx.fill();
-    ctx.fillStyle="#fef3c7";ctx.fillRect(x-10,y-5,5,4);ctx.fillRect(x+5,y-5,5,4);
-    ctx.fillStyle="#292524";ctx.fillRect(x-6,y+8,12,4);
-  }else{
-    ctx.fillStyle=flash?"#fff":"#6b2376";ctx.beginPath();ctx.ellipse(x,y+2,monster.r,monster.r+2,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=flash?"#fff":monster.color;ctx.beginPath();ctx.arc(x,y-5,monster.r-3,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#d8b4fe";ctx.beginPath();ctx.moveTo(x-10,y-15);ctx.lineTo(x-17,y-25);ctx.lineTo(x-5,y-19);ctx.moveTo(x+10,y-15);ctx.lineTo(x+17,y-25);ctx.lineTo(x+5,y-19);ctx.fill();
-    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-5,y-5,3,0,Math.PI*2);ctx.arc(x+5,y-5,3,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#991b1b";ctx.fillRect(x-5,y+5,10,3);
-  }
-  ctx.shadowBlur=0;
-  // Braços e pés dão volume e deixam cada criatura reconhecível
-  ctx.lineCap="round";ctx.lineWidth=5;ctx.strokeStyle=flash?"#fff":monster.darkColor;
-  ctx.beginPath();ctx.moveTo(x-monster.r+3,y+2);ctx.lineTo(x-monster.r-5,y+10);ctx.moveTo(x+monster.r-3,y+2);ctx.lineTo(x+monster.r+5,y+10);ctx.stroke();
-  ctx.fillStyle="#ef4444";ctx.fillRect(x-20,y-monster.r-14,40,5);
-  ctx.fillStyle="#facc15";ctx.fillRect(x-20,y-monster.r-14,40*Math.max(0,monster.health/monster.maxHealth),5);
-  ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(monster.name,x,y-monster.r-19);
+  let alpha=1;if(specialEvent==="blizzard"){const d=distance(player.x,player.y,monster.x,monster.y);if(d>150)alpha=.16;else if(d>95)alpha=.5}
+  const x=monster.x,y=monster.y,r=monster.r,flash=monster.hitFlash>0;
+  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle="#020807aa";ctx.beginPath();ctx.ellipse(x+3,y+r*.65,r*1.15,6,.1,0,Math.PI*2);ctx.fill();
+  const body=ctx.createRadialGradient(x-r*.35,y-r*.65,2,x,y,r*1.4);
+  if(monster.name==="BRUTAMONTE"){body.addColorStop(0,flash?"#fff":"#c08b55");body.addColorStop(.55,flash?"#fff":"#80502f");body.addColorStop(1,"#2d211b")}
+  else if(monster.kind==="saltador"){body.addColorStop(0,flash?"#fff":"#d6a0ef");body.addColorStop(.55,flash?"#fff":"#873ab0");body.addColorStop(1,"#29143c")}
+  else{body.addColorStop(0,flash?"#fff":"#a5a0a0");body.addColorStop(.5,flash?"#fff":(monster.color||"#6b7771"));body.addColorStop(1,"#17201e")}
+  ctx.shadowColor=monster.kind==="saltador"?"#bd55ff":"#000";ctx.shadowBlur=monster.kind==="saltador"?12:4;
+  // Corpo orgânico e membros.
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(x,y,r*.83,r*1.05,-.08,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.lineCap="round";ctx.lineWidth=Math.max(4,r*.28);ctx.strokeStyle=flash?"#fff":(monster.darkColor||"#303a36");
+  ctx.beginPath();ctx.moveTo(x-r*.55,y);ctx.lineTo(x-r*1.05,y+r*.55);ctx.moveTo(x+r*.55,y);ctx.lineTo(x+r*1.05,y+r*.55);ctx.moveTo(x-r*.3,y+r*.7);ctx.lineTo(x-r*.4,y+r*1.05);ctx.moveTo(x+r*.3,y+r*.7);ctx.lineTo(x+r*.4,y+r*1.05);ctx.stroke();
+  // Cabeça, cristas e olhos brilhantes.
+  ctx.fillStyle=flash?"#fff":(monster.kind==="saltador"?"#9b4fc2":monster.name==="BRUTAMONTE"?"#8b5a36":"#56645d");
+  ctx.beginPath();ctx.ellipse(x,y-r*.48,r*.65,r*.58,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=monster.kind==="saltador"?"#d9b2f1":"#d7d0ad";
+  ctx.beginPath();ctx.moveTo(x-r*.42,y-r*.75);ctx.lineTo(x-r*.75,y-r*1.3);ctx.lineTo(x-r*.12,y-r*.92);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x+r*.42,y-r*.75);ctx.lineTo(x+r*.75,y-r*1.3);ctx.lineTo(x+r*.12,y-r*.92);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#f8e8b0";ctx.beginPath();ctx.ellipse(x-r*.23,y-r*.5,3,4,0,0,Math.PI*2);ctx.ellipse(x+r*.23,y-r*.5,3,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#b21f24";ctx.beginPath();ctx.arc(x-r*.23,y-r*.5,1.5,0,Math.PI*2);ctx.arc(x+r*.23,y-r*.5,1.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#241719";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-5,y-r*.12);ctx.quadraticCurveTo(x,y-r*.02,x+5,y-r*.12);ctx.stroke();
+  // Barra de vida com contorno.
+  ctx.fillStyle="#101615";ctx.fillRect(x-21,y-r-17,42,6);ctx.fillStyle="#e7b84e";ctx.fillRect(x-20,y-r-16,40*Math.max(0,monster.health/monster.maxHealth),4);
+  ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.shadowColor="#000";ctx.shadowBlur=3;ctx.fillText(monster.name,x,y-r-21);
   ctx.restore();ctx.textAlign="left";
 }
 
