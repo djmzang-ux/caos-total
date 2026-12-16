@@ -135,8 +135,6 @@ async function loadSettings(){
  $("maintenanceStatus").textContent=settings.maintenance_mode?"PAUSA GLOBAL ATIVA":"Jogo funcionando normalmente.";
  renderSpecialEventAdmin();
  await loadEventProgress();
- renderSpecialEventAdmin();
- await loadEventProgress();
 }
 async function update(patch){
  const r=await fetch(URL+"/rest/v1/game_control_settings?id=eq.true",{method:"PATCH",headers:{...headers(),"Prefer":"return=representation"},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
