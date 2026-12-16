@@ -44,6 +44,21 @@ button:active{background:#52758b}
 #publicStats{width:min(94%,500px);margin:5px auto 8px;padding:8px 12px;background:#102a25;border:1px solid #22c55e;border-radius:10px;display:flex;justify-content:space-around;gap:8px;font-size:11px;color:#d1fae5}
 #publicStats strong{display:block;font-size:17px;color:#86efac;margin-top:2px}
 #publicStats .stat{flex:1}
+#nicknameGate{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(3,9,16,.96);backdrop-filter:blur(7px)}
+#nicknameGate.active{display:flex}
+#nicknameCard{width:min(100%,420px);padding:25px 20px;border:2px solid #4b7186;border-radius:20px;background:linear-gradient(145deg,#1b3446,#0d1925);box-shadow:0 18px 55px #000b}
+#nicknameCard h2{margin:0 0 10px;color:#a3e635;font-size:26px}
+#nicknameCard p{font-size:14px;line-height:1.45;color:#dbeafe}
+#nicknameInput{display:block;width:100%;margin:18px 0 12px;padding:14px;border:2px solid #64748b;border-radius:10px;background:#f8fafc;color:#111827;font-size:18px;text-align:center;user-select:text;-webkit-user-select:text}
+#nicknameSubmit{width:100%;min-height:48px;background:#16a34a;border:2px solid #86efac;border-radius:12px;color:white;font-size:16px;font-weight:bold;touch-action:manipulation}
+#nicknameFeedback{display:block;min-height:18px;margin-top:10px;color:#fcd34d;font-size:12px}
+#liveLeaderboard{width:min(94%,500px);margin:4px auto 8px;padding:6px 9px;border:1px solid #d6a83b;border-radius:10px;background:#1b2634;text-align:left}
+#leaderboardHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;color:#facc15;font-size:11px;font-weight:bold}
+#leaderboardRefresh{color:#9ca3af;font-size:9px;font-weight:normal}
+#leaderboardList{display:flex;justify-content:space-between;gap:5px;font-size:10px;color:#f8fafc}
+.leaderboardEntry{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaderboardEntry strong{color:#facc15}
+@media(max-width:420px){#liveLeaderboard{margin-top:2px;padding:5px 7px}#leaderboardList{font-size:9px}#leaderboardHeading{font-size:10px}}
 
 #maintenanceOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top,#26394b 0%,#08111b 68%);color:#f8fafc;text-align:center}
 #maintenanceOverlay.active{display:flex}
@@ -56,6 +71,17 @@ button:active{background:#52758b}
 </head>
 <body>
 <div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO / ATUALIZAÇÃO</h2><p id="maintenanceOverlayMessage">O CAOS TOTAL está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
+<div id="nicknameGate" class="active" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle">
+  <div id="nicknameCard">
+    <h2 id="nicknameTitle">🏆 ENTRE PARA O CAOS!</h2>
+    <p>Escolha seu nome de jogador para salvar seus recordes e participar do Ranking Mundial.</p>
+    <form id="nicknameForm">
+      <input id="nicknameInput" type="text" minlength="3" maxlength="16" autocomplete="nickname" placeholder="Seu nome de jogador" required>
+      <button id="nicknameSubmit" type="submit">CONFIRMAR E JOGAR</button>
+    </form>
+    <small id="nicknameFeedback">Use de 3 a 16 caracteres. Não precisa de senha.</small>
+  </div>
+</div>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 <div id="publicStats" aria-live="polite">
@@ -97,6 +123,10 @@ button:active{background:#52758b}
   <div id="joystick"><div id="joystickKnob"></div></div>
   <button id="action">ATAQUE</button>
 </div>
+<section id="liveLeaderboard" aria-live="polite">
+  <div id="leaderboardHeading"><span>🏆 RANKING AO VIVO — TOP 3</span><span id="leaderboardRefresh">Atualiza automaticamente</span></div>
+  <div id="leaderboardList"><span>Carregando pontuações...</span></div>
+</section>
 <div id="message">Recupere o nucleo, ataque os monstros e alcance a saida!</div>
 
 <script>
@@ -289,6 +319,7 @@ let gameOver=false;
 let victory=false;
 let coreCollected=false;
 let gameTime=0;
+window.caosNicknameReady=false;
 let meteorTimer=0;
 let meteors=[];
 let particles=[];
@@ -1416,6 +1447,7 @@ restartButton.addEventListener("keydown",function(e){
 
 // TECLADO PARA TESTES
 window.addEventListener("keydown",e=>{
+  if(window.caosNicknameReady===false)return;
   if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
   if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
   if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
@@ -1698,6 +1730,7 @@ endGame=function(won){
 };
 const caosOriginalUpdateGame=updateGame;
 updateGame=function(){
+  if(window.caosNicknameReady===false)return;
   if(!gameOver&&!victory){
     if(caosSkillState.dashCooldown>0)caosSkillState.dashCooldown--;
     if(caosSkillState.shield>0)caosSkillState.shield--;
@@ -1727,15 +1760,101 @@ caosSetupSkills();
   const headers={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
   const statEls={online:document.getElementById("onlinePlayers"),players:document.getElementById("totalPlayers"),matches:document.getElementById("totalMatches")};
   let playerId="";
+  let displayName="";
+  const NICKNAME_KEY="caosTotal_displayName_v1";
   try{
     playerId=localStorage.getItem("caosTotal_playerId")||"";
     if(!playerId){
       playerId=(crypto&&crypto.randomUUID)?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
       localStorage.setItem("caosTotal_playerId",playerId);
     }
+    displayName=localStorage.getItem(NICKNAME_KEY)||"";
   }catch(e){
     playerId="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
   }
+  const nicknameGate=document.getElementById("nicknameGate");
+  const nicknameForm=document.getElementById("nicknameForm");
+  const nicknameInput=document.getElementById("nicknameInput");
+  const nicknameFeedback=document.getElementById("nicknameFeedback");
+  const leaderboardList=document.getElementById("leaderboardList");
+  const leaderboardRefresh=document.getElementById("leaderboardRefresh");
+  displayName=String(displayName||"").trim();
+  window.caosNicknameReady=displayName.length>=3;
+  nicknameGate.classList.toggle("active",!window.caosNicknameReady);
+  if(window.caosNicknameReady)nicknameInput.value=displayName;
+  else setTimeout(()=>nicknameInput.focus(),250);
+
+  function playerRecord(){
+    const level=typeof getLevelInfo==="function"?getLevelInfo().level:1;
+    return {
+      player_id:playerId,
+      display_name:displayName,
+      last_seen_at:new Date().toISOString(),
+      best_score:Math.max(0,Number(bestScore)||0),
+      total_xp:Math.max(0,Number(totalXP)||0),
+      total_wins:Math.max(0,Number(totalWins)||0),
+      player_level:Math.max(1,Number(level)||1)
+    };
+  }
+  async function savePlayerRecord(){
+    if(!displayName||!window.caosNicknameReady)return false;
+    try{
+      const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
+        method:"POST",
+        headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify(playerRecord())
+      });
+      return r.ok;
+    }catch(e){return false}
+  }
+  async function refreshLeaderboard(){
+    try{
+      const r=await fetch(SB_URL+"/rest/v1/game_players?select=display_name,best_score,player_level,total_wins&display_name=not.is.null&order=best_score.desc,player_level.desc&limit=3",{headers,cache:"no-store"});
+      if(!r.ok)return;
+      const rows=await r.json();
+      leaderboardList.innerHTML="";
+      if(!rows.length){leaderboardList.textContent="Seja o primeiro a entrar no ranking!";return}
+      rows.forEach((row,index)=>{
+        const item=document.createElement("span");
+        item.className="leaderboardEntry";
+        const safeName=String(row.display_name||"Jogador");
+        item.textContent=(index+1)+". "+safeName+" ";
+        const score=document.createElement("strong");
+        score.textContent=Number(row.best_score||0).toLocaleString("pt-BR")+" pts";
+        item.appendChild(score);
+        leaderboardList.appendChild(item);
+      });
+      leaderboardRefresh.textContent="Atualizado agora";
+    }catch(e){}
+  }
+  nicknameForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const chosen=nicknameInput.value.trim().replace(/\s+/g," ");
+    if(chosen.length<3||chosen.length>16){
+      nicknameFeedback.textContent="O nome precisa ter entre 3 e 16 caracteres.";
+      return;
+    }
+    if(!/^[\p{L}\p{N}_ -]+$/u.test(chosen)){
+      nicknameFeedback.textContent="Use apenas letras, números, espaço, _ ou -.";
+      return;
+    }
+    nicknameFeedback.textContent="Salvando seu nome...";
+    const previousName=displayName;
+    displayName=chosen;
+    window.caosNicknameReady=true;
+    const saved=await savePlayerRecord();
+    if(!saved){
+      displayName=previousName;
+      window.caosNicknameReady=!!previousName;
+      nicknameFeedback.textContent="Não foi possível salvar. Talvez o nome já esteja em uso ou a conexão falhou. Tente outro.";
+      return;
+    }
+    try{localStorage.setItem(NICKNAME_KEY,displayName)}catch(e){}
+    nicknameGate.classList.remove("active");
+    nicknameFeedback.textContent="";
+    heartbeat();
+    refreshLeaderboard();
+  });
   async function refreshGameControls(){
     try{
       const r=await fetch(SB_URL+"/rest/v1/game_control_settings?select=difficulty,xp_multiplier,xp_boost_until,maintenance_mode,maintenance_message",{headers,cache:"no-store"});
@@ -1750,12 +1869,7 @@ caosSetupSkills();
     }catch(e){}
   }
   async function heartbeat(){
-    try{
-      await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
-        method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},
-        body:JSON.stringify({player_id:playerId,last_seen_at:new Date().toISOString()})
-      });
-    }catch(e){}
+    await savePlayerRecord();
   }
   async function refreshStats(){
     try{
@@ -1776,18 +1890,23 @@ caosSetupSkills();
       refreshStats();
     }catch(e){}
   }
-  heartbeat().then(refreshStats);
+  if(window.caosNicknameReady){heartbeat().then(refreshStats)}
+  refreshLeaderboard();
   refreshGameControls();
-  setInterval(()=>{heartbeat();refreshStats()},30000);
+  setInterval(()=>{heartbeat();refreshStats()},15000);
+  setInterval(refreshLeaderboard,10000);
   setInterval(refreshGameControls,15000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat().then(refreshStats)});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){heartbeat().then(refreshStats);refreshLeaderboard()}});
   // Registra somente vitórias concluídas; derrotas e simples acessos não entram na contagem.
   const originalEndGame=window.endGame;
   if(typeof originalEndGame==="function"){
     window.endGame=function(won){
       const alreadyFinished=gameOver||victory;
       const result=originalEndGame.apply(this,arguments);
-      if(won&&!alreadyFinished&&victory)recordMatch();
+      if(!alreadyFinished&&(victory||gameOver)){
+        savePlayerRecord();
+        if(won&&victory)recordMatch();
+      }
       return result;
     };
   }
