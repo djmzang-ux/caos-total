@@ -515,8 +515,8 @@ function generateMap(){
   riverFrequency=random(95,145);
   bridge.x=Math.floor(random(555,690));
   player.x=random(65,155);player.y=random(75,155);
-  core.x=random(270,445);core.y=random(165,250);
-  exit.x=random(690,755);exit.y=random(420,490);
+  core.x=random(185,485);core.y=random(95,295);
+  exit.x=random(690,W-42);exit.y=random(415,H-42);
   const bridgeY=riverY(bridge.x);
   const bridgeTop=bridgeY-78;
   const bridgeBottom=bridgeY+78;
@@ -1330,6 +1330,7 @@ window.CaosTotalAPI={
 // ============================================================
 let caosBoss=null;
 let caosSecretPassages=[];
+let caosPassageCooldown=0;
 let caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
 let caosCycleFrame=0;
 let caosWeather="clear";
@@ -1417,6 +1418,7 @@ function caosDrawPassages(){
   }
 }
 function caosUsePassage(){
+  if(caosPassageCooldown>0){caosPassageCooldown--;return}
   for(const p of caosSecretPassages){
     const points=[p.a,p.b].filter(Boolean);
     for(let i=0;i<points.length;i++){
@@ -1424,7 +1426,7 @@ function caosUsePassage(){
       if(distance(player.x,player.y,q.x,q.y)<27){
         if(p.b){
           const dest=q===p.a?p.b:p.a;
-          player.x=dest.x;player.y=dest.y;
+          player.x=dest.x;player.y=dest.y;caosPassageCooldown=60;
           createParticles(q.x,q.y,"#c084fc",24);createParticles(dest.x,dest.y,"#c084fc",24);
           message.textContent="PASSAGEM SECRETA! VOCÊ ENCONTROU UM ATALHO!";
           playSound("event");
@@ -1491,14 +1493,10 @@ const caosOriginalGenerateMap=generateMap;
 generateMap=function(){
   if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
   caosOriginalGenerateMap();
-  core.x=random(185,485);core.y=random(95,295);
-  exit.x=random(690,W-42);exit.y=random(415,H-42);
-  // Recalcula a rota principal para ligar os objetivos às duas margens da ponte.
-  const by=riverY(bridge.x),top=by-78,bottom=by+78;
-  routePoints=[{x:player.x,y:player.y},{x:core.x,y:core.y},{x:bridge.x,y:top},{x:bridge.x,y:bottom},{x:exit.x,y:exit.y}];
+  // Mantém as curvas e bifurcações criadas pelo gerador original.
   caosCreatePassages();
   caosMakeBoss();
-  caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];
+  caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];caosPassageCooldown=0;
   caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
 };
 const caosOriginalMovePlayer=movePlayer;
@@ -1519,7 +1517,8 @@ const caosOriginalAttack=attack;
 attack=function(){
   const before=caosBoss&&caosBoss.health;
   caosOriginalAttack();
-  if(caosBoss&&caosBoss.active&&caosBoss.alive&&distance(player.x,player.y,caosBoss.x,caosBoss.y)<=player.r+caosBoss.r+48&&player.attackCooldown===28){
+  const otherInRange=monsters.some(m=>m!==caosBoss&&m.alive&&distance(player.x,player.y,m.x,m.y)<=58);
+  if(caosBoss&&caosBoss.active&&caosBoss.alive&&caosBoss.health===before&&!otherInRange&&distance(player.x,player.y,caosBoss.x,caosBoss.y)<=58&&player.attackCooldown===28){
     caosBoss.health--;caosBoss.hitFlash=10;createParticles(caosBoss.x,caosBoss.y,"#f87171",12);
     if(caosBoss.health<=0){caosBoss.alive=false;if(!caosBossRewarded){caosBossRewarded=true;addScore(1500);addXP(300,"CHEFÃO DERROTADO!");message.textContent="GUARDIÃO DO CAOS DERROTADO! +1500 PONTOS E +300 XP!"}}
     else message.textContent="CHEFÃO ATINGIDO! VIDA: "+caosBoss.health+"/"+caosBoss.maxHealth;
