@@ -138,7 +138,7 @@ button:active{background:#52758b}
     <button id="upgradeBoots" type="button">👢 BOTAS<br>NÍVEL 0/5</button>
     <button id="upgradeArmor" type="button">🛡️ ARMADURA<br>NÍVEL 0/5</button>
   </div>
-  <div id="equipmentHint">Lâmina: mais dano. Botas: mais velocidade. Armadura: bloqueia eliminações. Cada melhoria custa fragmentos.</div>
+  <div id="equipmentHint">Lâmina: mais dano. Botas: mais velocidade. Armadura: bloqueia eliminações. Ganhe fragmentos nas partidas. Temporada: 5 mil pontos = Competidor; 15 mil = Elite; 30 mil = Lenda.</div>
 </section>
 
 <section id="specialEventPanel" aria-live="polite">
@@ -1746,7 +1746,7 @@ function caosMakeBoss(){
   const p=caosSafePoint(480,W-55,90,H-70);
   const type=caosBossTypes[(Math.floor(caosNextBossLevel/10)-1)%caosBossTypes.length];
   caosBoss={
-    name:type.name,kind:"caosBoss",x:p.x,y:p.y,spawnX:p.x,spawnY:p.y,
+    name:type.name,baseName:type.name,kind:"caosBoss",x:p.x,y:p.y,spawnX:p.x,spawnY:p.y,
     r:29,speed:0.72,health:24,maxHealth:24,alive:true,respawnTimer:0,
     hitFlash:0,knockbackX:0,knockbackY:0,color:type.color,darkColor:type.dark,
     bossType:type.special,bossRange:type.range,
@@ -1813,7 +1813,7 @@ function caosDrawBoss(){
   // Barra de vida e nome
   ctx.fillStyle="#111827";ctx.fillRect(x-35,y-61,70,8);
   ctx.fillStyle="#facc15";ctx.fillRect(x-35,y-61,70*Math.max(0,b.health/b.maxHealth),8);
-  ctx.fillStyle="#fff";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("CHEFÃO: GUARDIÃO DO CAOS",x,y-67);
+  ctx.fillStyle="#fff";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("CHEFÃO: "+b.name,x,y-67);
   ctx.restore();ctx.textAlign="left";
 }
 function caosUpdateBoss(b){
@@ -1828,13 +1828,13 @@ function caosUpdateBoss(b){
   if(nextPhase>b.phase){
     b.phase=nextPhase;b.phaseNotice=150;b.specialCooldown=75;
     if(b.phase===2){
-      b.speed=0.94;b.name="GUARDIÃO FURIOSO";
-      message.textContent="⚠ FASE 2! O GUARDIÃO FICOU MAIS RÁPIDO E VAI INVOCAR AJUDANTES!";
+      b.speed=0.94;b.name=b.baseName+" — FÚRIA";
+      message.textContent="⚠ FASE 2! "+b.baseName+" FICOU MAIS RÁPIDO E VAI INVOCAR AJUDANTES!";
       playSound("warning");
       if(!b.summonDone){b.summonDone=true;caosBossSummon()}
     }else{
-      b.speed=1.16;b.name="GUARDIÃO DO APOCALIPSE";
-      message.textContent="☠ FASE 3! CUIDADO COM A ONDA DE CHOQUE!";
+      b.speed=1.16;b.name=b.baseName+" — APOCALIPSE";
+      message.textContent="☠ FASE 3! "+b.baseName+" PREPARA SEU ATAQUE MAIS PERIGOSO!";
       playSound("warning");createParticles(b.x,b.y,"#fb923c",45);
     }
   }
@@ -1959,7 +1959,7 @@ generateMap=function(){
   if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
   caosOriginalGenerateMap();
   caosCreateMission();
-  caosArmorSaves=0;caosFreezeFrames=0;
+  caosArmorSaves=0;caosFreezeFrames=0;window.caosFreezeFrames=0;
   // Mantém as curvas e bifurcações criadas pelo gerador original.
   caosCreatePassages();
   caosBoss=null;
@@ -2003,7 +2003,7 @@ attack=function(){
 const caosOriginalEndGame=endGame;
 endGame=function(won){
   const armorLevel=Math.max(0,Math.min(5,Number(window.caosEquipmentState&&window.caosEquipmentState.armor)||0));
-  const armorLimit=Math.floor(armorLevel/2);
+  const armorLimit=armorLevel>0?1+Math.floor((armorLevel-1)/2):0;
   if(!won&&armorLevel>0&&caosArmorSaves<armorLimit){
     caosArmorSaves++;createParticles(player.x,player.y,"#93c5fd",38);
     message.textContent="🛡️ A ARMADURA ABSORVEU O GOLPE! "+(armorLimit-caosArmorSaves)+" PROTEÇÃO(ÕES) RESTANTE(S)!";
@@ -2241,6 +2241,10 @@ caosSetupSkills();
       bestScore=Math.max(0,Number(data.score)||0);
       totalXP=Math.max(0,Number(data.total_xp)||0);
       totalWins=Math.max(0,Number(data.total_wins)||0);
+      if(Array.isArray(data.event_titles)){
+        unlockedEventTitles=data.event_titles.filter(v=>typeof v==="string"&&v.length<=32);
+        unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
+      }
       upgradeShards=Math.max(0,Number(data.upgrade_shards)||upgradeShards);
       try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
       saveProfile();updateProfile();
