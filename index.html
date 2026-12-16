@@ -52,7 +52,7 @@ button:active{background:#52758b}
 <div id="publicStats" aria-live="polite">
   <div class="stat">JOGANDO AGORA<strong id="onlinePlayers">—</strong></div>
   <div class="stat">JÁ JOGARAM<strong id="totalPlayers">—</strong></div>
-  <div class="stat">PARTIDAS<strong id="totalMatches">—</strong></div>
+  <div class="stat">VITÓRIAS<strong id="totalMatches">—</strong></div>
 </div>
 
 <button id="soundButton" type="button">ATIVAR SOM</button>
@@ -1734,14 +1734,15 @@ caosSetupSkills();
     }catch(e){}
   }
   heartbeat().then(refreshStats);
-  recordMatch();
   setInterval(()=>{heartbeat();refreshStats()},30000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat().then(refreshStats)});
-  const originalRestart=window.restartGame;
-  if(typeof originalRestart==="function"){
-    window.restartGame=function(){
-      const result=originalRestart.apply(this,arguments);
-      setTimeout(()=>{if(!gameOver&&!victory)recordMatch()},500);
+  // Registra somente vitórias concluídas; derrotas e simples acessos não entram na contagem.
+  const originalEndGame=window.endGame;
+  if(typeof originalEndGame==="function"){
+    window.endGame=function(won){
+      const alreadyFinished=gameOver||victory;
+      const result=originalEndGame.apply(this,arguments);
+      if(won&&!alreadyFinished&&victory)recordMatch();
       return result;
     };
   }
