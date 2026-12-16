@@ -1794,6 +1794,7 @@ caosSetupSkills();
   let playerAuthToken="";
   let playerAuthRefresh="";
   let playerAuthUserId="";
+  let playerIdentityLinked=false;
   let playerAuthPromise=null;
   const PLAYER_AUTH_KEY="caosTotal_playerAuth_v1";
   const SECURITY_URL=SB_URL+"/functions/v1/caos-security";
@@ -1862,7 +1863,7 @@ caosSetupSkills();
   async function savePlayerRecord(){
     if(!displayName||!window.caosNicknameReady||!playerAuthToken||!playerAuthUserId)return false;
     try{
-      await callSecurity("link");
+      if(!playerIdentityLinked){await callSecurity("link");playerIdentityLinked=true}
       const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
         method:"POST",
         headers:{...playerHeaders(),"Prefer":"resolution=ignore-duplicates,return=minimal"},
