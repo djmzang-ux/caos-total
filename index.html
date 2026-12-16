@@ -1963,7 +1963,7 @@ caosSetupSkills();
       window.caosDisplayName=displayName;
       try{localStorage.setItem(NICKNAME_KEY,displayName)}catch(e){}
       nicknameGate.classList.remove("active");
-      nicknameFeedback.textContent="Modo offline: sua partida funciona, mas pontuação e ranking não serão enviados até a conexão segura voltar.";
+      nicknameFeedback.textContent="Modo offline: para proteger o ranking, ative Anonymous Sign-Ins no Supabase em Authentication > Providers. Você ainda pode jogar, mas sem ranking validado.";
       return;
     }
     window.caosNicknameReady=true;
@@ -2091,7 +2091,7 @@ caosSetupSkills();
       window.caosNicknameReady=true;
       nicknameGate.classList.remove("active");
       if(authReady){await savePlayerRecord();await heartbeat();refreshStats();await startSecureMatch()}
-      else nicknameFeedback.textContent="Modo offline: ranking e pontuação online ficam indisponíveis nesta conexão.";
+      else nicknameFeedback.textContent="Modo offline: ative Anonymous Sign-Ins no Supabase em Authentication > Providers para liberar o ranking protegido.";
     }else{
       window.caosNicknameReady=false;
       nicknameGate.classList.add("active");
