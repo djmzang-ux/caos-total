@@ -859,65 +859,108 @@ function drawSpecialEventEffects(){
 
 // CENÁRIO
 function drawBackground(){
-  ctx.fillStyle=biome.ground;ctx.fillRect(0,0,W,H);
-  for(const d of decorations){
+  // Terreno com variações de cor e textura, mantendo a câmera superior 2D.
+  const base=biome.ground;
+  ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
+  const groundGlow=ctx.createLinearGradient(0,0,W,H);
+  groundGlow.addColorStop(0,"#ffffff12");groundGlow.addColorStop(0.5,"#00000003");groundGlow.addColorStop(1,"#07130d24");
+  ctx.fillStyle=groundGlow;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<decorations.length;i++){
+    const d=decorations[i];
     ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.angle);
-    if(biome.decoration==="snow"){ctx.fillStyle="#f4fcff";ctx.beginPath();ctx.arc(0,0,d.size,0,Math.PI*2);ctx.fill()}
-    else if(biome.decoration==="lava"){ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,d.size*2,d.size*2)}
-    else if(biome.decoration==="cactus"){ctx.fillStyle="#c69a5a";ctx.fillRect(-d.size,-1,d.size*2,2)}
-    else{ctx.fillStyle=d.color;ctx.fillRect(-d.size,-d.size,3,3)}
+    if(biome.decoration==="snow"){
+      ctx.fillStyle="#ffffff35";ctx.beginPath();ctx.ellipse(0,0,d.size*1.7,d.size,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#d8e8ed";ctx.beginPath();ctx.arc(0,0,d.size*.45,0,Math.PI*2);ctx.fill();
+    }else if(biome.decoration==="lava"){
+      ctx.fillStyle="#211c1a";ctx.beginPath();ctx.ellipse(0,0,d.size*1.8,d.size,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=d.color;ctx.beginPath();ctx.ellipse(-2,-2,d.size*.9,d.size*.45,-.3,0,Math.PI*2);ctx.fill();
+    }else if(biome.decoration==="cactus"){
+      ctx.strokeStyle="#b49a70";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-d.size,0);ctx.lineTo(d.size,0);ctx.stroke();
+    }else{
+      ctx.fillStyle=d.color;ctx.globalAlpha=.5;ctx.beginPath();ctx.ellipse(0,0,d.size*1.5,d.size*.65,d.angle,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;ctx.fillStyle="#ffffff25";ctx.beginPath();ctx.ellipse(-2,-2,d.size*.45,d.size*.2,d.angle,0,Math.PI*2);ctx.fill();
+    }
     ctx.restore();
   }
-  // Trilhas secundárias variam conforme o formato sorteado para esta partida.
-  ctx.save();ctx.strokeStyle=biome.path;ctx.globalAlpha=0.72;ctx.lineWidth=18;ctx.lineCap="round";ctx.lineJoin="round";
-  for(const branch of branchPaths){
-    ctx.beginPath();ctx.moveTo(branch[0].x,branch[0].y);
-    for(let i=1;i<branch.length;i++)ctx.lineTo(branch[i].x,branch[i].y);
-    ctx.stroke();
-  }
+  // Sombras e trilhas secundárias.
+  ctx.save();ctx.strokeStyle="#17251d55";ctx.globalAlpha=.5;ctx.lineWidth=24;ctx.lineCap="round";ctx.lineJoin="round";
+  for(const branch of branchPaths){ctx.beginPath();ctx.moveTo(branch[0].x+2,branch[0].y+4);for(let i=1;i<branch.length;i++)ctx.lineTo(branch[i].x+2,branch[i].y+4);ctx.stroke()}
   ctx.restore();
-  ctx.strokeStyle=biome.path;ctx.lineWidth=34;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);
-  for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);
-  ctx.stroke();
-  ctx.beginPath();
-  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
-  ctx.strokeStyle=biome.waterDark;ctx.lineWidth=70;ctx.lineCap="round";ctx.stroke();
-  ctx.beginPath();
-  for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
-  ctx.strokeStyle=biome.water;ctx.lineWidth=53;ctx.stroke();
+  ctx.save();ctx.strokeStyle=biome.path;ctx.globalAlpha=.82;ctx.lineWidth=19;ctx.lineCap="round";ctx.lineJoin="round";
+  for(const branch of branchPaths){ctx.beginPath();ctx.moveTo(branch[0].x,branch[0].y);for(let i=1;i<branch.length;i++)ctx.lineTo(branch[i].x,branch[i].y);ctx.stroke()}
+  ctx.strokeStyle="#ffffff25";ctx.lineWidth=2;ctx.globalAlpha=.6;
+  for(const branch of branchPaths){ctx.beginPath();ctx.moveTo(branch[0].x,branch[0].y-5);for(let i=1;i<branch.length;i++)ctx.lineTo(branch[i].x,branch[i].y-5);ctx.stroke()}
+  ctx.restore();
+  // Caminho principal em camadas para parecer terra compactada.
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(routePoints[0].x+3,routePoints[0].y+5);
+  for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x+3,routePoints[i].y+5);
+  ctx.strokeStyle="#17251d55";ctx.lineWidth=40;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(routePoints[0].x,routePoints[0].y);for(let i=1;i<routePoints.length;i++)ctx.lineTo(routePoints[i].x,routePoints[i].y);
+  const pathGrad=ctx.createLinearGradient(0,0,0,H);pathGrad.addColorStop(0,"#c7a879");pathGrad.addColorStop(.5,biome.path);pathGrad.addColorStop(1,"#806344");
+  ctx.strokeStyle=pathGrad;ctx.lineWidth=34;ctx.stroke();
+  ctx.strokeStyle="#f4dfb255";ctx.lineWidth=3;ctx.stroke();
+  ctx.restore();
+  // Rio com margens escuras, água em gradiente e reflexos animados.
+  ctx.beginPath();for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.strokeStyle="#173d4c99";ctx.lineWidth=78;ctx.lineCap="round";ctx.stroke();
+  ctx.beginPath();for(let x=0;x<=W;x+=5){const y=riverY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  const waterGrad=ctx.createLinearGradient(0,riverY(W/2)-36,0,riverY(W/2)+36);
+  waterGrad.addColorStop(0,biome.waterDark);waterGrad.addColorStop(.25,biome.water);waterGrad.addColorStop(.62,biome.water);waterGrad.addColorStop(1,biome.waterDark);
+  ctx.strokeStyle=waterGrad;ctx.lineWidth=66;ctx.stroke();
+  ctx.beginPath();for(let x=0;x<=W;x+=5){const y=riverY(x)-7;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.strokeStyle="#ffffff28";ctx.lineWidth=3;ctx.stroke();
   drawRiverEffects();
+  // Ponte com estrutura, tábuas, bordas e sombras.
   const b=bridgeBounds();
-  ctx.fillStyle="#49301e";ctx.fillRect(b.left-7,b.top-5,bridge.width+14,bridge.length+10);
-  ctx.fillStyle=biome.decoration==="snow"?"#c7d5d9":"#ad7740";ctx.fillRect(b.left,b.top,bridge.width,bridge.length);
-  for(let y=b.top+8;y<b.bottom;y+=18){ctx.strokeStyle="#704522";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.left,y);ctx.lineTo(b.right,y);ctx.stroke()}
-  if(biome.decoration==="lava"){
-    ctx.fillStyle="#342b28";ctx.beginPath();ctx.moveTo(610,25);ctx.lineTo(680,25);ctx.lineTo(750,130);ctx.lineTo(555,130);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#ff5b19";ctx.beginPath();ctx.arc(650,78,25,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#ffca39";ctx.beginPath();ctx.arc(650,78,12,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.shadowColor="#07110d99";ctx.shadowBlur=12;ctx.shadowOffsetY=6;
+  const wood=ctx.createLinearGradient(b.left,0,b.right,0);wood.addColorStop(0,"#392516");wood.addColorStop(.18,"#9a6034");wood.addColorStop(.5,"#c08a51");wood.addColorStop(.82,"#89552f");wood.addColorStop(1,"#352116");
+  ctx.fillStyle="#24180f";ctx.fillRect(b.left-8,b.top-6,bridge.width+16,bridge.length+12);
+  ctx.fillStyle=wood;ctx.fillRect(b.left,b.top,bridge.width,bridge.length);ctx.restore();
+  for(let y=b.top+7;y<b.bottom;y+=18){
+    const plank=ctx.createLinearGradient(0,y,0,y+16);plank.addColorStop(0,"#d09a5e");plank.addColorStop(.35,"#ad7543");plank.addColorStop(1,"#704426");
+    ctx.fillStyle=plank;ctx.fillRect(b.left+3,y,bridge.width-6,15);
+    ctx.strokeStyle="#4a2c19";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(b.left+3,y+15);ctx.lineTo(b.right-3,y+15);ctx.stroke();
+    ctx.fillStyle="#f2c88b55";ctx.fillRect(b.left+5,y+2,bridge.width-10,2);
+    ctx.fillStyle="#352315";for(const px of [b.left+8,b.right-8]){ctx.beginPath();ctx.arc(px,y+7,1.5,0,Math.PI*2);ctx.fill()}
   }
-  if(biome.decoration==="snow"){
-    ctx.fillStyle="#e9f8ff";
-    for(let i=0;i<8;i++){const x=i*110+35;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+45,0);ctx.lineTo(x+15,55);ctx.closePath();ctx.fill()}
-  }
-  if(biome.decoration==="cactus"){ctx.fillStyle="#98734a";ctx.fillRect(0,0,W,8)}
 }
 
 function drawTrees(){
   for(const t of trees){
     if(biome.decoration==="cactus"){
-      ctx.fillStyle="#315d35";ctx.fillRect(t.x-5,t.y-14,10,34);ctx.fillRect(t.x-15,t.y-5,10,7);ctx.fillRect(t.x-15,t.y-5,6,17);ctx.fillRect(t.x+5,t.y-1,11,7);ctx.fillRect(t.x+10,t.y-12,6,18);continue;
+      ctx.save();ctx.fillStyle="#183b2a66";ctx.beginPath();ctx.ellipse(t.x+3,t.y+17,15,5,0,0,Math.PI*2);ctx.fill();
+      const cg=ctx.createLinearGradient(t.x-7,0,t.x+7,0);cg.addColorStop(0,"#174d31");cg.addColorStop(.45,"#48a65a");cg.addColorStop(1,"#123b29");
+      ctx.fillStyle=cg;ctx.fillRect(t.x-5,t.y-14,10,34);ctx.fillRect(t.x-15,t.y-5,10,7);ctx.fillRect(t.x-15,t.y-5,6,17);ctx.fillRect(t.x+5,t.y-1,11,7);ctx.fillRect(t.x+10,t.y-12,6,18);ctx.restore();continue;
     }
-    ctx.fillStyle=biome.trunk;ctx.fillRect(t.x-4,t.y,8,14);
-    ctx.fillStyle=biome.tree;ctx.beginPath();ctx.arc(t.x,t.y-5,17,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=biome.tree2;ctx.beginPath();ctx.arc(t.x-7,t.y-11,10,0,Math.PI*2);ctx.fill();
-    if(biome.decoration==="snow"){ctx.fillStyle="#f2fbff";ctx.beginPath();ctx.arc(t.x,t.y-17,8,0,Math.PI*2);ctx.fill()}
+    // Sombra projetada e tronco com iluminação lateral.
+    ctx.save();ctx.fillStyle="#10201866";ctx.beginPath();ctx.ellipse(t.x+5,t.y+10,22,9,.15,0,Math.PI*2);ctx.fill();
+    const trunk=ctx.createLinearGradient(t.x-5,0,t.x+6,0);trunk.addColorStop(0,"#392719");trunk.addColorStop(.45,biome.trunk);trunk.addColorStop(1,"#241b15");
+    ctx.fillStyle=trunk;ctx.fillRect(t.x-4,t.y-2,9,19);
+    ctx.fillStyle="#d2a16b55";ctx.fillRect(t.x-2,t.y,2,13);
+    // Copas em vários volumes sobrepostos, como folhagem vista de cima.
+    const radius=biome.decoration==="snow"?18:19;
+    const canopy=ctx.createRadialGradient(t.x-7,t.y-17,2,t.x,t.y-7,radius+8);
+    canopy.addColorStop(0,biome.tree2);canopy.addColorStop(.62,biome.tree);canopy.addColorStop(1,"#102d20");
+    ctx.fillStyle="#10201855";ctx.beginPath();ctx.ellipse(t.x+4,t.y+1,22,11,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=canopy;ctx.beginPath();ctx.arc(t.x,t.y-7,radius,0,Math.PI*2);ctx.fill();
+    const lobes=[[-9,-13,9], [8,-15,10],[-11,-3,8],[9,-2,9],[0,-20,7]];
+    for(let i=0;i<lobes.length;i++){const q=lobes[i];ctx.fillStyle=i%2?"#ffffff12":"#071d1455";ctx.beginPath();ctx.arc(t.x+q[0],t.y-7+q[1],q[2],0,Math.PI*2);ctx.fill()}
+    ctx.fillStyle="#ffffff20";ctx.beginPath();ctx.ellipse(t.x-7,t.y-17,7,3,-.5,0,Math.PI*2);ctx.fill();
+    if(biome.decoration==="snow"){
+      ctx.fillStyle="#f2fbffdd";ctx.beginPath();ctx.arc(t.x,t.y-17,8,0,Math.PI*2);ctx.arc(t.x-9,t.y-8,5,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
   }
 }
 
 function drawRocks(){
   for(const r of rocks){
-    ctx.fillStyle=biome.rock;ctx.beginPath();ctx.arc(r.x,r.y,r.s,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#ffffff55";ctx.beginPath();ctx.arc(r.x-3,r.y-4,r.s/3,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.fillStyle="#101b1a66";ctx.beginPath();ctx.ellipse(r.x+3,r.y+r.s*.55,r.s*1.1,r.s*.55,.2,0,Math.PI*2);ctx.fill();
+    const stone=ctx.createLinearGradient(r.x-r.s,r.y-r.s,r.x+r.s,r.y+r.s);
+    stone.addColorStop(0,"#e1e5df");stone.addColorStop(.25,biome.rock);stone.addColorStop(.7,"#5e6865");stone.addColorStop(1,"#303a38");
+    ctx.fillStyle=stone;ctx.beginPath();ctx.moveTo(r.x-r.s*.9,r.y-r.s*.15);ctx.lineTo(r.x-r.s*.55,r.y-r.s*.85);ctx.lineTo(r.x+r.s*.25,r.y-r.s);ctx.lineTo(r.x+r.s*.9,r.y-r.s*.35);ctx.lineTo(r.x+r.s*.75,r.y+r.s*.55);ctx.lineTo(r.x-r.s*.35,r.y+r.s*.8);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ffffff35";ctx.beginPath();ctx.ellipse(r.x-r.s*.28,r.y-r.s*.42,r.s*.35,r.s*.18,-.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#17211f55";ctx.lineWidth=1;ctx.stroke();ctx.restore();
   }
 }
 
