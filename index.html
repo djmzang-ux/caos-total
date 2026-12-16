@@ -2150,6 +2150,7 @@ caosSetupSkills();
       totalWins=Math.max(0,Number(data.total_wins)||0);
       bestScore=Math.max(0,Number(data.best_score)||0);
       unlockedEventTitles=Array.isArray(data.event_titles)?data.event_titles.filter(v=>typeof v==="string"&&v.length<=32):[];
+      unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
       upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
       equipmentData={blade:0,boots:0,armor:0,...(data.equipment_data&&typeof data.equipment_data==="object"?data.equipment_data:{})};
       window.caosEquipmentState=equipmentData;renderEquipment();
