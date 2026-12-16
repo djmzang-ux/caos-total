@@ -1793,6 +1793,7 @@ caosSetupSkills();
   let matchStartXP=0;
   let playerAuthToken="";
   let playerAuthRefresh="";
+  let playerAuthUserId="";
   let playerAuthPromise=null;
   const PLAYER_AUTH_KEY="caosTotal_playerAuth_v1";
   const SECURITY_URL=SB_URL+"/functions/v1/caos-security";
@@ -1839,13 +1840,13 @@ caosSetupSkills();
           if(ur.ok)user=await ur.json();
         }
         if(!playerAuthToken||!user||!user.id)return false;
-        playerId=user.id;window.caosPlayerId=playerId;
-        try{localStorage.setItem("caosTotal_playerId",playerId);localStorage.setItem(PLAYER_AUTH_KEY,JSON.stringify({access_token:playerAuthToken,refresh_token:playerAuthRefresh}))}catch(e){}
+        playerAuthUserId=user.id;
+        try{localStorage.setItem(PLAYER_AUTH_KEY,JSON.stringify({access_token:playerAuthToken,refresh_token:playerAuthRefresh}))}catch(e){}
         return true;
       }
       if(saved&&saved.access_token){
         const ur=await fetch(SB_URL+"/auth/v1/user",{headers:{...authHeaders,"Authorization":"Bearer "+saved.access_token}}).catch(()=>null);
-        if(ur&&ur.ok){const user=await ur.json();playerAuthToken=saved.access_token;playerAuthRefresh=saved.refresh_token||"";playerId=user.id;window.caosPlayerId=playerId;return true}
+        if(ur&&ur.ok){const user=await ur.json();playerAuthToken=saved.access_token;playerAuthRefresh=saved.refresh_token||"";playerAuthUserId=user.id;return true}
       }
       if(saved&&saved.refresh_token){
         const rr=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:authHeaders,body:JSON.stringify({refresh_token:saved.refresh_token})}).catch(()=>null);
@@ -1859,12 +1860,13 @@ caosSetupSkills();
   }
   const playerHeaders=()=>({...headers,"Authorization":"Bearer "+(playerAuthToken||SB_KEY)});
   async function savePlayerRecord(){
-    if(!displayName||!window.caosNicknameReady||!playerAuthToken)return false;
+    if(!displayName||!window.caosNicknameReady||!playerAuthToken||!playerAuthUserId)return false;
     try{
+      await callSecurity("link");
       const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
         method:"POST",
         headers:{...playerHeaders(),"Prefer":"resolution=ignore-duplicates,return=minimal"},
-        body:JSON.stringify({player_id:playerId,display_name:displayName,last_seen_at:new Date().toISOString()})
+        body:JSON.stringify({player_id:playerId,auth_user_id:playerAuthUserId,display_name:displayName,last_seen_at:new Date().toISOString()})
       });
       return r.ok;
     }catch(e){return false}
