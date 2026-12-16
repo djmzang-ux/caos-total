@@ -1353,6 +1353,8 @@ function caosDefeatBoss(){
   caosBossRewarded=true;
   addScore(1500);addXP(300,"CHEFÃO DERROTADO!");
   message.textContent="GUARDIÃO DO CAOS DERROTADO! +1500 PONTOS E +300 XP!";
+  if(caosBoss){const defeatedIndex=monsters.indexOf(caosBoss);if(defeatedIndex>=0)monsters.splice(defeatedIndex,1)}
+  caosBoss=null;
   caosNextBossLevel+=10;caosSaveBossMilestone();
 }
 function caosSafePoint(minX,maxX,minY,maxY,avoidPlayer=true){
