@@ -1863,14 +1863,22 @@ caosSetupSkills();
   async function savePlayerRecord(){
     if(!displayName||!window.caosNicknameReady||!playerAuthToken||!playerAuthUserId)return false;
     try{
-      if(!playerIdentityLinked){await callSecurity("link");playerIdentityLinked=true}
-      const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
-        method:"POST",
-        headers:{...playerHeaders(),"Prefer":"resolution=ignore-duplicates,return=minimal"},
-        body:JSON.stringify({player_id:playerId,auth_user_id:playerAuthUserId,display_name:displayName,last_seen_at:new Date().toISOString()})
-      });
-      return r.ok;
-    }catch(e){return false}
+      const data=await callSecurity("link",{display_name:displayName});
+      playerIdentityLinked=!!data.linked;
+      return playerIdentityLinked;
+    }catch(e){console.warn("Não foi possível registrar o jogador:",e.message);return false}
+  }
+  async function syncProfileFromServer(){
+    try{
+      const data=await callSecurity("profile");
+      totalXP=Math.max(0,Number(data.total_xp)||0);
+      totalWins=Math.max(0,Number(data.total_wins)||0);
+      bestScore=Math.max(0,Number(data.best_score)||0);
+      unlockedEventTitles=Array.isArray(data.event_titles)?data.event_titles.filter(v=>typeof v==="string"&&v.length<=32):[];
+      try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
+      saveProfile();updateProfile();
+      return true;
+    }catch(e){console.warn("Não foi possível sincronizar o perfil:",e.message);return false}
   }
   async function callSecurity(action,payload={}){
     if(!playerAuthToken)throw new Error("Autenticação segura indisponível.");
@@ -1910,8 +1918,11 @@ caosSetupSkills();
     const token=secureMatchToken;secureMatchToken="";
     try{
       const data=await callSecurity("finish",{match_token:token,score:Math.max(0,Number(currentScore)||0),xp_delta:Math.max(0,Number(totalXP)-matchStartXP),won:!!won});
-      bestScore=Math.max(bestScore,Number(data.score)||0);
-      totalWins=Math.max(totalWins,Number(data.total_wins)||0);
+      bestScore=Math.max(0,Number(data.score)||0);
+      totalXP=Math.max(0,Number(data.total_xp)||0);
+      totalWins=Math.max(0,Number(data.total_wins)||0);
+      try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
+      saveProfile();updateProfile();
       if(data.event){specialEventProgress=Number(data.event.progress)||specialEventProgress;specialEventClaimed=!!data.event.completed;if(data.event.reward)await applyEventReward(data.event.reward,activeSpecialEvent&&activeSpecialEvent.id||"");updateSpecialEventDisplay()}
       refreshLeaderboard();refreshStats();
       return true;
@@ -2070,9 +2081,11 @@ caosSetupSkills();
     }catch(e){}
   }
   async function heartbeat(){
-    if(!window.caosNicknameReady)return;
-    await savePlayerRecord();
-    try{await fetch(SB_URL+"/rest/v1/game_players?player_id=eq."+encodeURIComponent(playerId),{method:"PATCH",headers:{...playerHeaders(),"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString()})})}catch(e){}
+    if(!window.caosNicknameReady||!playerAuthToken||!playerAuthUserId)return;
+    try{
+      if(!playerIdentityLinked&&!await savePlayerRecord())return;
+      await callSecurity("heartbeat");
+    }catch(e){console.warn("Falha ao atualizar presença online:",e.message)}
   }
   async function refreshStats(){
     try{
@@ -2091,8 +2104,11 @@ caosSetupSkills();
     if(displayName.length>=3){
       window.caosNicknameReady=true;
       nicknameGate.classList.remove("active");
-      if(authReady){await savePlayerRecord();await heartbeat();refreshStats();await startSecureMatch()}
-      else {nicknameFeedback.textContent="Modo offline: ative Anonymous Sign-Ins no Supabase em Authentication > Providers para liberar o ranking protegido.";message.textContent="MODO OFFLINE: ranking protegido aguardando autenticação.";}
+      if(authReady){
+        const registered=await savePlayerRecord();
+        if(registered){await heartbeat();await syncProfileFromServer();refreshStats();await startSecureMatch()}
+        else {message.textContent="NÃO FOI POSSÍVEL VINCULAR SEU PERFIL. Atualize a página e tente novamente.";}
+      }else {nicknameFeedback.textContent="Modo offline: autenticação não disponível. O ranking e a presença online não serão atualizados.";message.textContent="MODO OFFLINE: ranking protegido aguardando autenticação.";}
     }else{
       window.caosNicknameReady=false;
       nicknameGate.classList.add("active");
