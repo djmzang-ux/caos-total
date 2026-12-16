@@ -1324,6 +1324,234 @@ window.CaosTotalAPI={
   updateMonster:()=>false
 };
 
+
+// ============================================================
+// EXPANSÃO CAOS TOTAL: CHEFÃO, PASSAGENS, HABILIDADES E CLIMA
+// ============================================================
+let caosBoss=null;
+let caosSecretPassages=[];
+let caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
+let caosCycleFrame=0;
+let caosWeather="clear";
+let caosWeatherTimer=0;
+let caosRain=[];
+let caosBossRewarded=false;
+
+function caosLevel(){try{return getLevelInfo().level||1}catch(e){return 1}}
+function caosSafePoint(minX,maxX,minY,maxY,avoidPlayer=true){
+  for(let i=0;i<180;i++){
+    const x=random(minX,maxX),y=random(minY,maxY);
+    if(!canMoveTo(x,y))continue;
+    if(Math.abs(y-riverY(x))<42)continue;
+    if(avoidPlayer&&distance(x,y,player.x,player.y)<135)continue;
+    if(distance(x,y,core.x,core.y)<65||distance(x,y,exit.x,exit.y)<65)continue;
+    return {x,y};
+  }
+  return {x:Math.max(40,Math.min(W-40,(minX+maxX)/2)),y:Math.max(60,Math.min(H-40,(minY+maxY)/2))};
+}
+function caosCreatePassages(){
+  caosSecretPassages=[];
+  if(Math.random()<0.82){
+    const a=caosSafePoint(75,W-75,85,H-85);
+    let b=caosSafePoint(75,W-75,85,H-85);
+    for(let i=0;i<50&&distance(a.x,a.y,b.x,b.y)<230;i++)b=caosSafePoint(75,W-75,85,H-85);
+    caosSecretPassages.push({a,b,used:false});
+  }
+  if(Math.random()<0.35){
+    const a=caosSafePoint(75,W-75,85,H-85);
+    caosSecretPassages.push({a,b:null,used:false,reward:true});
+  }
+}
+function caosMakeBoss(){
+  const p=caosSafePoint(480,W-55,90,H-70);
+  caosBoss={
+    name:"GUARDIÃO DO CAOS",kind:"caosBoss",x:p.x,y:p.y,spawnX:p.x,spawnY:p.y,
+    r:29,speed:0.72,health:20,maxHealth:20,alive:true,respawnTimer:0,
+    hitFlash:0,knockbackX:0,knockbackY:0,color:"#ef4444",darkColor:"#641b24",
+    attackPulse:0,active:false
+  };
+  caosBossRewarded=false;
+  monsters.push(caosBoss);
+}
+function caosDrawBoss(){
+  if(!caosBoss||!caosBoss.alive||!caosBoss.active)return;
+  const b=caosBoss;
+  ctx.save();
+  ctx.fillStyle="#251018";ctx.beginPath();ctx.ellipse(b.x,b.y+19,32,11,0,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor="#ff3b30";ctx.shadowBlur=22;
+  ctx.fillStyle=b.hitFlash>0?"#fff": "#991b1b";
+  ctx.beginPath();ctx.arc(b.x,b.y,31,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#ef4444";ctx.beginPath();ctx.arc(b.x,b.y,25,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#fef3c7";ctx.beginPath();ctx.moveTo(b.x-19,b.y-17);ctx.lineTo(b.x-29,b.y-37);ctx.lineTo(b.x-7,b.y-25);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(b.x+19,b.y-17);ctx.lineTo(b.x+29,b.y-37);ctx.lineTo(b.x+7,b.y-25);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(b.x-9,b.y-5,4,0,Math.PI*2);ctx.arc(b.x+9,b.y-5,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#111";ctx.fillRect(b.x-30,b.y-43,60,7);
+  ctx.fillStyle="#facc15";ctx.fillRect(b.x-30,b.y-43,60*(b.health/b.maxHealth),7);
+  ctx.fillStyle="#fff";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("CHEFÃO: GUARDIÃO DO CAOS",b.x,b.y-50);
+  ctx.restore();ctx.textAlign="left";
+}
+function caosUpdateBoss(b){
+  if(!coreCollected)return;
+  if(!b.active){b.active=true;message.textContent="⚠ O GUARDIÃO DO CAOS DESPERTOU!";playSound("warning")}
+  if(!b.alive)return;
+  if(b.hitFlash>0)b.hitFlash--;
+  const dx=player.x-b.x,dy=player.y-b.y,d=Math.hypot(dx,dy)||1;
+  b.attackPulse++;
+  const speed=b.speed*(caosWeather==="storm"?1.12:1);
+  const nx=b.x+dx/d*speed,ny=b.y+dy/d*speed;
+  if(canMoveTo(nx,b.y))b.x=nx;
+  if(canMoveTo(b.x,ny))b.y=ny;
+  if(d<player.r+b.r+5&&b.attackPulse%45===0)endGame(false);
+}
+function caosDrawPassages(){
+  for(const p of caosSecretPassages){
+    for(const q of [p.a,p.b].filter(Boolean)){
+      const near=distance(player.x,player.y,q.x,q.y)<95;
+      ctx.save();ctx.shadowColor="#a855f7";ctx.shadowBlur=near?22:10;
+      ctx.fillStyle="#261044";ctx.beginPath();ctx.ellipse(q.x,q.y,17,23,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#c084fc";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(q.x,q.y,14,20,0,0,Math.PI*2);ctx.stroke();
+      if(near){ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("PASSAGEM",q.x,q.y-29)}
+      ctx.restore();
+    }
+  }
+}
+function caosUsePassage(){
+  for(const p of caosSecretPassages){
+    const points=[p.a,p.b].filter(Boolean);
+    for(let i=0;i<points.length;i++){
+      const q=points[i];
+      if(distance(player.x,player.y,q.x,q.y)<27){
+        if(p.b){
+          const dest=q===p.a?p.b:p.a;
+          player.x=dest.x;player.y=dest.y;
+          createParticles(q.x,q.y,"#c084fc",24);createParticles(dest.x,dest.y,"#c084fc",24);
+          message.textContent="PASSAGEM SECRETA! VOCÊ ENCONTROU UM ATALHO!";
+          playSound("event");
+        }else if(!p.used){
+          p.used=true;addScore(150);addXP(35,"SEGREDO DESCOBERTO!");
+          createParticles(q.x,q.y,"#facc15",28);message.textContent="CÂMARA SECRETA! +150 PONTOS E +35 XP!";
+        }
+        return;
+      }
+    }
+  }
+}
+function caosAddButton(id,label,color){
+  const controls=document.getElementById("controls");
+  if(!controls||document.getElementById(id))return;
+  const btn=document.createElement("button");btn.id=id;btn.type="button";btn.textContent=label;
+  btn.style.cssText="min-width:74px;padding:12px 9px;border:2px solid "+color+";border-radius:14px;background:#172033;color:white;font-weight:800;font-size:11px;touch-action: manipulation;box-shadow:0 3px 10px #0006;";
+  controls.appendChild(btn);return btn;
+}
+function caosSetupSkills(){
+  const dash=caosAddButton("skillDash","ESQUIVA","#38bdf8");
+  const shield=caosAddButton("skillShield","ESCUDO","#4ade80");
+  const burst=caosAddButton("skillBurst","EXPLOSÃO","#f97316");
+  if(dash)dash.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<5){message.textContent="ESQUIVA DESBLOQUEADA NO NÍVEL 5!";return}if(caosSkillState.dashCooldown>0)return;caosSkillState.dash=18;caosSkillState.dashCooldown=300;createParticles(player.x,player.y,"#38bdf8",18);message.textContent="ESQUIVA ATIVADA!"});
+  if(shield)shield.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<10){message.textContent="ESCUDO DESBLOQUEADO NO NÍVEL 10!";return}if(caosSkillState.shieldCooldown>0)return;caosSkillState.shield=240;caosSkillState.shieldCooldown=720;playSound("core");message.textContent="ESCUDO ATIVADO POR 4 SEGUNDOS!"});
+  if(burst)burst.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<15){message.textContent="EXPLOSÃO DESBLOQUEADA NO NÍVEL 15!";return}if(caosSkillState.burstCooldown>0)return;caosSkillState.burstCooldown=900;let hits=0;for(const m of monsters){if(m.alive&&distance(player.x,player.y,m.x,m.y)<125){m.health-=3;m.hitFlash=12;hits++;if(m.health<=0){m.alive=false;m.respawnTimer=m===caosBoss?999999:480;if(m===caosBoss){if(!caosBossRewarded){caosBossRewarded=true;addScore(1500);addXP(300,"CHEFÃO DERROTADO!");message.textContent="GUARDIÃO DERROTADO! RECOMPENSA ÉPICA!";}}else{addScore(100);addXP(25,"MONSTRO DERROTADO!")}}}}createParticles(player.x,player.y,"#fb923c",55);message.textContent=hits?"EXPLOSÃO! "+hits+" INIMIGO(S) ATINGIDO(S)!":"EXPLOSÃO! NENHUM INIMIGO NO ALCANCE."});
+}
+function caosDrawSkills(){
+  if(caosSkillState.shield>0){
+    ctx.save();ctx.strokeStyle="#86efac";ctx.lineWidth=4;ctx.shadowColor="#4ade80";ctx.shadowBlur=18;
+    ctx.beginPath();ctx.arc(player.x,player.y,player.r+13,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if(caosSkillState.dash>0){
+    ctx.save();ctx.globalAlpha=.45;ctx.strokeStyle="#7dd3fc";ctx.lineWidth=5;ctx.beginPath();ctx.arc(player.x,player.y,player.r+8,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+}
+function caosUpdateClimate(){
+  caosCycleFrame++;caosWeatherTimer++;
+  if(caosWeatherTimer>1800){caosWeatherTimer=0;caosWeather=["clear","rain","storm","fog"][Math.floor(Math.random()*4)];message.textContent=({clear:"O TEMPO ABRIU.",rain:"CHUVA FORTE! O CENÁRIO FICOU ESCORREGADIO.",storm:"TEMPESTADE! CUIDADO COM A VISIBILIDADE.",fog:"NEBLINA DENSA! FIQUE ATENTO!"})[caosWeather]}
+  if(caosWeather==="rain"||caosWeather==="storm"){
+    if(caosRain.length<95)caosRain.push({x:random(0,W),y:random(-20,H),v:random(5,9)});
+  }
+  for(let i=caosRain.length-1;i>=0;i--){const r=caosRain[i];r.x-=2;r.y+=r.v;if(r.y>H+10){caosRain.splice(i,1)}}
+  if(caosWeather==="clear"||caosWeather==="fog")caosRain=[];
+}
+function caosDrawClimate(){
+  const day=(Math.sin(caosCycleFrame/1800*Math.PI*2)+1)/2;
+  const darkness=0.48*(1-day);
+  ctx.save();
+  if(darkness>0.04){const g=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,460);g.addColorStop(0,"rgba(5,10,30,"+(darkness*.12)+")");g.addColorStop(1,"rgba(3,7,25,"+darkness+")");ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  if(caosWeather==="fog"){ctx.fillStyle="rgba(190,205,195,0.30)";ctx.fillRect(0,0,W,H)}
+  if(caosWeather==="storm"){ctx.fillStyle="rgba(15,25,45,0.20)";ctx.fillRect(0,0,W,H);if(caosCycleFrame%260<3){ctx.fillStyle="rgba(220,235,255,0.22)";ctx.fillRect(0,0,W,H)}}
+  if(caosWeather==="rain"||caosWeather==="storm"){
+    ctx.strokeStyle="rgba(190,220,255,0.65)";ctx.lineWidth=1.5;
+    for(const r of caosRain){ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-4,r.y+12);ctx.stroke()}
+  }
+  ctx.restore();
+  ctx.save();ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="bold 10px Arial";ctx.textAlign="right";
+  const phase=day>.68?"DIA":(day<.32?"NOITE":"ENTARDECER");
+  ctx.fillText(phase+" • "+({clear:"LIMPO",rain:"CHUVA",storm:"TEMPESTADE",fog:"NEBLINA"})[caosWeather],W-12,H-12);ctx.restore();
+}
+// Reposiciona os objetivos em cada mapa mantendo o núcleo antes do rio e a saída depois da ponte.
+const caosOriginalGenerateMap=generateMap;
+generateMap=function(){
+  if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
+  caosOriginalGenerateMap();
+  core.x=random(185,485);core.y=random(95,295);
+  exit.x=random(690,W-42);exit.y=random(415,H-42);
+  // Recalcula a rota principal para ligar os objetivos às duas margens da ponte.
+  const by=riverY(bridge.x),top=by-78,bottom=by+78;
+  routePoints=[{x:player.x,y:player.y},{x:core.x,y:core.y},{x:bridge.x,y:top},{x:bridge.x,y:bottom},{x:exit.x,y:exit.y}];
+  caosCreatePassages();
+  caosMakeBoss();
+  caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];
+  caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
+};
+const caosOriginalMovePlayer=movePlayer;
+movePlayer=function(){
+  const oldSpeed=player.speed;
+  if(caosSkillState.dash>0){player.speed=oldSpeed*3.2;caosSkillState.dash--}
+  caosOriginalMovePlayer();
+  player.speed=oldSpeed;
+};
+const caosOriginalMoveMonster=moveMonster;
+moveMonster=function(m){
+  if(m===caosBoss){caosUpdateBoss(m);return}
+  caosOriginalMoveMonster(m);
+};
+const caosOriginalDrawMonster=drawMonster;
+drawMonster=function(m){if(m===caosBoss)return;caosOriginalDrawMonster(m)};
+const caosOriginalAttack=attack;
+attack=function(){
+  const before=caosBoss&&caosBoss.health;
+  caosOriginalAttack();
+  if(caosBoss&&caosBoss.active&&caosBoss.alive&&distance(player.x,player.y,caosBoss.x,caosBoss.y)<=player.r+caosBoss.r+48&&player.attackCooldown===28){
+    caosBoss.health--;caosBoss.hitFlash=10;createParticles(caosBoss.x,caosBoss.y,"#f87171",12);
+    if(caosBoss.health<=0){caosBoss.alive=false;if(!caosBossRewarded){caosBossRewarded=true;addScore(1500);addXP(300,"CHEFÃO DERROTADO!");message.textContent="GUARDIÃO DO CAOS DERROTADO! +1500 PONTOS E +300 XP!"}}
+    else message.textContent="CHEFÃO ATINGIDO! VIDA: "+caosBoss.health+"/"+caosBoss.maxHealth;
+  }
+};
+const caosOriginalEndGame=endGame;
+endGame=function(won){
+  if(!won&&caosSkillState.shield>0){caosSkillState.shield=0;createParticles(player.x,player.y,"#86efac",35);message.textContent="O ESCUDO BLOQUEOU UM ATAQUE!";return}
+  caosOriginalEndGame(won);
+};
+const caosOriginalUpdateGame=updateGame;
+updateGame=function(){
+  if(!gameOver&&!victory){
+    if(caosSkillState.dashCooldown>0)caosSkillState.dashCooldown--;
+    if(caosSkillState.shield>0)caosSkillState.shield--;
+    if(caosSkillState.shieldCooldown>0)caosSkillState.shieldCooldown--;
+    if(caosSkillState.burstCooldown>0)caosSkillState.burstCooldown--;
+    caosUpdateClimate();
+    caosUsePassage();
+  }
+  caosOriginalUpdateGame();
+};
+const caosOriginalDraw=draw;
+draw=function(){
+  caosOriginalDraw();
+  caosDrawPassages();
+  caosDrawBoss();
+  caosDrawSkills();
+  caosDrawClimate();
+};
+caosSetupSkills();
+
 // PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
 loop();
