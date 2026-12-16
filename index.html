@@ -1326,9 +1326,9 @@ document.getElementById("action").addEventListener("pointerdown",e=>{
 });
 
 // BOTÃO DE RENASCER / JOGAR NOVAMENTE
-restartButton.addEventListener("click",e=>{
+restartButton.addEventListener("pointerdown",e=>{
   e.preventDefault();e.stopPropagation();
-  if(gameOver||victory)restartGame();
+  restartGame();
 });
 
 // TECLADO PARA TESTES
