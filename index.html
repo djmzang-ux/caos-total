@@ -1209,15 +1209,28 @@ function endGame(won){
 }
 
 function restartGame(){
-  gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;meteors=[];particles=[];keys={};resetJoystick();
-  currentScore=0;victoryBonusGiven=false;generateMap();
-  player.facingX=1;player.facingY=0;player.attackCooldown=0;player.attackAnimation=0;
+  // Reinício completo sem recarregar a página.
+  gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;
+  meteors=[];particles=[];keys={};resetJoystick();
+  currentScore=0;victoryBonusGiven=false;
+  generateMap();
+  player.attackCooldown=0;player.attackAnimation=0;
+  player.facingX=1;player.facingY=0;
   for(const monster of monsters){
-    monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
-    if(monster.kind==="saltador"){monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80}
+    monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;
+    monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
+    if(monster.kind==="saltador"){
+      monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80;
+    }
+    if(monster.kind==="caosBoss"){monster.active=false;monster.attackPulse=0;}
   }
+  specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
+  eventHazards=[];eventTreasure=null;eventFlash=0;
+  restartButton.textContent="RENASCER";
   restartPanel.classList.remove("show");
   message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
+  updateProfile();
+  draw();
 }
 
 function drawEventStatus(){
@@ -1313,8 +1326,9 @@ document.getElementById("action").addEventListener("pointerdown",e=>{
 });
 
 // BOTÃO DE RENASCER / JOGAR NOVAMENTE
-restartButton.addEventListener("pointerdown",e=>{
-  e.preventDefault();e.stopPropagation();restartGame();
+restartButton.addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();
+  if(gameOver||victory)restartGame();
 });
 
 // TECLADO PARA TESTES
