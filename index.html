@@ -541,6 +541,7 @@ let rocks=[];
 let decorations=[];
 let routePoints=[];
 let branchPaths=[];
+let mapTreasures=[];
 let mapLayout=null;
 let environmentParticles=[];
 let environmentWind=0;
@@ -644,6 +645,7 @@ function generateMap(){
   const bridgeBottom=bridgeY+78;
   routePoints=[{x:player.x,y:player.y}];
   branchPaths=[];
+  mapTreasures=[];
 
   // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
   function addWindingLeg(from,to,amplitude,steps){
@@ -686,6 +688,19 @@ function generateMap(){
     const end={x:Math.max(35,Math.min(W-35,mid.x+Math.cos(angle)*length)),y:Math.max(55,Math.min(H-35,mid.y+Math.sin(angle)*length))};
     if(Math.abs(end.y-riverY(end.x))<48)end.y=riverY(end.x)+(end.y<riverY(end.x)?-58:58);
     branchPaths.push([mid,{x:Math.max(35,Math.min(W-35,mid.x+(end.x-mid.x)*0.55)),y:Math.max(55,Math.min(H-35,mid.y+(end.y-mid.y)*0.55))},end]);
+  }
+
+  // Algumas trilhas laterais escondem baús de exploração em locais diferentes a cada partida.
+  const treasureCount=branchPaths.length>=3&&Math.random()<0.72?2:(branchPaths.length>0&&Math.random()<0.78?1:0);
+  const shuffledBranches=branchPaths.slice().sort(()=>Math.random()-0.5);
+  for(let i=0;i<treasureCount;i++){
+    const branch=shuffledBranches[i];
+    let point={x:branch[2].x,y:branch[2].y};
+    if(Math.abs(point.y-riverY(point.x))<52)point.y=riverY(point.x)+(point.y<riverY(point.x)?-62:62);
+    point.x=Math.max(42,Math.min(W-42,point.x));
+    point.y=Math.max(62,Math.min(H-42,point.y));
+    if(distance(point.x,point.y,core.x,core.y)<65||distance(point.x,point.y,exit.x,exit.y)<65||distance(point.x,point.y,player.x,player.y)<90)continue;
+    mapTreasures.push({x:point.x,y:point.y,claimed:false});
   }
 
   trees=[];rocks=[];decorations=[];
@@ -1291,6 +1306,17 @@ function updateGame(){
   if(player.attackCooldown>0)player.attackCooldown--;
   if(player.attackAnimation>0)player.attackAnimation--;
   movePlayer();
+  for(let i=mapTreasures.length-1;i>=0;i--){
+    const chest=mapTreasures[i];
+    if(!chest.claimed&&distance(player.x,player.y,chest.x,chest.y)<player.r+23){
+      chest.claimed=true;
+      addScore(180);addXP(60,"TESOURO EXPLORADO!");
+      if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("chests",1);
+      createParticles(chest.x,chest.y,"#facc15",28);playSound("core");
+      message.textContent="TESOURO ENCONTRADO! +180 PONTOS E +60 XP!";
+      mapTreasures.splice(i,1);
+    }
+  }
   if(window.CaosTotalAPI)window.CaosTotalAPI.sync();
   for(const monster of monsters){
     if(window.CaosTotalAPI)window.CaosTotalAPI.prepareMonster(monster);
@@ -1394,6 +1420,22 @@ function drawEventStatus(){
   ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
 }
 
+function drawMapTreasures(){
+  for(const chest of mapTreasures){
+    if(chest.claimed)continue;
+    const x=chest.x,y=chest.y;
+    ctx.save();
+    ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(x+2,y+13,20,7,0,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor="#fbbf24";ctx.shadowBlur=13;
+    ctx.fillStyle="#78350f";ctx.fillRect(x-14,y-8,28,19);
+    ctx.fillStyle="#d97706";ctx.fillRect(x-16,y-13,32,8);
+    ctx.fillStyle="#facc15";ctx.fillRect(x-2,y-7,4,17);
+    ctx.strokeStyle="#fde68a";ctx.lineWidth=1.5;ctx.strokeRect(x-14,y-8,28,19);
+    ctx.shadowBlur=0;ctx.fillStyle="#fff7cc";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("TESOURO",x,y-19);
+    ctx.restore();
+  }
+}
+
 function drawTreasureChest(){
   if(!eventTreasure)return;
   const x=eventTreasure.x,y=eventTreasure.y;
@@ -1418,7 +1460,7 @@ function drawFinalResult(){
 }
 
 function draw(){
-  drawBackground();drawTrees();drawRocks();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  drawBackground();drawTrees();drawRocks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
