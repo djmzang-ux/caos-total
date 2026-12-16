@@ -14,7 +14,7 @@ button{background:#176b49;border:1px solid #38b879;font-weight:bold;cursor:point
 small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row select{max-width:58%}.note{font-size:12px;color:#9fb0bd}.tag{display:inline-block;background:#28445a;border-radius:20px;padding:5px 9px;font-size:11px}
 .player-entry{background:#10202d;border:1px solid #355066;border-radius:10px;padding:12px;margin:9px 0;font-size:13px;line-height:1.55}
 .player-entry strong{font-size:15px;color:#9ff2c4}.player-meta{color:#b8c5d1;font-size:12px}
-.player-entry button{margin-top:8px}.player-detail-title{font-size:16px;color:#9ff2c4;font-weight:bold;margin-bottom:8px}.player-entry .detail-line{margin:5px 0;color:#d7e2eb}
+.player-entry button{margin-top:8px}.player-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.player-actions button{margin:0;font-size:12px}.player-actions .danger{grid-column:1/-1}.player-detail-title{font-size:16px;color:#9ff2c4;font-weight:bold;margin-bottom:8px}.player-entry .detail-line{margin:5px 0;color:#d7e2eb}
 .player-pages{display:grid;grid-template-columns:1fr 1fr;gap:8px}.player-pages button{margin:8px 0}
 </style>
 </head>
@@ -52,6 +52,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
         <input id="playerSearch" type="search" maxlength="40" placeholder="Digite parte do nome">
         <button id="searchPlayers" class="secondary">PESQUISAR</button>
         <button id="refreshPlayers" class="secondary">ATUALIZAR LISTA</button>
+        <p class="note">Perfis sem nome aparecem como “Sem nome”. Bloquear impede novas partidas. A exclusão fica disponível apenas para registros sem conta vinculada e remove também o histórico desse perfil.</p>
         <div id="registeredPlayersList" class="note">Toque em atualizar para carregar os jogadores.</div>
         <div id="playerDetailPanel" class="player-entry hidden" aria-live="polite"></div>
         <div class="player-pages"><button id="playersPrev" class="secondary" disabled>ANTERIOR</button><button id="playersNext" class="secondary" disabled>PRÓXIMA</button></div>
@@ -238,11 +239,17 @@ function renderRegisteredPlayers(rows){
  }else rows.forEach(p=>{
   const item=document.createElement("div");item.className="player-entry";
   const name=document.createElement("strong");name.textContent=p.display_name||"Sem nome";item.appendChild(name);
-  const status=document.createElement("span");status.className="tag";status.textContent=p.linked?"VINCULADO":"PENDENTE";item.appendChild(status);
+  const status=document.createElement("span");status.className="tag";status.textContent=p.is_blocked?"BLOQUEADO":(p.linked?"VINCULADO":"PENDENTE");item.appendChild(status);
   const meta=document.createElement("div");meta.className="player-meta";
   meta.textContent="Nível "+p.player_level+" • Melhor pontuação: "+p.best_score+" • Vitórias: "+p.total_wins+"\nCadastro: "+formatPlayerDate(p.first_seen_at)+" • Última atividade: "+formatPlayerDate(p.last_seen_at);
   meta.style.whiteSpace="pre-line";item.appendChild(meta);
   const detail=document.createElement("button");detail.className="secondary";detail.textContent="VER HISTÓRICO";detail.onclick=action(()=>loadPlayerDetail(p.player_id));item.appendChild(detail);
+  const actions=document.createElement("div");actions.className="player-actions";
+  const toggle=document.createElement("button");toggle.className=p.is_blocked?"secondary":"danger";toggle.textContent=p.is_blocked?"DESBLOQUEAR":"BLOQUEAR";
+  toggle.onclick=action(async()=>{let reason="";if(!p.is_blocked){reason=prompt("Motivo do bloqueio (opcional):","")||"";if(!confirm("Bloquear "+(p.display_name||"este jogador")+"?"))return;}else if(!confirm("Desbloquear "+(p.display_name||"este jogador")+"?"))return;await moderatePlayer(p.player_id,p.is_blocked?"unblock":"block",reason);await loadRegisteredPlayers();});
+  actions.appendChild(toggle);
+  if(!p.linked){const del=document.createElement("button");del.className="danger";del.textContent="EXCLUIR REGISTRO";del.onclick=action(async()=>{if(!confirm("Excluir permanentemente o registro "+(p.display_name||"Sem nome")+" e todo o histórico deste perfil? Esta ação não pode ser desfeita."))return;await moderatePlayer(p.player_id,"delete");$("playerDetailPanel").classList.add("hidden");await loadRegisteredPlayers();});actions.appendChild(del);}
+  item.appendChild(actions);
   list.appendChild(item);
  });
  $("registeredPlayersTotal").textContent=registeredPlayersTotal.toLocaleString("pt-BR");
@@ -264,6 +271,10 @@ async function loadRegisteredPlayers(){
  registeredPlayersTotal=Number(data.total)||0;
  renderRegisteredPlayers(Array.isArray(data.players)?data.players:[]);
 }
+async function moderatePlayer(playerId,mode,reason=""){
+ const r=await fetch(URL+"/functions/v1/caos-security",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"admin_player_moderate",target_player_id:playerId,mode,reason}),cache:"no-store"});
+ const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Não foi possível concluir a ação administrativa.");
+}
 async function loadPlayerDetail(playerId){
  const panel=$("playerDetailPanel");panel.classList.remove("hidden");panel.textContent="Carregando histórico...";
  const r=await fetch(URL+"/functions/v1/caos-security",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"admin_player_detail",target_player_id:playerId}),cache:"no-store"});
@@ -273,7 +284,8 @@ async function loadPlayerDetail(playerId){
  const lines=[
   "Cadastro: "+formatPlayerDate(p.first_seen_at),
   "Última atividade: "+formatPlayerDate(p.last_seen_at),
-  "Situação: "+(p.linked?"Vinculado":"Pendente"),
+  "Situação: "+(p.is_blocked?"BLOQUEADO":(p.linked?"Vinculado":"Pendente")),
+  "Motivo do bloqueio: "+(p.blocked_reason||"—"),
   "Nível: "+p.player_level+" • XP total: "+p.total_xp,
   "Melhor pontuação: "+p.best_score+" • Vitórias: "+p.total_wins,
   "Vitórias recentes: "+(p.recent_wins.length?p.recent_wins.map(x=>formatPlayerDate(x.started_at)).join(" | "):"Nenhuma registrada"),
