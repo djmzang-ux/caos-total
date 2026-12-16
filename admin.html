@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#0e1720;color:#f8fafc;font-family:Arial,sans-serif}
 main{max-width:620px;margin:0 auto}h1{font-size:26px;letter-spacing:2px;margin:8px 0}h2{font-size:17px;margin:0 0 14px}
 p{color:#b8c5d1;line-height:1.5;font-size:13px}.card{background:#172635;border:1px solid #355066;border-radius:15px;padding:17px;margin:14px 0}
-input,select,button{width:100%;min-height:46px;border-radius:9px;border:1px solid #536b7e;background:#0e1b28;color:white;padding:10px;font-size:15px;margin:5px 0}
+input,select,textarea,button{width:100%;min-height:46px;border-radius:9px;border:1px solid #536b7e;background:#0e1b28;color:white;padding:10px;font-size:15px;margin:5px 0}textarea{min-height:76px;resize:vertical;font-family:Arial,sans-serif}
 button{background:#176b49;border:1px solid #38b879;font-weight:bold;cursor:pointer}button.secondary{background:#263b4e;border-color:#536b7e}button.danger{background:#8c2f2f;border-color:#e36a6a}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{padding:10px;border-radius:9px;background:#102e26;color:#9ff2c4;font-size:13px;margin:8px 0}
 small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row select{max-width:58%}.note{font-size:12px;color:#9fb0bd}.tag{display:inline-block;background:#28445a;border-radius:20px;padding:5px 9px;font-size:11px}
@@ -55,6 +55,32 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <div id="boostStatus" class="note">Bônus desligado.</div>
     </div>
     <div class="card">
+    <div class="card">
+      <h2>🌟 Evento especial e recompensas</h2>
+      <p>Crie um desafio temporário para todos os jogadores. O jogo acompanha a meta e entrega a recompensa quando cada pessoa concluir.</p>
+      <label for="eventTitle">Nome do evento</label>
+      <input id="eventTitle" maxlength="45" value="Desafio do CAOS" placeholder="Ex.: Caçadores de Chefões">
+      <label for="eventDescription">Descrição para os jogadores</label>
+      <textarea id="eventDescription" maxlength="140">Derrote chefões e conquiste uma recompensa exclusiva!</textarea>
+      <label for="eventObjective">Objetivo</label>
+      <select id="eventObjective"><option value="score">Acumular pontuação</option><option value="wins">Vencer partidas</option><option value="bosses">Derrotar chefões</option><option value="levels">Subir níveis</option><option value="chests">Encontrar baús misteriosos</option></select>
+      <label for="eventTarget">Meta para concluir</label>
+      <input id="eventTarget" type="number" min="1" max="1000000" value="3">
+      <label for="eventDuration">Duração do evento</label>
+      <select id="eventDuration"><option value="1">1 hora</option><option value="2">2 horas</option><option value="6">6 horas</option><option value="12">12 horas</option><option value="24" selected>24 horas</option><option value="48">48 horas</option><option value="72">72 horas</option></select>
+      <label for="eventRewardType">Tipo de recompensa</label>
+      <select id="eventRewardType"><option value="xp">XP extra</option><option value="title">Título exclusivo</option></select>
+      <label for="eventRewardXP">Quantidade de XP (se escolher XP)</label>
+      <input id="eventRewardXP" type="number" min="1" max="100000" value="500">
+      <label for="eventRewardTitle">Nome do título (se escolher título)</label>
+      <input id="eventRewardTitle" maxlength="32" value="Campeão do Evento">
+      <button id="activateSpecialEvent">LANÇAR EVENTO PARA TODOS</button>
+      <button id="disableSpecialEvent" class="secondary">ENCERRAR EVENTO</button>
+      <div class="status" id="eventStatus">Nenhum evento especial configurado.</div>
+      <div class="grid"><div><small>Participantes</small><h2 id="eventParticipants">—</h2></div><div><small>Concluíram</small><h2 id="eventCompleted">—</h2></div></div>
+      <small>Progresso dos jogadores (atualizado automaticamente)</small>
+      <div id="eventProgressList" class="note">Nenhum progresso para mostrar.</div>
+    </div>
       <h2>🛠️ Manutenção e testes</h2>
       <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
       <input id="maintenanceMessage" maxlength="120" value="CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
@@ -107,12 +133,53 @@ async function loadSettings(){
  const active=settings.xp_multiplier===2&&settings.xp_boost_until&&Date.parse(settings.xp_boost_until)>Date.now();
  $("boostStatus").textContent=active?"2X XP ativo até "+new Date(settings.xp_boost_until).toLocaleString("pt-BR"):"Bônus de XP desligado.";
  $("maintenanceStatus").textContent=settings.maintenance_mode?"PAUSA GLOBAL ATIVA":"Jogo funcionando normalmente.";
+ renderSpecialEventAdmin();
+ await loadEventProgress();
 }
 async function update(patch){
  const r=await fetch(URL+"/rest/v1/game_control_settings?id=eq.true",{method:"PATCH",headers:{...headers(),"Prefer":"return=representation"},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
  if(!r.ok)throw new Error("Falha ao salvar. Confira se seu e-mail já foi autorizado como ADM.");
  const rows=await r.json();if(!rows.length)throw new Error("Sua conta ainda não foi liberada como administradora. Envie o e-mail cadastrado ao responsável pelo jogo.");
  await loadSettings();
+}
+function renderSpecialEventAdmin(){
+ const ev=settings&&settings.special_event;
+ if(!ev||!ev.id){$("eventStatus").textContent="Nenhum evento especial configurado.";return}
+ const active=!!ev.enabled&&Date.parse(ev.ends_at)>Date.now();
+ const objective=({score:"pontuação",wins:"vitórias",bosses:"chefões",levels:"níveis",chests:"baús"})[ev.objective]||ev.objective;
+ const reward=ev.reward_type==="title"?"Título: "+(ev.reward_title||"Exclusivo"):(Number(ev.reward_xp)||0)+" XP";
+ $("eventStatus").textContent=(active?"EVENTO ATIVO":"Evento encerrado ou expirado")+" • "+(ev.title||"Desafio")+" • Meta: "+ev.target+" "+objective+" • Prêmio: "+reward+" • Termina: "+new Date(ev.ends_at).toLocaleString("pt-BR");
+ $("disableSpecialEvent").disabled=!active;
+}
+async function loadEventProgress(){
+ const ev=settings&&settings.special_event;
+ if(!ev||!ev.id){$("eventParticipants").textContent="0";$("eventCompleted").textContent="0";$("eventProgressList").textContent="Nenhum evento ativo.";return}
+ try{
+  const q="?select=progress,completed_at,game_players(display_name)&event_id=eq."+encodeURIComponent(ev.id)+"&order=progress.desc&limit=50";
+  const r=await fetch(URL+"/rest/v1/game_special_event_progress"+q,{headers:headers(),cache:"no-store"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const rows=await r.json();
+  $("eventParticipants").textContent=rows.length.toLocaleString("pt-BR");
+  $("eventCompleted").textContent=rows.filter(x=>!!x.completed_at).length.toLocaleString("pt-BR");
+  $("eventProgressList").textContent=rows.length?rows.slice(0,10).map((x,i)=>(i+1)+". "+((x.game_players&&x.game_players.display_name)||"Jogador")+" — "+Number(x.progress||0)+"/"+Number(ev.target||0)+(x.completed_at?" ✓":"")).join("  •  "):"Ainda não há participantes.";
+ }catch(e){$("eventProgressList").textContent="Não foi possível carregar o progresso agora."}
+}
+async function createSpecialEvent(){
+ const title=$("eventTitle").value.trim(),description=$("eventDescription").value.trim();
+ const target=Math.max(1,Math.min(1000000,Number($("eventTarget").value)||0));
+ const rewardType=$("eventRewardType").value;
+ if(title.length<3||!target){alert("Informe um nome e uma meta válida para o evento.");return}
+ if(rewardType==="title"&&$("eventRewardTitle").value.trim().length<3){alert("Informe o nome do título exclusivo.");return}
+ const now=Date.now(),duration=Number($("eventDuration").value)||24;
+ const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"event-"+now+"-"+Math.random().toString(36).slice(2,9);
+ const ev={id,title,description,objective:$("eventObjective").value,target,enabled:true,starts_at:new Date(now).toISOString(),ends_at:new Date(now+duration*3600000).toISOString(),reward_type:rewardType,reward_xp:rewardType==="xp"?Math.max(1,Math.min(100000,Number($("eventRewardXP").value)||500)):0,reward_title:rewardType==="title"?$("eventRewardTitle").value.trim().slice(0,32):""};
+ if(!confirm("Lançar este evento para TODOS os jogadores? O evento atual será substituído."))return;
+ await update({special_event:ev});
+}
+async function stopSpecialEvent(){
+ if(!settings||!settings.special_event)return;
+ if(!confirm("Encerrar o evento especial para todos os jogadores?"))return;
+ await update({special_event:{...settings.special_event,enabled:false}});
 }
 async function loadStats(){
  try{
@@ -139,8 +206,10 @@ $("activateBoost").onclick=action(()=>update({xp_multiplier:2,xp_boost_until:new
 $("disableBoost").onclick=action(()=>update({xp_multiplier:1,xp_boost_until:null}));
 $("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as partidas para todos os jogadores. Ativar agora?"))await update({maintenance_mode:true,maintenance_message:$("maintenanceMessage").value.trim()||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"})});
 $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
+$("activateSpecialEvent").onclick=action(createSpecialEvent);
+$("disableSpecialEvent").onclick=action(stopSpecialEvent);
 $("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
-setInterval(()=>{if(session&&!$("panel").classList.contains("hidden"))loadStats()},15000);
+setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
 })();
 </script>
