@@ -144,7 +144,7 @@ async function update(patch){
 }
 function renderSpecialEventAdmin(){
  const ev=settings&&settings.special_event;
- if(!ev||!ev.id){$("eventStatus").textContent="Nenhum evento especial configurado.";return}
+ if(!ev||!ev.id){$("eventStatus").textContent="Nenhum evento especial configurado.";$("disableSpecialEvent").disabled=true;return}
  const active=!!ev.enabled&&Date.parse(ev.ends_at)>Date.now();
  const objective=({score:"pontuação",wins:"vitórias",bosses:"chefões",levels:"níveis",chests:"baús"})[ev.objective]||ev.objective;
  const reward=ev.reward_type==="title"?"Título: "+(ev.reward_title||"Exclusivo"):(Number(ev.reward_xp)||0)+" XP";
