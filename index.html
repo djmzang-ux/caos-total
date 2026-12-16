@@ -1979,13 +1979,11 @@ caosSetupSkills();
     if(!secureMatchToken||!["bosses","levels","chests"].includes(ev.objective))return Promise.resolve();
     const units=Math.max(1,Math.min(5,Math.floor(Number(amount)||1)));
     specialEventWriteQueue=specialEventWriteQueue.then(async()=>{
-      for(let i=0;i<units;i++){
-        const data=await callSecurity("progress",{match_token:secureMatchToken,objective:ev.objective,amount:1});
-        specialEventProgress=Number(data.progress)||specialEventProgress;
-        if(data.reward){specialEventClaimed=true;await applyEventReward(data.reward,ev.id)}
-        if(data.completed){specialEventClaimed=true;break}
-        updateSpecialEventDisplay();
-      }
+      const data=await callSecurity("progress",{match_token:secureMatchToken,objective:ev.objective,amount:units});
+      specialEventProgress=Number(data.progress)||specialEventProgress;
+      if(data.reward){specialEventClaimed=true;await applyEventReward(data.reward,ev.id)}
+      if(data.completed)specialEventClaimed=true;
+      updateSpecialEventDisplay();
     }).catch(e=>{console.warn("Progresso do evento não validado:",e.message)});
     return specialEventWriteQueue;
   }
