@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>CAOS TOTAL</title>
+<title>CHAOS RIFT</title>
 <style>
 html{width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -94,7 +94,7 @@ button:active{background:#52758b}
 </style>
 </head>
 <body>
-<div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO / ATUALIZAÇÃO</h2><p id="maintenanceOverlayMessage">O CAOS TOTAL está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
+<div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO / ATUALIZAÇÃO</h2><p id="maintenanceOverlayMessage">O CHAOS RIFT está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
 <div id="nicknameGate" class="active" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle">
   <div id="nicknameCard">
     <h2 id="nicknameTitle">🏆 ENTRE PARA O CAOS!</h2>
@@ -106,7 +106,7 @@ button:active{background:#52758b}
     <small id="nicknameFeedback">Use de 3 a 16 caracteres. Não precisa de senha.</small>
   </div>
 </div>
-<h1>CAOS TOTAL</h1>
+<h1>CHAOS RIFT</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 <div id="publicStats" aria-live="polite">
   <div class="stat">JOGANDO AGORA<strong id="onlinePlayers">—</strong></div>
@@ -527,7 +527,7 @@ function saveProfile(){
   }catch(e){}
 }
 
-const caosRemoteSettings={difficulty:"normal",xp_multiplier:1,xp_boost_until:null,maintenance_mode:false,maintenance_message:"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"};
+const caosRemoteSettings={difficulty:"normal",xp_multiplier:1,xp_boost_until:null,maintenance_mode:false,maintenance_message:"CHAOS RIFT EM MANUTENÇÃO. VOLTAMOS EM BREVE!"};
 function syncMaintenanceScreen(){
   const overlay=document.getElementById("maintenanceOverlay");
   if(!overlay)return;
@@ -535,7 +535,7 @@ function syncMaintenanceScreen(){
   overlay.classList.toggle("active",active);
   overlay.setAttribute("aria-hidden",active?"false":"true");
   const messageEl=document.getElementById("maintenanceOverlayMessage");
-  if(messageEl)messageEl.textContent=caosRemoteSettings.maintenance_message||"O CAOS TOTAL está passando por uma atualização.";
+  if(messageEl)messageEl.textContent=caosRemoteSettings.maintenance_message||"O CHAOS RIFT está passando por uma atualização.";
   if(active&&typeof stopMusic==="function")stopMusic();
 }
 function caosDifficultyMultiplier(){
@@ -1403,7 +1403,7 @@ function endGame(won){
   resultTitle.style.color=won?"#9cff76":"#ff7777";
   resultScore.textContent="PONTUAÇÃO: "+currentScore;
   resultRecord.textContent="RECORDE: "+bestScore;
-  resultSubtitle.textContent=won?"Voc\u00EA venceu o CAOS TOTAL!":"Tente novamente e supere seu recorde!";
+  resultSubtitle.textContent=won?"Voc\u00EA venceu o CHAOS RIFT!":"Tente novamente e supere seu recorde!";
   restartPanel.classList.add("show");
 }
 
@@ -1444,7 +1444,7 @@ function restartGame(){
     try{draw()}catch(drawError){console.error("Erro ao redesenhar após reinício:",drawError)}
     if(window.caosStartSecureMatch)window.caosStartSecureMatch();
   }catch(error){
-    console.error("Falha ao reiniciar CAOS TOTAL na etapa "+restartStage+":",error);
+    console.error("Falha ao reiniciar CHAOS RIFT na etapa "+restartStage+":",error);
     const detalhe=error&&error.message?error.message:String(error);
     message.textContent="ERRO AO REINICIAR ("+restartStage+"): "+detalhe;
     restartPanel.classList.add("show");
@@ -1632,7 +1632,7 @@ window.CaosTotalAPI={
 
 
 // ============================================================
-// EXPANSÃO CAOS TOTAL: CHEFÃO, PASSAGENS, HABILIDADES E CLIMA
+// EXPANSÃO CHAOS RIFT: CHEFÃO, PASSAGENS, HABILIDADES E CLIMA
 // ============================================================
 let caosBoss=null;
 let caosSecretPassages=[];
@@ -2443,7 +2443,7 @@ caosSetupSkills();
       caosRemoteSettings.xp_multiplier=Number(v.xp_multiplier)||1;
       caosRemoteSettings.xp_boost_until=v.xp_boost_until||null;
       caosRemoteSettings.maintenance_mode=!!v.maintenance_mode;
-      caosRemoteSettings.maintenance_message=v.maintenance_message||"O CAOS TOTAL está passando por uma atualização.";
+      caosRemoteSettings.maintenance_message=v.maintenance_message||"O CHAOS RIFT está passando por uma atualização.";
       syncMaintenanceScreen();
       syncSpecialEvent(v.special_event||null);
     }catch(e){}
