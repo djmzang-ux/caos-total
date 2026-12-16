@@ -1798,6 +1798,9 @@ caosSetupSkills();
   let playerAuthPromise=null;
   const PLAYER_AUTH_KEY="caosTotal_playerAuth_v1";
   const SECURITY_URL=SB_URL+"/functions/v1/caos-security";
+  const GAME_DIAGNOSTIC_VERSION="0.1.0";
+  const gameBootStartedAt=performance.now();
+
   const NICKNAME_KEY="caosTotal_displayName_v1";
   try{
     playerId=localStorage.getItem("caosTotal_playerId")||"";
@@ -1892,6 +1895,35 @@ caosSetupSkills();
     if(!r.ok)throw new Error(data.error||"Falha na validação do servidor.");
     return data;
   }
+  async function reportDiagnostic(eventType,severity,source,message,durationMs=null){
+    if(!playerAuthToken)return false;
+    try{
+      await callSecurity("diagnostic_event",{
+        event_type:eventType,severity,source,message,
+        duration_ms:Number.isFinite(durationMs)?Math.max(0,Math.floor(durationMs)):null,
+        app_version:GAME_DIAGNOSTIC_VERSION,
+        details:{platform:/iPhone|iPad|iPod/i.test(navigator.userAgent)?"iOS":/Android/i.test(navigator.userAgent)?"Android":"Web"}
+      });
+      return true;
+    }catch(e){return false}
+  }
+  window.caosReportDiagnostic=(eventType,severity,source,message)=>{
+    const allowed=["javascript_error","promise_rejection","connection_lost","connection_restored","startup_slow","match_start_failed","match_result_failed","manual_report"];
+    if(!allowed.includes(eventType))return Promise.resolve(false);
+    return reportDiagnostic(eventType,severity,source,String(message||"Evento técnico").slice(0,150));
+  };
+  window.addEventListener("error",()=>{
+    reportDiagnostic("javascript_error","error","runtime","Erro JavaScript não tratado.");
+  });
+  window.addEventListener("unhandledrejection",()=>{
+    reportDiagnostic("promise_rejection","error","runtime","Falha em operação assíncrona não tratada.");
+  });
+  window.addEventListener("offline",()=>{
+    reportDiagnostic("connection_lost","warning","network","Conexão com a internet perdida.");
+  });
+  window.addEventListener("online",()=>{
+    reportDiagnostic("connection_restored","info","network","Conexão com a internet restabelecida.");
+  });
   async function startSecureMatch(){
     if(!window.caosNicknameReady||!playerId||secureMatchToken)return false;
     try{
@@ -1899,7 +1931,7 @@ caosSetupSkills();
       secureMatchToken=data.match_token||"";
       matchStartXP=Math.max(0,Number(totalXP)||0);
       return !!secureMatchToken;
-    }catch(e){secureMatchToken="";console.warn("Partida sem validação online:",e.message);return false}
+    }catch(e){secureMatchToken="";console.warn("Partida sem validação online:",e.message);reportDiagnostic("match_start_failed","warning","match","Não foi possível validar o início da partida.");return false}
   }
   async function applyEventReward(reward,eventId){
     if(!reward)return;
@@ -1931,7 +1963,7 @@ caosSetupSkills();
       if(data.event){specialEventProgress=Number(data.event.progress)||specialEventProgress;specialEventClaimed=!!data.event.completed;if(data.event.reward)await applyEventReward(data.event.reward,activeSpecialEvent&&activeSpecialEvent.id||"");updateSpecialEventDisplay()}
       refreshLeaderboard();refreshStats();
       return true;
-    }catch(e){console.warn("Resultado não validado:",e.message);return false}
+    }catch(e){console.warn("Resultado não validado:",e.message);reportDiagnostic("match_result_failed","error","match","Não foi possível salvar o resultado da partida.");return false}
   }
   function showLeaderboardEntry(){
     if(!leaderboardRows.length){
@@ -2119,7 +2151,10 @@ caosSetupSkills();
       nicknameGate.classList.add("active");
     }
   }
-  initializeGameIdentity();
+  initializeGameIdentity().then(()=>{
+    const startupDuration=performance.now()-gameBootStartedAt;
+    if(startupDuration>8000)reportDiagnostic("startup_slow","warning","startup","Carregamento inicial demorou mais que o esperado.",startupDuration);
+  }).catch(()=>reportDiagnostic("promise_rejection","error","startup","Falha ao preparar a sessão do jogador."));
   refreshLeaderboard();
   refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},15000);
