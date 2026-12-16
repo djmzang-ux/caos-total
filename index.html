@@ -1788,6 +1788,24 @@ function caosDrawBoss(){
   }
   ctx.fillStyle="#160b12aa";ctx.beginPath();ctx.ellipse(x,y+28,39,12,0,0,Math.PI*2);ctx.fill();
   ctx.shadowColor=b.color;ctx.shadowBlur=24;
+  // Silhueta própria para cada família de chefão.
+  if(b.bossType==="frost"){
+    ctx.fillStyle="#bae6fd";
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(x+side*17,y-13);ctx.lineTo(x+side*39,y-42);ctx.lineTo(x+side*32,y-5);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(x+side*18,y+2);ctx.lineTo(x+side*43,y-8);ctx.lineTo(x+side*29,y+17);ctx.closePath();ctx.fill();
+    }
+  }else if(b.bossType==="blink"){
+    ctx.strokeStyle="#c4b5fd";ctx.lineWidth=4;ctx.globalAlpha=.8;
+    ctx.beginPath();ctx.ellipse(x,y-5,43,51,0,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-28,y-20);ctx.lineTo(x-49,y-39);ctx.moveTo(x+28,y-20);ctx.lineTo(x+49,y-39);ctx.stroke();
+    ctx.globalAlpha=1;
+  }else{
+    ctx.fillStyle="#fb923c";
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(x+side*17,y-10);ctx.lineTo(x+side*31,y-43);ctx.lineTo(x+side*35,y-4);ctx.closePath();ctx.fill();
+    }
+  }
   // Pernas e botas
   ctx.lineCap="round";ctx.lineWidth=12;ctx.strokeStyle=b.darkColor;
   ctx.beginPath();ctx.moveTo(x-12,y+10);ctx.lineTo(x-17,y+27);ctx.moveTo(x+12,y+10);ctx.lineTo(x+17,y+27);ctx.stroke();
@@ -1804,10 +1822,10 @@ function caosDrawBoss(){
   ctx.strokeStyle="#fbbf24";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-17);ctx.lineTo(x,y+10);ctx.stroke();
   // Cabeça e chifres
   ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(x,y-27,16,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fef3c7";
+  ctx.fillStyle=b.bossType==="frost"?"#e0f2fe":(b.bossType==="blink"?"#ddd6fe":"#fed7aa");
   ctx.beginPath();ctx.moveTo(x-11,y-36);ctx.lineTo(x-23,y-54);ctx.lineTo(x-5,y-43);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(x+11,y-36);ctx.lineTo(x+23,y-54);ctx.lineTo(x+5,y-43);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#fde047";ctx.beginPath();ctx.arc(x-6,y-28,3.5,0,Math.PI*2);ctx.arc(x+6,y-28,3.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=b.bossType==="frost"?"#e0f2fe":(b.bossType==="blink"?"#c4b5fd":"#fde047");ctx.beginPath();ctx.arc(x-6,y-28,3.5,0,Math.PI*2);ctx.arc(x+6,y-28,3.5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#25080d";ctx.fillRect(x-5,y-18,10,4);
   ctx.shadowBlur=0;
   // Barra de vida e nome
