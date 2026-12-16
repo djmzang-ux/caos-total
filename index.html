@@ -1645,17 +1645,43 @@ function caosMakeBoss(){
   const p=caosSafePoint(480,W-55,90,H-70);
   caosBoss={
     name:"GUARDIÃO DO CAOS",kind:"caosBoss",x:p.x,y:p.y,spawnX:p.x,spawnY:p.y,
-    r:29,speed:0.72,health:20,maxHealth:20,alive:true,respawnTimer:0,
+    r:29,speed:0.72,health:24,maxHealth:24,alive:true,respawnTimer:0,
     hitFlash:0,knockbackX:0,knockbackY:0,color:"#ef4444",darkColor:"#641b24",
-    attackPulse:0,active:false
+    attackPulse:0,active:false,phase:1,specialTimer:0,specialCooldown:180,
+    summonDone:false,phaseNotice:0
   };
   caosBossRewarded=false;
   monsters.push(caosBoss);
+}
+function caosBossSummon(){
+  if(!caosBoss||!caosBoss.alive)return;
+  const template=monsters.find(m=>m!==caosBoss&&m.name==="RASTEJANTE");
+  if(!template)return;
+  for(let i=0;i<2;i++){
+    const p=caosSafePoint(45,W-45,55,H-45,true);
+    const minion=Object.assign({},template,{
+      x:p.x,y:p.y,spawnX:p.x,spawnY:p.y,r:14,speed:1.45,
+      health:2,maxHealth:2,alive:true,respawnTimer:0,hitFlash:0,
+      knockbackX:0,knockbackY:0,kind:"bossMinion",name:"GUARDIÃO MENOR"
+    });
+    monsters.push(minion);
+  }
+  createParticles(caosBoss.x,caosBoss.y,"#c084fc",36);
 }
 function caosDrawBoss(){
   if(!caosBoss||!caosBoss.alive||!caosBoss.active)return;
   const b=caosBoss,x=b.x,y=b.y;
   ctx.save();
+  if(b.phase===3&&b.specialTimer>0){
+    const progress=1-b.specialTimer/48;
+    ctx.strokeStyle="#fb923c";ctx.lineWidth=5;ctx.globalAlpha=.35+progress*.55;
+    ctx.beginPath();ctx.arc(x,y,18+progress*94,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#fb923c22";ctx.beginPath();ctx.arc(x,y,18+progress*94,0,Math.PI*2);ctx.fill();
+  }
+  if(b.phaseNotice>0){
+    ctx.fillStyle="#fff";ctx.font="bold 17px Arial";ctx.textAlign="center";
+    ctx.fillText("FASE "+b.phase,x,y-82);
+  }
   ctx.fillStyle="#160b12aa";ctx.beginPath();ctx.ellipse(x,y+28,39,12,0,0,Math.PI*2);ctx.fill();
   ctx.shadowColor="#ff3b30";ctx.shadowBlur=24;
   // Pernas e botas
@@ -1691,13 +1717,44 @@ function caosUpdateBoss(b){
   if(!b.active){b.active=true;message.textContent="⚠ O GUARDIÃO DO CAOS DESPERTOU!";playSound("warning")}
   if(!b.alive)return;
   if(b.hitFlash>0)b.hitFlash--;
+  if(b.phaseNotice>0)b.phaseNotice--;
+  if(b.specialCooldown>0)b.specialCooldown--;
+  const ratio=b.health/b.maxHealth;
+  const nextPhase=ratio<=0.27?3:(ratio<=0.62?2:1);
+  if(nextPhase>b.phase){
+    b.phase=nextPhase;b.phaseNotice=150;b.specialCooldown=75;
+    if(b.phase===2){
+      b.speed=0.94;b.name="GUARDIÃO FURIOSO";
+      message.textContent="⚠ FASE 2! O GUARDIÃO FICOU MAIS RÁPIDO E VAI INVOCAR AJUDANTES!";
+      playSound("warning");
+      if(!b.summonDone){b.summonDone=true;caosBossSummon()}
+    }else{
+      b.speed=1.16;b.name="GUARDIÃO DO APOCALIPSE";
+      message.textContent="☠ FASE 3! CUIDADO COM A ONDA DE CHOQUE!";
+      playSound("warning");createParticles(b.x,b.y,"#fb923c",45);
+    }
+  }
   const dx=player.x-b.x,dy=player.y-b.y,d=Math.hypot(dx,dy)||1;
   b.attackPulse++;
   const speed=b.speed*(caosWeather==="storm"?1.12:1);
   const nx=b.x+dx/d*speed,ny=b.y+dy/d*speed;
   if(canMoveTo(nx,b.y))b.x=nx;
   if(canMoveTo(b.x,ny))b.y=ny;
-  if(d<player.r+b.r+5&&b.attackPulse%45===0)endGame(false);
+  if(d<player.r+b.r+5&&b.attackPulse% (b.phase===3?32:45)===0)endGame(false);
+  if(b.phase===3){
+    if(b.specialTimer>0){
+      b.specialTimer--;
+      if(b.specialTimer===1){
+        createParticles(b.x,b.y,"#fb923c",65);
+        if(distance(player.x,player.y,b.x,b.y)<112)endGame(false);
+        else message.textContent="VOCÊ ESCAPOU DA ONDA DE CHOQUE!";
+      }
+    }else if(b.specialCooldown<=0){
+      b.specialTimer=48;b.specialCooldown=210;
+      message.textContent="🔥 O GUARDIÃO ESTÁ CARREGANDO UMA ONDA DE CHOQUE! AFASTE-SE!";
+      playSound("warning");
+    }
+  }
 }
 function caosDrawPassages(){
   for(const p of caosSecretPassages){
