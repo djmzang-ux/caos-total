@@ -4,91 +4,104 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10251d">
-<title>CAOS TOTAL — Protótipo 3D</title>
+<title>CAOS TOTAL — 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10251d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 4px #000}
-.panel{background:#07140fbb;border:1px solid #a3d9a455;border-radius:12px;padding:9px 12px;font-size:12px;backdrop-filter:blur(5px)}
-#title{font-weight:900;letter-spacing:1px;color:#c4f7a1;font-size:15px}
-#help{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;font-size:11px;color:#e2f5df;background:#07140f99;padding:7px 10px;border-radius:9px;pointer-events:none}
-#controls{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:end;justify-content:space-between;padding:0 20px;pointer-events:none}
-#stick{width:122px;height:122px;border-radius:50%;border:3px solid #d4e8d088;background:#142d25aa;position:relative;pointer-events:auto;touch-action:none}
-#knob{width:52px;height:52px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#c6edb6,#477d58);border:2px solid #efffea;box-shadow:0 3px 10px #0008}
-#attack{width:88px;height:88px;border-radius:50%;border:3px solid #ffd4b8;background:linear-gradient(145deg,#f97316,#9a3412);color:white;font-weight:900;font-size:13px;pointer-events:auto;touch-action:none;box-shadow:0 5px 14px #0008}
-#status{position:fixed;left:50%;bottom:calc(146px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:12px;background:#07140fcc;padding:8px 12px;border-radius:10px;white-space:nowrap;pointer-events:none}
-#back{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));font-size:11px;color:#d5ead3;text-decoration:none;background:#07140faa;padding:7px 10px;border-radius:8px}
-@media(min-width:800px){#stick{width:138px;height:138px}#knob{width:58px;height:58px}#attack{width:98px;height:98px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10251d;color:#fff;font-family:Arial,sans-serif;touch-action:none}#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:grid;grid-template-columns:1fr auto;gap:7px;pointer-events:none;text-shadow:0 2px 4px #000}
+.panel{background:#07140fce;border:1px solid #b7d5b05c;border-radius:11px;padding:8px 10px;font-size:11px;backdrop-filter:blur(6px)}#title{font-weight:900;letter-spacing:1px;color:#c4f7a1;font-size:14px}
+#bars{grid-column:1/-1;display:flex;gap:7px}.barbox{flex:1;min-width:0}.barlabel{display:flex;justify-content:space-between;margin-bottom:4px}.bar{height:7px;background:#26352c;border-radius:8px;overflow:hidden}.fill{height:100%;width:100%;transition:width .2s;background:#72d45c}.corefill{background:#43c6e8}
+#help{position:fixed;top:calc(83px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;font-size:11px;color:#efffed;background:#07140f9c;padding:7px 10px;border-radius:9px;pointer-events:none}
+#controls{position:fixed;left:0;right:0;bottom:calc(13px + env(safe-area-inset-bottom,0px));display:flex;align-items:end;justify-content:space-between;padding:0 19px;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;border:3px solid #d4e8d088;background:#142d25aa;position:relative;pointer-events:auto;touch-action:none}#knob{width:50px;height:50px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#c6edb6,#477d58);border:2px solid #efffea;box-shadow:0 3px 10px #0008}
+#attack{width:84px;height:84px;border-radius:50%;border:3px solid #ffd4b8;background:linear-gradient(145deg,#f97316,#9a3412);color:white;font-weight:900;font-size:13px;pointer-events:auto;touch-action:none;box-shadow:0 5px 14px #0008}
+#status{position:fixed;left:50%;bottom:calc(137px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:12px;background:#07140fcc;padding:8px 12px;border-radius:10px;white-space:nowrap;max-width:90%;text-align:center;pointer-events:none}
+@media(min-width:800px){#stick{width:130px;height:130px}#knob{width:56px;height:56px}#attack{width:94px;height:94px}}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="panel"><div id="title">CAOS TOTAL · 3D</div><div>PROTÓTIPO DE DESENVOLVIMENTO</div></div><div class="panel" id="distance">CAMINHO: 0 m</div></div>
-<div id="help">Explore a trilha · aproxime-se do monstro e toque em ATACAR</div>
-<div id="status">Protótipo 3D carregando…</div>
+<div id="hud">
+ <div class="panel"><div id="title">CAOS TOTAL · 3D</div><div>PROTEGER O NÚCLEO · ENCONTRAR A SAÍDA</div></div>
+ <div class="panel" id="stats">ELIMINAÇÕES: 0/6</div>
+ <div id="bars">
+  <div class="panel barbox"><div class="barlabel"><span>JOGADOR</span><b id="playerNum">100%</b></div><div class="bar"><div class="fill" id="playerBar"></div></div></div>
+  <div class="panel barbox"><div class="barlabel"><span>NÚCLEO</span><b id="coreNum">100%</b></div><div class="bar"><div class="fill corefill" id="coreBar"></div></div></div>
+ </div>
+</div>
+<div id="help">Proteja o núcleo · elimine os monstros · alcance o portal</div>
+<div id="status">Use o joystick para explorar e ATACAR para lutar.</div>
 <div id="controls"><div id="stick"><div id="knob"></div></div><button id="attack">ATACAR</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc7c0);
-scene.fog=new THREE.Fog(0x9bc7c0,35,145);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);
-scene.add(new THREE.HemisphereLight(0xe4f5ff,0x34452a,2.0));
-const sun=new THREE.DirectionalLight(0xffedc6,2.2);sun.position.set(-25,45,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,260),new THREE.MeshStandardMaterial({color:0x456d3c,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-95);ground.receiveShadow=true;scene.add(ground);
-const path=new THREE.Mesh(new THREE.PlaneGeometry(13,250),new THREE.MeshStandardMaterial({color:0x9b8057,roughness:1}));
-path.rotation.x=-Math.PI/2;path.position.set(0,-.08,-95);scene.add(path);
-function box(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.34*s,2.5*s,7),new THREE.MeshStandardMaterial({color:0x68472c}));trunk.position.y=1.25*s;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.45-i*.18)*s,2.3*s,7),new THREE.MeshStandardMaterial({color:[0x245a37,0x2e7040,0x397b45][i]}));crown.position.y=(2.7+i*.72)*s;crown.castShadow=true;g.add(crown)}}
-for(let z=18;z>-225;z-=10){for(const side of [-1,1]){tree(side*(10+Math.random()*27),z-Math.random()*5,.7+Math.random()*.8);if(Math.random()>.35)box(1.4,.7,1.1,0x65705b,side*(8+Math.random()*7),.25,z-Math.random()*8)}}
-for(let z=8;z>-220;z-=24){const rock= new THREE.Mesh(new THREE.DodecahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0x69756c}));rock.position.set((Math.random()-.5)*8,.45,z);rock.scale.set(1.5,.7,1);rock.castShadow=true;scene.add(rock)}
-// Pequena ponte atravessando um riacho
-const river= new THREE.Mesh(new THREE.PlaneGeometry(38,5),new THREE.MeshStandardMaterial({color:0x368eaa,metalness:.15,roughness:.25}));river.rotation.x=-Math.PI/2;river.position.set(0,-.02,-76);scene.add(river);
-for(let x=-3;x<=3;x+=1.5)box(1.35,.25,5,0x805d39,x,.25,-76);
-// Personagem provisório em formas 3D
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bbab5);scene.fog=new THREE.Fog(0x9bbab5,48,190);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+scene.add(new THREE.HemisphereLight(0xe7f4ff,0x34452a,1.65));
+const sun=new THREE.DirectionalLight(0xffe4b5,2.1);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+function noiseTexture(base,spots,count=1500){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){x.globalAlpha=Math.random()*.22;x.fillStyle=spots[Math.floor(Math.random()*spots.length)];const r=1+Math.random()*5;x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,Math.PI*2);x.fill()}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
+const grassTex=noiseTexture('#557b45',['#294e32','#91a65b','#b3a76a','#3d6338']);grassTex.repeat.set(18,24);
+const dirtTex=noiseTexture('#927b56',['#66533d','#c0a477','#786347','#d0b98b']);dirtTex.repeat.set(2,30);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,270),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.15,-100);ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(13,260),new THREE.MeshStandardMaterial({map:dirtTex,roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,-.08,-100);scene.add(path);
+function mat(color,rough=.9,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function addRock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x69756a));m.position.set(x,.35*s,z);m.scale.set(1.3*s,.65*s,1*s);m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bark=mat(0x5d422e);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.38*s,3.2*s,8),bark);trunk.position.y=1.6*s;trunk.castShadow=true;g.add(trunk);for(let i=0;i<4;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.8-i*.22)*s,2.7*s,8),mat([0x1d4b31,0x28613a,0x347344,0x245735][i]));cone.position.y=(2.8+i*.78)*s;cone.castShadow=true;g.add(cone)}}
+for(let z=25;z>-240;z-=8){for(const side of [-1,1]){tree(side*(10+Math.random()*25),z-Math.random()*5,.65+Math.random()*.8);if(Math.random()>.45)addRock(side*(7+Math.random()*9),z-Math.random()*7,.4+Math.random()*.7)}}
+function box(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+// riacho e ponte
+const river=new THREE.Mesh(new THREE.PlaneGeometry(42,8),new THREE.MeshStandardMaterial({color:0x328ba2,metalness:.2,roughness:.2}));river.rotation.x=-Math.PI/2;river.position.set(0,-.02,-78);scene.add(river);
+for(let x=-4.5;x<=4.5;x+=1.5){box(1.35,.28,8,0x775638,x,.25,-78);box(.12,.5,.12,0x4b3827,x,.55,-82)}
+// arbustos baixos e tufos de capim nas margens
+for(let i=0;i<150;i++){const side=Math.random()<.5?-1:1,x=side*(7+Math.random()*22),z=18-Math.random()*245;const tuft=new THREE.Group();tuft.position.set(x,0,z);scene.add(tuft);for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.16+Math.random()*.12,.8+Math.random()*.5,5),mat(j%2?0x547c3d:0x77924a));blade.position.set((Math.random()-.5)*.4,.35,0);blade.rotation.z=(Math.random()-.5)*.5;tuft.add(blade)}}
+// personagem
 const player=new THREE.Group();scene.add(player);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),new THREE.MeshStandardMaterial({color:0x2878c7,roughness:.7}));body.position.y=1.25;body.castShadow=true;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshStandardMaterial({color:0xe6b98d}));head.position.y=2.15;head.castShadow=true;player.add(head);
-const pack=box(.62,.65,.3,0x75472c,0,1.2,.48,player);pack.position.z=.48;
-const legMat=new THREE.MeshStandardMaterial({color:0x26384a});for(const x of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.65,8),legMat);leg.position.set(x,.35,0);leg.castShadow=true;player.add(leg)}
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.82,5,10),mat(0x315f86,.75));body.position.y=1.18;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xd5a77e));head.position.y=2.08;head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8,0,Math.PI*2,0,Math.PI*.48),mat(0x38291f));hair.position.y=2.2;hair.castShadow=true;player.add(hair);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.62,.28),mat(0x725033));pack.position.set(0,1.2,.42);player.add(pack);
+const legMat=mat(0x273746);for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.65,8),legMat);leg.position.set(x,.35,0);leg.castShadow=true;player.add(leg)}
 player.position.set(0,0,4);
-// Monstro de demonstração
-const monster=new THREE.Group();scene.add(monster);monster.position.set(2,0,-34);
-const monsterBody=new THREE.Mesh(new THREE.SphereGeometry(1.05,14,12),new THREE.MeshStandardMaterial({color:0x8b3434}));monsterBody.position.y=1.05;monsterBody.scale.y=1.15;monsterBody.castShadow=true;monster.add(monsterBody);
-for(const x of [-.38,.38]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffe27a}));eye.position.set(x,1.45,.88);monster.add(eye)}
-const hpBack=box(2.3,.16,.12,0x351515,0,2.55,0,monster);const hpFill=box(2.2,.1,.13,0x79df59,0,2.56,.08,monster);
-let monsterHP=3,attackCooldown=0,hitFlash=0;
-const state={x:0,z:4,dx:0,dz:0};let joy={x:0,y:0},keys={};
-const stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),status=document.querySelector('#status');
-let pointer=null;
-stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveStick(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveStick(e)});
-function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width*.34),y=(e.clientY-cy)/(r.height*.34);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy={x,y};knob.style.left=(50+x*34)+'%';knob.style.top=(50+y*34)+'%'}
+// núcleo protegido
+const core=new THREE.Group();core.position.set(0,0,-112);scene.add(core);
+const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.8,.8,10),mat(0x4d5b59,.7,.25));pedestal.position.y=.4;pedestal.castShadow=true;core.add(pedestal);
+const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(2.05,1),new THREE.MeshStandardMaterial({color:0x43c9ef,emissive:0x087baf,emissiveIntensity:1.2,metalness:.25,roughness:.18}));crystal.position.y=3.1;crystal.castShadow=true;core.add(crystal);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,.13,8,48),new THREE.MeshStandardMaterial({color:0x7cecff,emissive:0x1c9dbd,emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;ring.position.y=1.3;core.add(ring);
+for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,2.5,.5),mat(0x536a70,.6,.4));const a=i*Math.PI/2;p.position.set(Math.cos(a)*3.6,1.2,Math.sin(a)*3.6);core.add(p)}
+// portal de saída, começa fechado
+const exit=new THREE.Group();exit.position.set(0,0,-226);scene.add(exit);
+const arch=new THREE.Mesh(new THREE.TorusGeometry(3.2,.42,12,32),mat(0x52636a,.55,.55));arch.position.y=4;exit.add(arch);
+const portal=new THREE.Mesh(new THREE.CircleGeometry(2.8,32),new THREE.MeshBasicMaterial({color:0x452d70,transparent:true,opacity:.55,side:THREE.DoubleSide}));portal.position.set(0,4,0);exit.add(portal);
+for(const x of [-3.3,3.3]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.55,5.2,8),mat(0x59666a,.7,.4));pillar.position.set(x,2.5,0);pillar.castShadow=true;exit.add(pillar)}
+const exitLabel=box(3.5,.35,.25,0x763caa,0,7.8,0,exit);exit.visible=true;let exitOpen=false;
+// monstros
+function makeMonster(x,z,type=0){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const colors=[0x8a3933,0x596c36,0x493d65];const skin=mat(colors[type],.85);const torso=new THREE.Mesh(new THREE.SphereGeometry(type===2?1.1:.78,14,12),skin);torso.position.y=1.05;torso.scale.set(1,type===2?1.35:1.15,.8);torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),skin);head.position.y=2;head.castShadow=true;g.add(head);for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xffdf78}));eye.position.set(s*.18,2.04,.35);g.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.62,3,6),skin);arm.position.set(s*.85,1.1,0);arm.rotation.z=s*.4;g.add(arm)}const hpbg=new THREE.Mesh(new THREE.BoxGeometry(1.7,.13,.08),mat(0x291515));hpbg.position.y=2.65;g.add(hpbg);const hp=new THREE.Mesh(new THREE.BoxGeometry(1.6,.09,.09),mat(0x7de35a));hp.position.set(0,2.66,.05);g.add(hp);return {group:g,hp,type,health:type===2?4:2,max:type===2?4:2,cool:0,dead:false}}
+const monsters=[];const spots=[[-2,-32],[2,-52],[-3,-91],[3,-132],[-2,-158],[1,-190]];
+spots.forEach((p,i)=>monsters.push(makeMonster(p[0],p[1],i===5?2:i%3===0?1:0)));
+let playerHP=100,coreHP=100,kills=0,attackCooldown=0,gameOver=false,won=false;
+const state={x:0,z:4};let joy={x:0,y:0},keys={};
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),status=document.querySelector('#status');let pointer=null;
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveStick(e)});
+function moveStick(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34),l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy={x,y};knob.style.left=(50+x*34)+'%';knob.style.top=(50+y*34)+'%'}
 function endStick(e){if(e.pointerId!==pointer)return;pointer=null;joy={x:0,y:0};knob.style.left='50%';knob.style.top='50%'}
 stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function attack(){if(attackCooldown>0||monsterHP<=0)return;attackCooldown=.55;const d=Math.hypot(player.position.x-monster.position.x,player.position.z-monster.position.z);if(d<4.2){monsterHP--;hpFill.scale.x=Math.max(0,monsterHP/3);hpFill.position.x=-1.1+(2.2*(monsterHP/3))/2;if(monsterHP<=0){monster.visible=false;status.textContent='Monstro derrotado! Protótipo de combate funcionando.'}else status.textContent='Acertou! Vida do monstro: '+monsterHP+'/3'}else status.textContent='Chegue mais perto do monstro para acertar.'}
+function updateBars(){document.querySelector('#playerBar').style.width=playerHP+'%';document.querySelector('#playerNum').textContent=Math.ceil(playerHP)+'%';document.querySelector('#coreBar').style.width=coreHP+'%';document.querySelector('#coreNum').textContent=Math.ceil(coreHP)+'%';document.querySelector('#stats').textContent='ELIMINAÇÕES: '+kills+'/'+monsters.length}
+function attack(){if(gameOver||won||attackCooldown>0)return;attackCooldown=.48;let target=null,best=3.8;for(const m of monsters){if(m.dead)continue;const d=player.position.distanceTo(m.group.position);if(d<best){best=d;target=m}}if(target){target.health--;target.hp.scale.x=Math.max(.01,target.health/target.max);target.hp.position.x=-.8+(1.6*(target.health/target.max))/2;if(target.health<=0){target.dead=true;target.group.visible=false;kills++;status.textContent='Monstro eliminado!';if(kills===monsters.length){exitOpen=true;portal.material.color.setHex(0x48e6ad);portal.material.opacity=.9;status.textContent='Todos os monstros derrotados! A saída está aberta.'}}else status.textContent='Acertou o monstro!'}else status.textContent='Chegue mais perto de um monstro para atacar.';updateBars()}
 document.querySelector('#attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);attackCooldown=Math.max(0,attackCooldown-dt);
-let ix=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
-const speed=7;state.x+=ix*speed*dt;state.z+=iz*speed*dt;state.x=THREE.MathUtils.clamp(state.x,-5.1,5.1);state.z=THREE.MathUtils.clamp(state.z,-218,8);player.position.set(state.x,0,state.z);
-if(Math.abs(ix)+Math.abs(iz)>.05)player.rotation.y=Math.atan2(ix,iz);
-const target=new THREE.Vector3(player.position.x,0.8,player.position.z-22);const camPos=new THREE.Vector3(player.position.x,38,player.position.z+34);camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
-if(monster.visible){monster.rotation.y+=dt*.3;const dist=Math.hypot(player.position.x-monster.position.x,player.position.z-monster.position.z);if(dist<2.5)status.textContent='O monstro está perto! Toque em ATACAR.'}
-document.querySelector('#distance').textContent='CAMINHO: '+Math.max(0,Math.round((4-player.position.z)*1.3))+' m';
+if(!gameOver&&!won){let ix=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}state.x=THREE.MathUtils.clamp(state.x+ix*7*dt,-5.2,5.2);state.z=THREE.MathUtils.clamp(state.z+iz*7*dt,-234,8);player.position.set(state.x,0,state.z);if(Math.abs(ix)+Math.abs(iz)>.05)player.rotation.y=Math.atan2(ix,iz);
+for(const m of monsters){if(m.dead)continue;m.cool=Math.max(0,m.cool-dt);const toPlayer=new THREE.Vector3(player.position.x-m.group.position.x,0,player.position.z-m.group.position.z),dp=toPlayer.length();const toCore=new THREE.Vector3(core.position.x-m.group.position.x,0,core.position.z-m.group.position.z),dc=toCore.length();let dest=dp<13?toPlayer:toCore;let d=dest.length();if(d>2.1){dest.normalize();m.group.position.x+=dest.x*(m.type===2?1.8:2.35)*dt;m.group.position.z+=dest.z*(m.type===2?1.8:2.35)*dt;m.group.rotation.y=Math.atan2(dest.x,dest.z)}else if(m.cool<=0){m.cool=1.25;if(dp<3.1){playerHP=Math.max(0,playerHP-(m.type===2?12:7));status.textContent='Você está sendo atacado!'}else if(dc<3.2){coreHP=Math.max(0,coreHP-(m.type===2?9:5));status.textContent='Os monstros estão atacando o núcleo!'}}}
+crystal.rotation.y+=dt*.55;crystal.position.y=3.1+Math.sin(clock.elapsedTime*2)*.18;ring.rotation.z+=dt*.45;portal.rotation.z+=dt*.25;
+if(exitOpen&&player.position.distanceTo(exit.position)<5){won=true;status.textContent='VITÓRIA! Você alcançou a saída!'}
+if(playerHP<=0||coreHP<=0){gameOver=true;status.textContent=playerHP<=0?'Você foi derrotado. Atualize a página para tentar novamente.':'O núcleo foi destruído. Atualize a página para tentar novamente.'}
+updateBars()}
+const target=new THREE.Vector3(player.position.x,1.25,player.position.z-9);const camPos=new THREE.Vector3(player.position.x,17,player.position.z+21);camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
+for(const m of monsters)if(!m.dead){m.hp.parent.lookAt(camera.position)}
 renderer.render(scene,camera)}
-animate();status.textContent='Use o joystick para explorar a trilha.';
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))});
+animate();status.textContent='Proteja o núcleo, elimine os 6 monstros e alcance o portal.';updateBars();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
 </script>
-</body>
-</html>
+</body></html>
