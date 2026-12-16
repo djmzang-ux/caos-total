@@ -62,6 +62,15 @@ button:active{background:#52758b}
 #leaderboardCurrent.rank-change{animation:rankTicker .35s ease}
 @keyframes rankTicker{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:420px){#liveLeaderboard{margin-top:2px;padding:4px 7px}#leaderboardList{font-size:10px;min-height:18px}#leaderboardHeading{font-size:9px}}
+#specialEventPanel{display:none;width:min(94%,500px);margin:6px auto 9px;padding:10px 12px;background:linear-gradient(120deg,#30234b,#172b43);border:1px solid #a78bfa;border-radius:12px;text-align:left;box-shadow:0 4px 14px #0005}
+#specialEventPanel.active{display:block}
+#specialEventTop{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ddd6fe;font-size:11px;font-weight:bold}
+#specialEventTitle{margin:6px 0 3px;color:#facc15;font-size:15px}
+#specialEventDescription{margin:0 0 7px;color:#e2e8f0;font-size:11px;line-height:1.35}
+#specialEventProgressBar{height:8px;background:#334155;border-radius:20px;overflow:hidden}
+#specialEventProgressFill{height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#c4b5fd);transition:width .25s}
+#specialEventProgressText{display:flex;justify-content:space-between;gap:8px;margin-top:5px;color:#e9d5ff;font-size:10px}
+@media(max-width:420px){#specialEventPanel{padding:8px 9px;margin:4px auto 7px}#specialEventTitle{font-size:13px}}
 
 #maintenanceOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top,#26394b 0%,#08111b 68%);color:#f8fafc;text-align:center}
 #maintenanceOverlay.active{display:flex}
@@ -111,6 +120,13 @@ button:active{background:#52758b}
   </div>
 </div>
 
+<section id="specialEventPanel" aria-live="polite">
+  <div id="specialEventTop"><span>🌟 EVENTO ESPECIAL</span><span id="specialEventTime">—</span></div>
+  <h3 id="specialEventTitle">Desafio do CAOS</h3>
+  <p id="specialEventDescription">Participe do evento e conquiste uma recompensa exclusiva.</p>
+  <div id="specialEventProgressBar"><div id="specialEventProgressFill"></div></div>
+  <div id="specialEventProgressText"><span id="specialEventProgressValue">0 / 0</span><span id="specialEventReward">Recompensa: —</span></div>
+</section>
 <div id="gameArea">
   <canvas id="game" width="800" height="540"></canvas>
   <div id="restartPanel">
@@ -347,6 +363,7 @@ function saveBestScore(){
 function addScore(points){
   currentScore+=points;
   saveBestScore();
+  if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("score",Math.max(0,Number(points)||0));
 }
 
 // SISTEMA DE EXPERIÊNCIA E NIVEIS
@@ -355,6 +372,7 @@ let totalWins=0;
 let selectedTitle="Novato";
 let selectedSkin="normal";
 const PROFILE_KEY="caosTotal_profile_v1";
+let unlockedEventTitles=[];
 
 const titlesUnlocked=[
   {name:"Novato",level:1},
@@ -362,6 +380,7 @@ const titlesUnlocked=[
   {name:"Caçador de Monstros",level:50},
   {name:"Lenda do Caos",level:100}
 ];
+unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
 const skinsUnlocked=[
   {name:"Aventureiro",id:"normal",level:1},
   {name:"Explorador",id:"explorador",level:20},
@@ -376,6 +395,7 @@ try{
   if(Number.isFinite(savedProfile.totalWins)&&savedProfile.totalWins>=0)totalWins=savedProfile.totalWins;
   if(typeof savedProfile.selectedTitle==="string")selectedTitle=savedProfile.selectedTitle;
   if(typeof savedProfile.selectedSkin==="string")selectedSkin=savedProfile.selectedSkin;
+  if(Array.isArray(savedProfile.eventTitles))unlockedEventTitles=savedProfile.eventTitles.filter(v=>typeof v==="string"&&v.length<=32);
 }catch(e){totalXP=0;totalWins=0}
 
 const levelName=document.getElementById("levelName");
@@ -438,7 +458,7 @@ function saveProfile(){
   try{
     localStorage.setItem(PROFILE_KEY,JSON.stringify({
       totalXP:totalXP,totalWins:totalWins,
-      selectedTitle:selectedTitle,selectedSkin:selectedSkin
+      selectedTitle:selectedTitle,selectedSkin:selectedSkin,eventTitles:unlockedEventTitles
     }));
   }catch(e){}
 }
@@ -466,6 +486,7 @@ function addXP(amount,reason){
   updateProfile();
   const newLevel=getLevelInfo().level;
   if(newLevel>oldLevel){
+    if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("levels",newLevel-oldLevel);
     message.textContent="SUBIU DE NiVEL! AGORA VOCÊ É NÍVEL "+newLevel+"!";
     const unlockedTitle=titlesUnlocked.find(item=>item.level===newLevel);
     const unlockedSkin=skinsUnlocked.find(item=>item.level===newLevel);
@@ -855,6 +876,7 @@ function updateSpecialEvent(){
   }
   if(specialEvent==="treasure"&&eventTreasure&&distance(player.x,player.y,eventTreasure.x,eventTreasure.y)<player.r+25){
     eventTreasure=null;addScore(250);addXP(100,"BAÚ MISTERIOSO!");
+    if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("chests",1);
     createParticles(player.x,player.y,"#facc15",45);playSound("core");
     message.textContent="BAÚ ENCONTRADO! +250 PONTOS E +100 XP!";
   }
@@ -1272,6 +1294,7 @@ function endGame(won){
     if(!victoryBonusGiven){
       addScore(500);addXP(100,"VITORIA!");victoryBonusGiven=true;
       totalWins++;saveProfile();updateProfile();
+      if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("wins",1);
     }
     message.textContent="MISSI\u00C3O CONCLU\u00CDDA! +500 PONTOS E +100 XP!";
     restartButton.textContent="JOGAR NOVAMENTE";
@@ -1521,6 +1544,7 @@ function caosDefeatBoss(){
   if(caosBossRewarded)return;
   caosBossRewarded=true;
   addScore(1500);addXP(300,"CHEFÃO DERROTADO!");
+  if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("bosses",1);
   message.textContent="GUARDIÃO DO CAOS DERROTADO! +1500 PONTOS E +300 XP!";
   if(caosBoss){const defeatedIndex=monsters.indexOf(caosBoss);if(defeatedIndex>=0)monsters.splice(defeatedIndex,1)}
   caosBoss=null;
@@ -1786,6 +1810,8 @@ caosSetupSkills();
   let leaderboardIndex=0;
   displayName=String(displayName||"").trim();
   window.caosNicknameReady=displayName.length>=3;
+  window.caosPlayerId=playerId;
+  window.caosDisplayName=displayName;
   nicknameGate.classList.toggle("active",!window.caosNicknameReady);
   if(window.caosNicknameReady)nicknameInput.value=displayName;
   else setTimeout(()=>nicknameInput.focus(),250);
@@ -1862,14 +1888,95 @@ caosSetupSkills();
       return;
     }
     try{localStorage.setItem(NICKNAME_KEY,displayName)}catch(e){}
+    window.caosDisplayName=displayName;
     nicknameGate.classList.remove("active");
     nicknameFeedback.textContent="";
     heartbeat();
     refreshLeaderboard();
   });
+  let activeSpecialEvent=null;
+  let specialEventProgress=0;
+  let specialEventClaimed=false;
+  let specialEventLoadingId="";
+  let specialEventClaimBusy=false;
+  const eventPanel=document.getElementById("specialEventPanel");
+  const eventEls={title:document.getElementById("specialEventTitle"),description:document.getElementById("specialEventDescription"),time:document.getElementById("specialEventTime"),value:document.getElementById("specialEventProgressValue"),fill:document.getElementById("specialEventProgressFill"),reward:document.getElementById("specialEventReward")};
+  const objectiveNames={score:"pontos",wins:"vitórias",bosses:"chefões",levels:"níveis",chests:"baús"};
+  function eventIsLive(ev){return !!(ev&&ev.enabled&&Date.parse(ev.starts_at)<=Date.now()&&Date.parse(ev.ends_at)>Date.now())}
+  function updateSpecialEventDisplay(){
+    if(!activeSpecialEvent||!eventIsLive(activeSpecialEvent)){eventPanel.classList.remove("active");return}
+    const target=Math.max(1,Number(activeSpecialEvent.target)||1),value=Math.min(target,specialEventProgress);
+    const left=Math.max(0,Date.parse(activeSpecialEvent.ends_at)-Date.now());
+    const hours=Math.floor(left/3600000),minutes=Math.floor((left%3600000)/60000);
+    eventEls.title.textContent=activeSpecialEvent.title||"Desafio do CAOS";
+    eventEls.description.textContent=activeSpecialEvent.description||"Complete o desafio para ganhar uma recompensa.";
+    eventEls.time.textContent=hours>0?hours+"h "+minutes+"min restantes":minutes+" min restantes";
+    eventEls.value.textContent=value.toLocaleString("pt-BR")+" / "+target.toLocaleString("pt-BR")+" "+(objectiveNames[activeSpecialEvent.objective]||"");
+    eventEls.fill.style.width=Math.min(100,(value/target)*100)+"%";
+    eventEls.reward.textContent=activeSpecialEvent.reward_type==="title"?"Título: "+(activeSpecialEvent.reward_title||"Exclusivo"):"Recompensa: "+Number(activeSpecialEvent.reward_xp||0)+" XP";
+    eventPanel.classList.add("active");
+  }
+  async function loadSpecialEventProgress(ev){
+    if(!window.caosNicknameReady||!playerId)return;
+    try{
+      const q="?select=progress,completed_at,reward_claimed_at&event_id=eq."+encodeURIComponent(ev.id)+"&player_id=eq."+encodeURIComponent(playerId)+"&limit=1";
+      const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress"+q,{headers,cache:"no-store"});
+      if(!r.ok)return;
+      const rows=await r.json(),row=rows&&rows[0];
+      specialEventProgress=row?Number(row.progress)||0:0;
+      specialEventClaimed=!!(row&&row.reward_claimed_at);
+      updateSpecialEventDisplay();
+      if(row&&row.completed_at&&!specialEventClaimed)claimSpecialEventReward(ev);
+    }catch(e){}
+  }
+  function syncSpecialEvent(ev){
+    if(!ev||!ev.id){activeSpecialEvent=null;specialEventProgress=0;eventPanel.classList.remove("active");return}
+    if(!activeSpecialEvent||activeSpecialEvent.id!==ev.id){
+      activeSpecialEvent=ev;specialEventProgress=0;specialEventClaimed=false;
+      if(specialEventLoadingId!==ev.id){specialEventLoadingId=ev.id;loadSpecialEventProgress(ev)}
+    }else activeSpecialEvent=ev;
+    updateSpecialEventDisplay();
+  }
+  async function saveSpecialEventProgress(ev){
+    const target=Math.max(1,Number(ev.target)||1),completed=specialEventProgress>=target;
+    const body={event_id:ev.id,player_id:playerId,progress:specialEventProgress,completed_at:completed?new Date().toISOString():null,updated_at:new Date().toISOString()};
+    try{
+      const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress?on_conflict=event_id,player_id",{method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
+      if(r.ok&&completed&&!specialEventClaimed)claimSpecialEventReward(ev);
+    }catch(e){}
+  }
+  async function claimSpecialEventReward(ev){
+    if(specialEventClaimed||specialEventClaimBusy||!window.caosNicknameReady)return;
+    specialEventClaimBusy=true;
+    try{
+      const q="?event_id=eq."+encodeURIComponent(ev.id)+"&player_id=eq."+encodeURIComponent(playerId)+"&reward_claimed_at=is.null&completed_at=not.is.null";
+      const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress"+q,{method:"PATCH",headers:{...headers,"Prefer":"return=representation"},body:JSON.stringify({reward_claimed_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
+      const rows=r.ok?await r.json():[];
+      if(rows&&rows.length){
+        specialEventClaimed=true;
+        if(ev.reward_type==="title"){
+          const title=String(ev.reward_title||"Campeão do Evento").trim().slice(0,32);
+          if(title&&!unlockedEventTitles.includes(title)){unlockedEventTitles.push(title);if(!titlesUnlocked.some(item=>item.name===title))titlesUnlocked.push({name:title,level:1})}
+          saveProfile();updateProfile();message.textContent="🏆 RECOMPENSA CONQUISTADA! NOVO TÍTULO: "+title+"!";
+        }else{
+          const reward=Math.max(0,Math.min(100000,Number(ev.reward_xp)||0));
+          if(reward)addXP(reward,"RECOMPENSA DO EVENTO!");
+          message.textContent="🏆 DESAFIO CONCLUÍDO! VOCÊ GANHOU "+reward+" XP!";
+        }
+        updateSpecialEventDisplay();
+      }
+    }catch(e){}finally{specialEventClaimBusy=false}
+  }
+  window.caosRecordSpecialProgress=function(objective,amount){
+    const ev=activeSpecialEvent;
+    if(!ev||!eventIsLive(ev)||ev.objective!==objective||!window.caosNicknameReady||specialEventClaimed)return;
+    const increment=Math.max(0,Number(amount)||0);if(!increment)return;
+    specialEventProgress=Math.min(Math.max(1,Number(ev.target)||1),specialEventProgress+increment);
+    updateSpecialEventDisplay();saveSpecialEventProgress(ev);
+  };
   async function refreshGameControls(){
     try{
-      const r=await fetch(SB_URL+"/rest/v1/game_control_settings?select=difficulty,xp_multiplier,xp_boost_until,maintenance_mode,maintenance_message",{headers,cache:"no-store"});
+      const r=await fetch(SB_URL+"/rest/v1/game_control_settings?select=difficulty,xp_multiplier,xp_boost_until,maintenance_mode,maintenance_message,special_event",{headers,cache:"no-store"});
       if(!r.ok)return;
       const rows=await r.json(),v=rows&&rows[0];if(!v)return;
       caosRemoteSettings.difficulty=v.difficulty||"normal";
@@ -1878,6 +1985,7 @@ caosSetupSkills();
       caosRemoteSettings.maintenance_mode=!!v.maintenance_mode;
       caosRemoteSettings.maintenance_message=v.maintenance_message||"O CAOS TOTAL está passando por uma atualização.";
       syncMaintenanceScreen();
+      syncSpecialEvent(v.special_event||null);
     }catch(e){}
   }
   async function heartbeat(){
