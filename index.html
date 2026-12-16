@@ -2279,6 +2279,16 @@ caosSetupSkills();
       leaderboardRefresh.textContent="AO VIVO";
     }catch(e){}
   }
+  let seasonRows=[];
+  let seasonIndex=0;
+  function showSeasonEntry(){
+    const current=document.getElementById("seasonCurrent");
+    const position=document.getElementById("seasonPosition");
+    if(!seasonRows.length){if(current)current.textContent="Seja o primeiro a pontuar nesta temporada!";if(position)position.textContent="0 / 10";return}
+    const row=seasonRows[seasonIndex%seasonRows.length];
+    if(current){current.textContent=(seasonIndex+1)+". "+String(row.display_name||"Jogador")+" ";const score=document.createElement("strong");score.textContent=Number(row.season_score||0).toLocaleString("pt-BR")+" pts";current.appendChild(score)}
+    if(position)position.textContent=(seasonIndex+1)+" / "+seasonRows.length;
+  }
   async function refreshSeasonLeaderboard(){
     try{
       const key=new Date().toISOString().slice(0,7);
@@ -2289,11 +2299,8 @@ caosSetupSkills();
       const url=SB_URL+"/rest/v1/game_players?select=display_name,season_score,season_wins&season_key=eq."+encodeURIComponent(key)+"&display_name=not.is.null&order=season_score.desc,season_wins.desc&limit=10";
       const r=await fetch(url,{headers,cache:"no-store"});
       if(!r.ok)return;
-      const rows=await r.json();
-      if(!rows.length){if(current)current.textContent="Seja o primeiro a pontuar nesta temporada!";if(position)position.textContent="0 / 10";return}
-      const row=rows[0];
-      if(current){current.textContent="1. "+String(row.display_name||"Jogador")+" ";const score=document.createElement("strong");score.textContent=Number(row.season_score||0).toLocaleString("pt-BR")+" pts";current.appendChild(score)}
-      if(position)position.textContent="1 / "+rows.length;
+      seasonRows=await r.json();
+      seasonIndex=0;showSeasonEntry();
     }catch(e){}
   }
   nicknameForm.addEventListener("submit",async e=>{
@@ -2466,6 +2473,7 @@ caosSetupSkills();
   setInterval(()=>{heartbeat();refreshStats()},15000);
   setInterval(refreshLeaderboard,10000);
   setInterval(refreshSeasonLeaderboard,30000);
+  setInterval(()=>{if(seasonRows.length>1){seasonIndex=(seasonIndex+1)%seasonRows.length;showSeasonEntry()}},2500);
   setInterval(()=>{
     if(leaderboardRows.length>1){
       leaderboardIndex=(leaderboardIndex+1)%leaderboardRows.length;
