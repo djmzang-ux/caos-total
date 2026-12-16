@@ -232,7 +232,8 @@ $("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as p
 $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
-$("refreshSecurity").onclick=action(loadSecurityEvents);\n$("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
+$("refreshSecurity").onclick=action(loadSecurityEvents);
+$("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
 setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
 })();
