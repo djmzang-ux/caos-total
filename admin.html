@@ -66,6 +66,18 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <div id="auditList" class="note">Carregando registros...</div>
     </div>
     <div class="card">
+      <h2>🩺 Central de Diagnóstico</h2>
+      <p>Erros técnicos, conexão e falhas de partida detectados automaticamente. Consulta exclusiva do administrador. Período dos indicadores: últimos 7 dias.</p>
+      <div class="grid">
+        <div><small>Eventos registrados</small><h2 id="diagTotal">—</h2></div>
+        <div><small>Críticos</small><h2 id="diagCritical">—</h2></div>
+        <div><small>Erros</small><h2 id="diagErrors">—</h2></div>
+        <div><small>Avisos</small><h2 id="diagWarnings">—</h2></div>
+      </div>
+      <button id="refreshDiagnostics" class="secondary">ATUALIZAR DIAGNÓSTICO</button>
+      <div id="diagnosticList" class="note">Carregando diagnósticos...</div>
+    </div>
+    <div class="card">
       <h2>⚔️ Dificuldade global</h2>
       <select id="difficulty">
         <option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option><option value="nightmare">Pesadelo</option>
@@ -301,6 +313,43 @@ async function loadPlayerDetail(playerId){
  lines.forEach(t=>{const d=document.createElement("div");d.className="detail-line";d.textContent=t;panel.appendChild(d)});
  const close=document.createElement("button");close.className="secondary";close.textContent="FECHAR HISTÓRICO";close.onclick=()=>panel.classList.add("hidden");panel.appendChild(close);
 }
+async function loadDiagnostics(){
+ try{
+  const r=await fetch(URL+"/functions/v1/caos-security",{
+   method:"POST",
+   headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},
+   body:JSON.stringify({action:"admin_diagnostics"}),
+   cache:"no-store"
+  });
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||"Não foi possível consultar os diagnósticos.");
+  const summary=data.summary||{};
+  $("diagTotal").textContent=Number(summary.total||0).toLocaleString("pt-BR");
+  $("diagCritical").textContent=Number(summary.critical||0).toLocaleString("pt-BR");
+  $("diagErrors").textContent=Number(summary.error||0).toLocaleString("pt-BR");
+  $("diagWarnings").textContent=Number(summary.warning||0).toLocaleString("pt-BR");
+  const list=$("diagnosticList");list.replaceChildren();
+  const rows=Array.isArray(data.events)?data.events:[];
+  if(!rows.length){list.textContent="Nenhum erro ou evento técnico registrado nos últimos 7 dias.";return}
+  rows.forEach(x=>{
+   const item=document.createElement("div");item.className="player-entry";
+   const title=document.createElement("strong");
+   const labels={javascript_error:"Erro JavaScript",promise_rejection:"Falha interna",connection_lost:"Conexão perdida",connection_restored:"Conexão restaurada",startup_slow:"Carregamento lento",match_start_failed:"Falha ao iniciar partida",match_result_failed:"Falha ao salvar resultado",manual_report:"Relato manual"};
+   title.textContent=(labels[x.event_type]||"Evento técnico")+" • "+String(x.severity||"info").toUpperCase();
+   item.appendChild(title);
+   const detail=document.createElement("div");detail.className="player-meta";
+   const info=["Data: "+formatPlayerDate(x.created_at),"Origem: "+String(x.source||"—"),"Detalhe: "+String(x.message||"—")];
+   if(x.player_id)info.push("Jogador ID: "+String(x.player_id));
+   if(x.duration_ms!==null&&x.duration_ms!==undefined)info.push("Duração: "+Number(x.duration_ms).toLocaleString("pt-BR")+" ms");
+   if(x.app_version)info.push("Versão: "+String(x.app_version));
+   detail.textContent=info.join("\n");detail.style.whiteSpace="pre-line";item.appendChild(detail);
+   list.appendChild(item);
+  });
+ }catch(e){
+  $("diagTotal").textContent="—";$("diagCritical").textContent="—";$("diagErrors").textContent="—";$("diagWarnings").textContent="—";
+  $("diagnosticList").textContent=e.message;
+ }
+}
 async function loadAdminAuditLog(){
  try{
   const r=await fetch(URL+"/functions/v1/caos-security",{
@@ -342,7 +391,7 @@ async function loadStats(){
 }
 async function loadPanel(){
  showPanel(true);$("accessStatus").textContent="Verificando permissões de administrador…";
- try{await loadSettings();await loadStats();await loadSecurityEvents();await loadAdminAuditLog();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
+ try{await loadSettings();await loadStats();await loadSecurityEvents();await loadAdminAuditLog();await loadDiagnostics();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
  catch(e){$("accessStatus").textContent=e.message}
 }
 function action(fn){return async()=>{try{await fn()}catch(e){alert(e.message)}}}
@@ -356,6 +405,7 @@ $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
 $("refreshSecurity").onclick=action(loadSecurityEvents);
 $("refreshAudit").onclick=action(loadAdminAuditLog);
+$("refreshDiagnostics").onclick=action(loadDiagnostics);
 $("togglePlayers").onclick=action(async()=>{
  registeredPlayersOpen=!registeredPlayersOpen;
  $("registeredPlayersPanel").classList.toggle("hidden",!registeredPlayersOpen);
@@ -369,7 +419,7 @@ $("playersPrev").onclick=action(async()=>{registeredPlayersOffset=Math.max(0,reg
 $("playersNext").onclick=action(async()=>{if(registeredPlayersOffset+50<registeredPlayersTotal){registeredPlayersOffset+=50;await loadRegisteredPlayers()}});
 
 $("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
-setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents();loadAdminAuditLog()}},15000);
+setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents();loadAdminAuditLog();loadDiagnostics()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
 })();
 </script>
