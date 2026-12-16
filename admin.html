@@ -59,6 +59,13 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       </div>
     </div>
     <div class="card">
+      <h2>🧾 Atividades administrativas</h2>
+      <p>Histórico de bloqueios, desbloqueios e exclusões realizados no painel. Visível somente para administradores autorizados.</p>
+      <div class="row"><div><small>Registros encontrados</small><h2 id="auditTotal">—</h2></div></div>
+      <button id="refreshAudit" class="secondary">ATUALIZAR ATIVIDADES</button>
+      <div id="auditList" class="note">Carregando registros...</div>
+    </div>
+    <div class="card">
       <h2>⚔️ Dificuldade global</h2>
       <select id="difficulty">
         <option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option><option value="nightmare">Pesadelo</option>
@@ -294,6 +301,32 @@ async function loadPlayerDetail(playerId){
  lines.forEach(t=>{const d=document.createElement("div");d.className="detail-line";d.textContent=t;panel.appendChild(d)});
  const close=document.createElement("button");close.className="secondary";close.textContent="FECHAR HISTÓRICO";close.onclick=()=>panel.classList.add("hidden");panel.appendChild(close);
 }
+async function loadAdminAuditLog(){
+ try{
+  const r=await fetch(URL+"/functions/v1/caos-security",{
+   method:"POST",
+   headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},
+   body:JSON.stringify({action:"admin_audit_log",limit:50,offset:0}),
+   cache:"no-store"
+  });
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||"Não foi possível consultar as atividades.");
+  const rows=Array.isArray(data.logs)?data.logs:[];
+  $("auditTotal").textContent=Number(data.total||0).toLocaleString("pt-BR");
+  const list=$("auditList");list.replaceChildren();
+  if(!rows.length){list.textContent="Nenhuma atividade administrativa registrada ainda.";return}
+  rows.forEach((x,i)=>{
+   const item=document.createElement("div");item.className="player-entry";
+   const title=document.createElement("strong");
+   title.textContent=({block:"🔒 Jogador bloqueado",unblock:"🔓 Jogador desbloqueado",delete:"🗑️ Registro excluído"})[x.action]||"Atividade administrativa";
+   item.appendChild(title);
+   const detail=document.createElement("div");detail.className="player-meta";
+   detail.textContent="Jogador: "+(x.target_display_name||"Sem nome")+"\nData: "+formatPlayerDate(x.created_at)+"\nAdministrador (ID): "+String(x.admin_user_id||"—")+"\nMotivo: "+(x.reason||"—");
+   detail.style.whiteSpace="pre-line";item.appendChild(detail);
+   list.appendChild(item);
+  });
+ }catch(e){$("auditTotal").textContent="—";$("auditList").textContent=e.message}
+}
 async function loadStats(){
  try{
   const r=await fetch(URL+"/rest/v1/game_public_stats?select=total_players,online_players,total_matches",{headers:headers(),cache:"no-store"});
@@ -309,7 +342,7 @@ async function loadStats(){
 }
 async function loadPanel(){
  showPanel(true);$("accessStatus").textContent="Verificando permissões de administrador…";
- try{await loadSettings();await loadStats();await loadSecurityEvents();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
+ try{await loadSettings();await loadStats();await loadSecurityEvents();await loadAdminAuditLog();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
  catch(e){$("accessStatus").textContent=e.message}
 }
 function action(fn){return async()=>{try{await fn()}catch(e){alert(e.message)}}}
@@ -322,6 +355,7 @@ $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
 $("refreshSecurity").onclick=action(loadSecurityEvents);
+$("refreshAudit").onclick=action(loadAdminAuditLog);
 $("togglePlayers").onclick=action(async()=>{
  registeredPlayersOpen=!registeredPlayersOpen;
  $("registeredPlayersPanel").classList.toggle("hidden",!registeredPlayersOpen);
@@ -335,7 +369,7 @@ $("playersPrev").onclick=action(async()=>{registeredPlayersOffset=Math.max(0,reg
 $("playersNext").onclick=action(async()=>{if(registeredPlayersOffset+50<registeredPlayersTotal){registeredPlayersOffset+=50;await loadRegisteredPlayers()}});
 
 $("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
-setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents()}},15000);
+setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents();loadAdminAuditLog()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
 })();
 </script>
