@@ -37,11 +37,20 @@ button:active{background:#52758b}
 #action{width:105px;height:65px;background:#c0392b;font-size:15px}
 #message{font-size:13px;color:#fef3c7;min-height:18px}
 @media(max-width:420px){#joystick{width:125px;height:125px}#joystickKnob{width:54px;height:54px}#controls{padding:0 14px}}
+#publicStats{width:min(94%,500px);margin:5px auto 8px;padding:8px 12px;background:#102a25;border:1px solid #22c55e;border-radius:10px;display:flex;justify-content:space-around;gap:8px;font-size:11px;color:#d1fae5}
+#publicStats strong{display:block;font-size:17px;color:#86efac;margin-top:2px}
+#publicStats .stat{flex:1}
 </style>
 </head>
 <body>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
+<div id="publicStats" aria-live="polite">
+  <div class="stat">JOGANDO AGORA<strong id="onlinePlayers">—</strong></div>
+  <div class="stat">JÁ JOGARAM<strong id="totalPlayers">—</strong></div>
+  <div class="stat">PARTIDAS<strong id="totalMatches">—</strong></div>
+</div>
+
 <button id="soundButton" type="button">ATIVAR SOM</button>
 
 <div id="profile">
@@ -1675,6 +1684,64 @@ draw=function(){
   caosDrawClimate();
 };
 caosSetupSkills();
+
+
+// CONTADORES PÚBLICOS — Supabase
+(function(){
+  const SB_URL="https://obxugpvgkwvgteoejpkj.supabase.co";
+  const SB_KEY="sb_publishable_GP0NsJ_YM-JFWR5tXn1vlQ_jnovMZlH";
+  const headers={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+  const statEls={online:document.getElementById("onlinePlayers"),players:document.getElementById("totalPlayers"),matches:document.getElementById("totalMatches")};
+  let playerId="";
+  try{
+    playerId=localStorage.getItem("caosTotal_playerId")||"";
+    if(!playerId){
+      playerId=(crypto&&crypto.randomUUID)?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+      localStorage.setItem("caosTotal_playerId",playerId);
+    }
+  }catch(e){
+    playerId="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+  }
+  async function heartbeat(){
+    try{
+      await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
+        method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify({player_id:playerId,last_seen_at:new Date().toISOString()})
+      });
+    }catch(e){}
+  }
+  async function refreshStats(){
+    try{
+      const r=await fetch(SB_URL+"/rest/v1/game_public_stats?select=total_players,online_players,total_matches",{headers});
+      if(!r.ok)return;
+      const rows=await r.json(),v=rows&&rows[0];if(!v)return;
+      statEls.online.textContent=Number(v.online_players||0).toLocaleString("pt-BR");
+      statEls.players.textContent=Number(v.total_players||0).toLocaleString("pt-BR");
+      statEls.matches.textContent=Number(v.total_matches||0).toLocaleString("pt-BR");
+    }catch(e){}
+  }
+  async function recordMatch(){
+    try{
+      await fetch(SB_URL+"/rest/v1/game_matches",{
+        method:"POST",headers:{...headers,"Prefer":"return=minimal"},
+        body:JSON.stringify({player_id:playerId})
+      });
+      refreshStats();
+    }catch(e){}
+  }
+  heartbeat().then(refreshStats);
+  recordMatch();
+  setInterval(()=>{heartbeat();refreshStats()},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat().then(refreshStats)});
+  const originalRestart=window.restartGame;
+  if(typeof originalRestart==="function"){
+    window.restartGame=function(){
+      const result=originalRestart.apply(this,arguments);
+      setTimeout(()=>{if(!gameOver&&!victory)recordMatch()},500);
+      return result;
+    };
+  }
+})();
 
 // PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
