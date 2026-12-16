@@ -165,13 +165,13 @@ async function loadEventProgress(){
  const ev=settings&&settings.special_event;
  if(!ev||!ev.id){$("eventParticipants").textContent="0";$("eventCompleted").textContent="0";$("eventProgressList").textContent="Nenhum evento ativo.";return}
  try{
-  const q="?select=progress,completed_at,game_players(display_name)&event_id=eq."+encodeURIComponent(ev.id)+"&order=progress.desc&limit=50";
+  const q="?select=progress,completed_at,player_name&event_id=eq."+encodeURIComponent(ev.id)+"&order=progress.desc&limit=50";
   const r=await fetch(URL+"/rest/v1/game_special_event_progress"+q,{headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},cache:"no-store"});
   if(!r.ok)throw new Error("HTTP "+r.status);
   const rows=await r.json();
   $("eventParticipants").textContent=rows.length.toLocaleString("pt-BR");
   $("eventCompleted").textContent=rows.filter(x=>!!x.completed_at).length.toLocaleString("pt-BR");
-  $("eventProgressList").textContent=rows.length?rows.slice(0,10).map((x,i)=>(i+1)+". "+((x.game_players&&x.game_players.display_name)||"Jogador")+" — "+Number(x.progress||0)+"/"+Number(ev.target||0)+(x.completed_at?" ✓":"")).join("  •  "):"Ainda não há participantes.";
+  $("eventProgressList").textContent=rows.length?rows.slice(0,10).map((x,i)=>(i+1)+". "+(x.player_name||"Jogador")+" — "+Number(x.progress||0)+"/"+Number(ev.target||0)+(x.completed_at?" ✓":"")).join("  •  "):"Ainda não há participantes.";
  }catch(e){$("eventProgressList").textContent="Não foi possível carregar o progresso agora."}
 }
 async function createSpecialEvent(){
