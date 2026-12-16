@@ -148,7 +148,8 @@
     const dy=p.y-vigia.y;
     const d=Math.hypot(dx,dy)||1;
     const tier=Math.floor((level()-1)/5);
-    const speed=CONFIG.vigiaSpeed*(1+0.12*tier);
+    const difficulty=window.caosDifficultyMultiplier?window.caosDifficultyMultiplier():1;
+    const speed=CONFIG.vigiaSpeed*(1+0.12*tier)*difficulty;
     const nx=vigia.x+(dx/d)*speed;
     const ny=vigia.y+(dy/d)*speed;
 
