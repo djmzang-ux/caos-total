@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10251d">
+<title>CAOS TOTAL — Protótipo 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10251d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 4px #000}
+.panel{background:#07140fbb;border:1px solid #a3d9a455;border-radius:12px;padding:9px 12px;font-size:12px;backdrop-filter:blur(5px)}
+#title{font-weight:900;letter-spacing:1px;color:#c4f7a1;font-size:15px}
+#help{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;font-size:11px;color:#e2f5df;background:#07140f99;padding:7px 10px;border-radius:9px;pointer-events:none}
+#controls{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:end;justify-content:space-between;padding:0 20px;pointer-events:none}
+#stick{width:122px;height:122px;border-radius:50%;border:3px solid #d4e8d088;background:#142d25aa;position:relative;pointer-events:auto;touch-action:none}
+#knob{width:52px;height:52px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#c6edb6,#477d58);border:2px solid #efffea;box-shadow:0 3px 10px #0008}
+#attack{width:88px;height:88px;border-radius:50%;border:3px solid #ffd4b8;background:linear-gradient(145deg,#f97316,#9a3412);color:white;font-weight:900;font-size:13px;pointer-events:auto;touch-action:none;box-shadow:0 5px 14px #0008}
+#status{position:fixed;left:50%;bottom:calc(146px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:12px;background:#07140fcc;padding:8px 12px;border-radius:10px;white-space:nowrap;pointer-events:none}
+#back{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));font-size:11px;color:#d5ead3;text-decoration:none;background:#07140faa;padding:7px 10px;border-radius:8px}
+@media(min-width:800px){#stick{width:138px;height:138px}#knob{width:58px;height:58px}#attack{width:98px;height:98px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel"><div id="title">CAOS TOTAL · 3D</div><div>PROTÓTIPO DE DESENVOLVIMENTO</div></div><div class="panel" id="distance">CAMINHO: 0 m</div></div>
+<div id="help">Explore a trilha · aproxime-se do monstro e toque em ATACAR</div>
+<div id="status">Protótipo 3D carregando…</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button id="attack">ATACAR</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc7c0);
+scene.fog=new THREE.Fog(0x9bc7c0,35,145);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x34452a,2.0));
+const sun=new THREE.DirectionalLight(0xffedc6,2.2);sun.position.set(-25,45,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,260),new THREE.MeshStandardMaterial({color:0x456d3c,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-95);ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(13,250),new THREE.MeshStandardMaterial({color:0x9b8057,roughness:1}));
+path.rotation.x=-Math.PI/2;path.position.set(0,-.08,-95);scene.add(path);
+function box(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.34*s,2.5*s,7),new THREE.MeshStandardMaterial({color:0x68472c}));trunk.position.y=1.25*s;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.45-i*.18)*s,2.3*s,7),new THREE.MeshStandardMaterial({color:[0x245a37,0x2e7040,0x397b45][i]}));crown.position.y=(2.7+i*.72)*s;crown.castShadow=true;g.add(crown)}}
+for(let z=18;z>-225;z-=10){for(const side of [-1,1]){tree(side*(10+Math.random()*27),z-Math.random()*5,.7+Math.random()*.8);if(Math.random()>.35)box(1.4,.7,1.1,0x65705b,side*(8+Math.random()*7),.25,z-Math.random()*8)}}
+for(let z=8;z>-220;z-=24){const rock= new THREE.Mesh(new THREE.DodecahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0x69756c}));rock.position.set((Math.random()-.5)*8,.45,z);rock.scale.set(1.5,.7,1);rock.castShadow=true;scene.add(rock)}
+// Pequena ponte atravessando um riacho
+const river= new THREE.Mesh(new THREE.PlaneGeometry(38,5),new THREE.MeshStandardMaterial({color:0x368eaa,metalness:.15,roughness:.25}));river.rotation.x=-Math.PI/2;river.position.set(0,-.02,-76);scene.add(river);
+for(let x=-3;x<=3;x+=1.5)box(1.35,.25,5,0x805d39,x,.25,-76);
+// Personagem provisório em formas 3D
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),new THREE.MeshStandardMaterial({color:0x2878c7,roughness:.7}));body.position.y=1.25;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshStandardMaterial({color:0xe6b98d}));head.position.y=2.15;head.castShadow=true;player.add(head);
+const pack=box(.62,.65,.3,0x75472c,0,1.2,.48,player);pack.position.z=.48;
+const legMat=new THREE.MeshStandardMaterial({color:0x26384a});for(const x of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.65,8),legMat);leg.position.set(x,.35,0);leg.castShadow=true;player.add(leg)}
+player.position.set(0,0,4);
+// Monstro de demonstração
+const monster=new THREE.Group();scene.add(monster);monster.position.set(2,0,-34);
+const monsterBody=new THREE.Mesh(new THREE.SphereGeometry(1.05,14,12),new THREE.MeshStandardMaterial({color:0x8b3434}));monsterBody.position.y=1.05;monsterBody.scale.y=1.15;monsterBody.castShadow=true;monster.add(monsterBody);
+for(const x of [-.38,.38]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0xffe27a}));eye.position.set(x,1.45,.88);monster.add(eye)}
+const hpBack=box(2.3,.16,.12,0x351515,0,2.55,0,monster);const hpFill=box(2.2,.1,.13,0x79df59,0,2.56,.08,monster);
+let monsterHP=3,attackCooldown=0,hitFlash=0;
+const state={x:0,z:4,dx:0,dz:0};let joy={x:0,y:0},keys={};
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),status=document.querySelector('#status');
+let pointer=null;
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveStick(e)});
+function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width*.34),y=(e.clientY-cy)/(r.height*.34);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy={x,y};knob.style.left=(50+x*34)+'%';knob.style.top=(50+y*34)+'%'}
+function endStick(e){if(e.pointerId!==pointer)return;pointer=null;joy={x:0,y:0};knob.style.left='50%';knob.style.top='50%'}
+stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function attack(){if(attackCooldown>0||monsterHP<=0)return;attackCooldown=.55;const d=Math.hypot(player.position.x-monster.position.x,player.position.z-monster.position.z);if(d<4.2){monsterHP--;hpFill.scale.x=Math.max(0,monsterHP/3);hpFill.position.x=-1.1+(2.2*(monsterHP/3))/2;if(monsterHP<=0){monster.visible=false;status.textContent='Monstro derrotado! Protótipo de combate funcionando.'}else status.textContent='Acertou! Vida do monstro: '+monsterHP+'/3'}else status.textContent='Chegue mais perto do monstro para acertar.'}
+document.querySelector('#attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);attackCooldown=Math.max(0,attackCooldown-dt);
+let ix=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
+const speed=7;state.x+=ix*speed*dt;state.z+=iz*speed*dt;state.x=THREE.MathUtils.clamp(state.x,-5.1,5.1);state.z=THREE.MathUtils.clamp(state.z,-218,8);player.position.set(state.x,0,state.z);
+if(Math.abs(ix)+Math.abs(iz)>.05)player.rotation.y=Math.atan2(ix,iz);
+const target=new THREE.Vector3(player.position.x,2.1,player.position.z+7.5);const camPos=new THREE.Vector3(player.position.x,5.5,player.position.z+10.5);camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
+if(monster.visible){monster.rotation.y+=dt*.3;const dist=Math.hypot(player.position.x-monster.position.x,player.position.z-monster.position.z);if(dist<2.5)status.textContent='O monstro está perto! Toque em ATACAR.'}
+document.querySelector('#distance').textContent='CAMINHO: '+Math.max(0,Math.round((4-player.position.z)*1.3))+' m';
+renderer.render(scene,camera)}
+animate();status.textContent='Use o joystick para explorar a trilha.';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))});
+</script>
+</body>
+</html>
