@@ -81,6 +81,16 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <div id="eventProgressList" class="note">Nenhum progresso para mostrar.</div>
     </div>
     <div class="card">
+    <div class="card">
+      <h2>🛡️ Central de segurança</h2>
+      <p>Registros automáticos de tentativas inválidas, partidas rápidas demais e pontuações fora dos limites do servidor.</p>
+      <div class="grid">
+        <div><small>Alertas recentes</small><h2 id="securityCount">—</h2></div>
+        <div><small>Proteção</small><h2 id="securityStatus">Ativa</h2></div>
+      </div>
+      <button id="refreshSecurity" class="secondary">ATUALIZAR ALERTAS</button>
+      <div id="securityList" class="note">Carregando registros...</div>
+    </div>
       <h2>🛠️ Manutenção e testes</h2>
       <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
       <input id="maintenanceMessage" maxlength="120" value="CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
@@ -181,6 +191,20 @@ async function stopSpecialEvent(){
  if(!confirm("Encerrar o evento especial para todos os jogadores?"))return;
  await update({special_event:{...settings.special_event,enabled:false}});
 }
+async function loadSecurityEvents(){
+ try{
+  const r=await fetch(URL+"/rest/v1/game_security_events?select=id,player_id,event_type,details,created_at&order=created_at.desc&limit=20",{headers:headers(),cache:"no-store"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const rows=await r.json();
+  $("securityCount").textContent=rows.length.toLocaleString("pt-BR");
+  $("securityStatus").textContent="ATIVA";
+  $("securityList").textContent=rows.length?rows.map((x,i)=>(i+1)+". "+String(x.event_type||"alerta").replaceAll("_"," ")+" — "+(x.details||"") +" ("+new Date(x.created_at).toLocaleString("pt-BR")+")").join("\n"):"Nenhuma tentativa suspeita registrada.";
+ }catch(e){
+  $("securityCount").textContent="—";
+  $("securityStatus").textContent="ERRO";
+  $("securityList").textContent="Não foi possível consultar os alertas. Verifique o acesso ADM.";
+ }
+}
 async function loadStats(){
  try{
   const r=await fetch(URL+"/rest/v1/game_public_stats?select=total_players,online_players,total_matches",{headers:headers(),cache:"no-store"});
@@ -196,7 +220,7 @@ async function loadStats(){
 }
 async function loadPanel(){
  showPanel(true);$("accessStatus").textContent="Verificando permissões de administrador…";
- try{await loadSettings();await loadStats();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
+ try{await loadSettings();await loadStats();await loadSecurityEvents();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
  catch(e){$("accessStatus").textContent=e.message}
 }
 function action(fn){return async()=>{try{await fn()}catch(e){alert(e.message)}}}
@@ -208,8 +232,8 @@ $("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as p
 $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
-$("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
-setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress()}},15000);
+$("refreshSecurity").onclick=action(loadSecurityEvents);\n$("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
+setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
 })();
 </script>
