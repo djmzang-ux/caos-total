@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>ADM — CAOS TOTAL</title>
+<title>ADM — CHAOS RIFT</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#0e1720;color:#f8fafc;font-family:Arial,sans-serif}
 main{max-width:620px;margin:0 auto}h1{font-size:26px;letter-spacing:2px;margin:8px 0}h2{font-size:17px;margin:0 0 14px}
@@ -20,7 +20,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
 </head>
 <body>
 <main>
-  <div class="row"><span class="tag">ÁREA RESTRITA</span><span class="tag">CAOS TOTAL</span></div>
+  <div class="row"><span class="tag">ÁREA RESTRITA</span><span class="tag">CHAOS RIFT</span></div>
   <h1>PAINEL ADM</h1>
   <p>Central de controle do jogo. Somente contas autorizadas podem alterar as configurações.</p>
   <section id="authCard" class="card">
@@ -44,7 +44,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
     </div>
     <div class="card">
       <h2>👥 Jogadores cadastrados</h2>
-      <p>Consulte os perfis registrados no CAOS TOTAL. Esta lista é exclusiva para administradores autorizados.</p>
+      <p>Consulte os perfis registrados no CHAOS RIFT. Esta lista é exclusiva para administradores autorizados.</p>
       <div class="row"><div><small>Total de cadastros</small><h2 id="registeredPlayersTotal">—</h2></div><span class="tag" id="registeredPlayersPage">Página 1</span></div>
       <button id="togglePlayers" class="secondary">ABRIR LISTA DE JOGADORES</button>
       <div id="registeredPlayersPanel" class="hidden">
@@ -132,7 +132,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
     </div>
       <h2>🛠️ Manutenção e testes</h2>
       <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
-      <input id="maintenanceMessage" maxlength="120" value="CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
+      <input id="maintenanceMessage" maxlength="120" value="CHAOS RIFT EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
       <button id="enableMaintenance" class="danger">ATIVAR PAUSA GLOBAL</button>
       <button id="disableMaintenance" class="secondary">RETOMAR O JOGO</button>
       <div id="maintenanceStatus" class="note">Jogo funcionando normalmente.</div>
@@ -143,7 +143,7 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <button id="logout" class="secondary">SAIR DO PAINEL</button>
     </div>
   </section>
-  <p class="note">CAOS TOTAL • Painel administrativo independente do jogo.</p>
+  <p class="note">CHAOS RIFT • Painel administrativo independente do jogo.</p>
 </main>
 <script>
 (function(){
@@ -178,7 +178,7 @@ async function loadSettings(){
  const rows=await r.json();settings=rows[0];if(!settings)throw new Error("Configurações do jogo não encontradas.");
  $("difficulty").value=settings.difficulty;
  $("currentDifficulty").textContent=({easy:"Fácil",normal:"Normal",hard:"Difícil",nightmare:"Pesadelo"})[settings.difficulty];
- $("maintenanceMessage").value=settings.maintenance_message||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!";
+ $("maintenanceMessage").value=settings.maintenance_message||"CHAOS RIFT EM MANUTENÇÃO. VOLTAMOS EM BREVE!";
  const active=settings.xp_multiplier===2&&settings.xp_boost_until&&Date.parse(settings.xp_boost_until)>Date.now();
  $("boostStatus").textContent=active?"2X XP ativo até "+new Date(settings.xp_boost_until).toLocaleString("pt-BR"):"Bônus de XP desligado.";
  $("maintenanceStatus").textContent=settings.maintenance_mode?"PAUSA GLOBAL ATIVA":"Jogo funcionando normalmente.";
@@ -399,7 +399,7 @@ $("signupBtn").onclick=signup;$("loginBtn").onclick=login;
 $("saveDifficulty").onclick=action(()=>update({difficulty:$("difficulty").value}));
 $("activateBoost").onclick=action(()=>update({xp_multiplier:2,xp_boost_until:new Date(Date.now()+Number($("boostDuration").value)*3600000).toISOString()}));
 $("disableBoost").onclick=action(()=>update({xp_multiplier:1,xp_boost_until:null}));
-$("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as partidas para todos os jogadores. Ativar agora?"))await update({maintenance_mode:true,maintenance_message:$("maintenanceMessage").value.trim()||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"})});
+$("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as partidas para todos os jogadores. Ativar agora?"))await update({maintenance_mode:true,maintenance_message:$("maintenanceMessage").value.trim()||"CHAOS RIFT EM MANUTENÇÃO. VOLTAMOS EM BREVE!"})});
 $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
