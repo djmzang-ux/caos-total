@@ -1345,6 +1345,7 @@ function restartGame(){
     message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
     try{updateProfile()}catch(profileError){console.error("Erro ao atualizar perfil após reinício:",profileError)}
     try{draw()}catch(drawError){console.error("Erro ao redesenhar após reinício:",drawError)}
+    if(window.caosStartSecureMatch)window.caosStartSecureMatch();
   }catch(error){
     console.error("Falha ao reiniciar CAOS TOTAL na etapa "+restartStage+":",error);
     const detalhe=error&&error.message?error.message:String(error);
@@ -1788,6 +1789,9 @@ caosSetupSkills();
   const statEls={online:document.getElementById("onlinePlayers"),players:document.getElementById("totalPlayers"),matches:document.getElementById("totalMatches")};
   let playerId="";
   let displayName="";
+  let secureMatchToken="";
+  let matchStartXP=0;
+  const SECURITY_URL=SB_URL+"/functions/v1/caos-security";
   const NICKNAME_KEY="caosTotal_displayName_v1";
   try{
     playerId=localStorage.getItem("caosTotal_playerId")||"";
@@ -1816,28 +1820,60 @@ caosSetupSkills();
   if(window.caosNicknameReady)nicknameInput.value=displayName;
   else setTimeout(()=>nicknameInput.focus(),250);
 
-  function playerRecord(){
-    const level=typeof getLevelInfo==="function"?getLevelInfo().level:1;
-    return {
-      player_id:playerId,
-      display_name:displayName,
-      last_seen_at:new Date().toISOString(),
-      best_score:Math.max(0,Number(bestScore)||0),
-      total_xp:Math.max(0,Number(totalXP)||0),
-      total_wins:Math.max(0,Number(totalWins)||0),
-      player_level:Math.max(1,Number(level)||1)
-    };
-  }
   async function savePlayerRecord(){
     if(!displayName||!window.caosNicknameReady)return false;
     try{
       const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
         method:"POST",
-        headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},
-        body:JSON.stringify(playerRecord())
+        headers:{...headers,"Prefer":"resolution=ignore-duplicates,return=minimal"},
+        body:JSON.stringify({player_id:playerId,display_name:displayName,last_seen_at:new Date().toISOString()})
       });
       return r.ok;
     }catch(e){return false}
+  }
+  async function callSecurity(action,payload={}){
+    const r=await fetch(SECURITY_URL,{method:"POST",headers,body:JSON.stringify({action,player_id:playerId,...payload})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||"Falha na validação do servidor.");
+    return data;
+  }
+  async function startSecureMatch(){
+    if(!window.caosNicknameReady||!playerId||secureMatchToken)return false;
+    try{
+      const data=await callSecurity("start");
+      secureMatchToken=data.match_token||"";
+      matchStartXP=Math.max(0,Number(totalXP)||0);
+      return !!secureMatchToken;
+    }catch(e){secureMatchToken="";console.warn("Partida sem validação online:",e.message);return false}
+  }
+  async function applyEventReward(reward,eventId){
+    if(!reward)return;
+    let claimed=[];try{claimed=JSON.parse(localStorage.getItem("caosTotal_serverEventRewards_v1")||"[]")}catch(e){}
+    if(claimed.includes(eventId))return;
+    if(reward.type==="title"){
+      const title=String(reward.title||"Campeão do Evento").trim().slice(0,32);
+      if(title&&!unlockedEventTitles.includes(title))unlockedEventTitles.push(title);
+      if(title&&!titlesUnlocked.some(item=>item.name===title))titlesUnlocked.push({name:title,level:1});
+      message.textContent="🏆 RECOMPENSA CONQUISTADA! NOVO TÍTULO: "+title+"!";
+    }else if(reward.type==="xp"){
+      const amount=Math.max(0,Math.min(100000,Number(reward.amount)||0));
+      if(amount)addXP(amount,"RECOMPENSA DO EVENTO!");
+      message.textContent="🏆 DESAFIO CONCLUÍDO! VOCÊ GANHOU "+amount+" XP!";
+    }
+    claimed.push(eventId);try{localStorage.setItem("caosTotal_serverEventRewards_v1",JSON.stringify(claimed))}catch(e){}
+    saveProfile();updateProfile();
+  }
+  async function submitSecureResult(won){
+    if(!secureMatchToken)return false;
+    const token=secureMatchToken;secureMatchToken="";
+    try{
+      const data=await callSecurity("finish",{match_token:token,score:Math.max(0,Number(currentScore)||0),xp_delta:Math.max(0,Number(totalXP)-matchStartXP),won:!!won});
+      bestScore=Math.max(bestScore,Number(data.score)||0);
+      totalWins=Math.max(totalWins,Number(data.total_wins)||0);
+      if(data.event){specialEventProgress=Number(data.event.progress)||specialEventProgress;specialEventClaimed=!!data.event.completed;if(data.event.reward)await applyEventReward(data.event.reward,activeSpecialEvent&&activeSpecialEvent.id||"");updateSpecialEventDisplay()}
+      refreshLeaderboard();refreshStats();
+      return true;
+    }catch(e){console.warn("Resultado não validado:",e.message);return false}
   }
   function showLeaderboardEntry(){
     if(!leaderboardRows.length){
@@ -1881,6 +1917,7 @@ caosSetupSkills();
     displayName=chosen;
     window.caosNicknameReady=true;
     const saved=await savePlayerRecord();
+    if(saved)await startSecureMatch();
     if(!saved){
       displayName=previousName;
       window.caosNicknameReady=!!previousName;
@@ -1927,7 +1964,7 @@ caosSetupSkills();
       specialEventProgress=row?Number(row.progress)||0:0;
       specialEventClaimed=!!(row&&row.reward_claimed_at);
       updateSpecialEventDisplay();
-      if(row&&row.completed_at&&!specialEventClaimed)claimSpecialEventReward(ev);
+      if(row&&row.completed_at)claimSpecialEventReward(ev);
     }catch(e){specialEventLoadingId="";}
   }
   function syncSpecialEvent(ev){
@@ -1938,43 +1975,35 @@ caosSetupSkills();
     if(specialEventLoadingId!==ev.id){specialEventLoadingId=ev.id;loadSpecialEventProgress(ev)}
     updateSpecialEventDisplay();
   }
-  function saveSpecialEventProgress(ev){
-    const target=Math.max(1,Number(ev.target)||1),completed=specialEventProgress>=target;
-    const body={event_id:ev.id,player_id:playerId,progress:specialEventProgress,completed_at:completed?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  function saveSpecialEventProgress(ev,amount){
+    if(!secureMatchToken||!["bosses","levels","chests"].includes(ev.objective))return Promise.resolve();
+    const units=Math.max(1,Math.min(5,Math.floor(Number(amount)||1)));
     specialEventWriteQueue=specialEventWriteQueue.then(async()=>{
-      const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress?on_conflict=event_id,player_id",{method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
-      if(r.ok&&completed&&!specialEventClaimed)await claimSpecialEventReward(ev);
-    }).catch(()=>{});
+      for(let i=0;i<units;i++){
+        const data=await callSecurity("progress",{match_token:secureMatchToken,objective:ev.objective,amount:1});
+        specialEventProgress=Number(data.progress)||specialEventProgress;
+        if(data.reward){specialEventClaimed=true;await applyEventReward(data.reward,ev.id)}
+        if(data.completed){specialEventClaimed=true;break}
+        updateSpecialEventDisplay();
+      }
+    }).catch(e=>{console.warn("Progresso do evento não validado:",e.message)});
     return specialEventWriteQueue;
   }
   async function claimSpecialEventReward(ev){
-    if(specialEventClaimed||specialEventClaimBusy||!window.caosNicknameReady)return;
+    if(specialEventClaimBusy||!window.caosNicknameReady)return;
     specialEventClaimBusy=true;
     try{
-      const q="?event_id=eq."+encodeURIComponent(ev.id)+"&player_id=eq."+encodeURIComponent(playerId)+"&reward_claimed_at=is.null&completed_at=not.is.null";
-      const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress"+q,{method:"PATCH",headers:{...headers,"Prefer":"return=representation"},body:JSON.stringify({reward_claimed_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
-      const rows=r.ok?await r.json():[];
-      if(rows&&rows.length){
-        specialEventClaimed=true;
-        if(ev.reward_type==="title"){
-          const title=String(ev.reward_title||"Campeão do Evento").trim().slice(0,32);
-          if(title&&!unlockedEventTitles.includes(title)){unlockedEventTitles.push(title);if(!titlesUnlocked.some(item=>item.name===title))titlesUnlocked.push({name:title,level:1})}
-          saveProfile();updateProfile();message.textContent="🏆 RECOMPENSA CONQUISTADA! NOVO TÍTULO: "+title+"!";
-        }else{
-          const reward=Math.max(0,Math.min(100000,Number(ev.reward_xp)||0));
-          if(reward)addXP(reward,"RECOMPENSA DO EVENTO!");
-          message.textContent="🏆 DESAFIO CONCLUÍDO! VOCÊ GANHOU "+reward+" XP!";
-        }
-        updateSpecialEventDisplay();
-      }
-    }catch(e){}finally{specialEventClaimBusy=false}
+      const data=await callSecurity("claim",{event_id:ev.id});
+      if(data.reward){specialEventClaimed=true;await applyEventReward(data.reward,ev.id)}
+      updateSpecialEventDisplay();
+    }catch(e){console.warn("Não foi possível confirmar a recompensa:",e.message)}finally{specialEventClaimBusy=false}
   }
   window.caosRecordSpecialProgress=function(objective,amount){
     const ev=activeSpecialEvent;
     if(!ev||!eventIsLive(ev)||ev.objective!==objective||!window.caosNicknameReady||specialEventClaimed)return;
     const increment=Math.max(0,Number(amount)||0);if(!increment)return;
     specialEventProgress=Math.min(Math.max(1,Number(ev.target)||1),specialEventProgress+increment);
-    updateSpecialEventDisplay();saveSpecialEventProgress(ev);
+    updateSpecialEventDisplay();saveSpecialEventProgress(ev,increment);
   };
   async function refreshGameControls(){
     try{
@@ -1991,7 +2020,9 @@ caosSetupSkills();
     }catch(e){}
   }
   async function heartbeat(){
+    if(!window.caosNicknameReady)return;
     await savePlayerRecord();
+    try{await fetch(SB_URL+"/rest/v1/game_players?player_id=eq."+encodeURIComponent(playerId),{method:"PATCH",headers:{...headers,"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString()})})}catch(e){}
   }
   async function refreshStats(){
     try{
@@ -2003,16 +2034,9 @@ caosSetupSkills();
       statEls.matches.textContent=Number(v.total_matches||0).toLocaleString("pt-BR");
     }catch(e){}
   }
-  async function recordMatch(){
-    try{
-      await fetch(SB_URL+"/rest/v1/game_matches",{
-        method:"POST",headers:{...headers,"Prefer":"return=minimal"},
-        body:JSON.stringify({player_id:playerId})
-      });
-      refreshStats();
-    }catch(e){}
-  }
-  if(window.caosNicknameReady){heartbeat().then(refreshStats)}
+  async function recordMatch(won){return submitSecureResult(!!won)}
+  window.caosStartSecureMatch=startSecureMatch;
+  if(window.caosNicknameReady){heartbeat().then(()=>{refreshStats();startSecureMatch()})}
   refreshLeaderboard();
   refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},15000);
@@ -2032,8 +2056,8 @@ caosSetupSkills();
       const alreadyFinished=gameOver||victory;
       const result=originalEndGame.apply(this,arguments);
       if(!alreadyFinished&&(victory||gameOver)){
-        savePlayerRecord();
-        if(won&&victory)recordMatch();
+        heartbeat();
+        recordMatch(!!(won&&victory));
       }
       return result;
     };
