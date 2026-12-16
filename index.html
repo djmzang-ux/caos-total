@@ -52,13 +52,16 @@ button:active{background:#52758b}
 #nicknameInput{display:block;width:100%;margin:18px 0 12px;padding:14px;border:2px solid #64748b;border-radius:10px;background:#f8fafc;color:#111827;font-size:18px;text-align:center;user-select:text;-webkit-user-select:text}
 #nicknameSubmit{width:100%;min-height:48px;background:#16a34a;border:2px solid #86efac;border-radius:12px;color:white;font-size:16px;font-weight:bold;touch-action:manipulation}
 #nicknameFeedback{display:block;min-height:18px;margin-top:10px;color:#fcd34d;font-size:12px}
-#liveLeaderboard{width:min(94%,500px);margin:4px auto 8px;padding:6px 9px;border:1px solid #d6a83b;border-radius:10px;background:#1b2634;text-align:left}
-#leaderboardHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;color:#facc15;font-size:11px;font-weight:bold}
+#liveLeaderboard{width:min(94%,500px);margin:4px auto 8px;padding:5px 9px;border:1px solid #d6a83b;border-radius:9px;background:linear-gradient(110deg,#1b2634,#26364a);text-align:left}
+#leaderboardHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;color:#facc15;font-size:10px;font-weight:bold}
 #leaderboardRefresh{color:#9ca3af;font-size:9px;font-weight:normal}
-#leaderboardList{display:flex;justify-content:space-between;gap:5px;font-size:10px;color:#f8fafc}
-.leaderboardEntry{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.leaderboardEntry strong{color:#facc15}
-@media(max-width:420px){#liveLeaderboard{margin-top:2px;padding:5px 7px}#leaderboardList{font-size:9px}#leaderboardHeading{font-size:10px}}
+#leaderboardList{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:19px;font-size:11px;color:#f8fafc}
+#leaderboardCurrent{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#leaderboardCurrent strong{color:#facc15}
+#leaderboardPosition{flex:none;color:#facc15;font-size:10px;font-weight:bold}
+#leaderboardCurrent.rank-change{animation:rankTicker .35s ease}
+@keyframes rankTicker{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){#liveLeaderboard{margin-top:2px;padding:4px 7px}#leaderboardList{font-size:10px;min-height:18px}#leaderboardHeading{font-size:9px}}
 
 #maintenanceOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top,#26394b 0%,#08111b 68%);color:#f8fafc;text-align:center}
 #maintenanceOverlay.active{display:flex}
@@ -124,8 +127,8 @@ button:active{background:#52758b}
   <button id="action">ATAQUE</button>
 </div>
 <section id="liveLeaderboard" aria-live="polite">
-  <div id="leaderboardHeading"><span>🏆 RANKING AO VIVO — TOP 3</span><span id="leaderboardRefresh">Atualiza automaticamente</span></div>
-  <div id="leaderboardList"><span>Carregando pontuações...</span></div>
+  <div id="leaderboardHeading"><span>🏆 RANKING MUNDIAL — TOP 10</span><span id="leaderboardRefresh">AO VIVO</span></div>
+  <div id="leaderboardList"><span id="leaderboardCurrent">Carregando pontuações...</span><span id="leaderboardPosition">— / 10</span></div>
 </section>
 <div id="message">Recupere o nucleo, ataque os monstros e alcance a saida!</div>
 
@@ -1776,8 +1779,11 @@ caosSetupSkills();
   const nicknameForm=document.getElementById("nicknameForm");
   const nicknameInput=document.getElementById("nicknameInput");
   const nicknameFeedback=document.getElementById("nicknameFeedback");
-  const leaderboardList=document.getElementById("leaderboardList");
+  const leaderboardList=document.getElementById("leaderboardCurrent");
+  const leaderboardPosition=document.getElementById("leaderboardPosition");
   const leaderboardRefresh=document.getElementById("leaderboardRefresh");
+  let leaderboardRows=[];
+  let leaderboardIndex=0;
   displayName=String(displayName||"").trim();
   window.caosNicknameReady=displayName.length>=3;
   nicknameGate.classList.toggle("active",!window.caosNicknameReady);
@@ -1807,24 +1813,30 @@ caosSetupSkills();
       return r.ok;
     }catch(e){return false}
   }
+  function showLeaderboardEntry(){
+    if(!leaderboardRows.length){
+      leaderboardList.textContent="Seja o primeiro a entrar no ranking!";
+      leaderboardPosition.textContent="— / 10";
+      return;
+    }
+    const row=leaderboardRows[leaderboardIndex%leaderboardRows.length];
+    leaderboardList.classList.remove("rank-change");
+    void leaderboardList.offsetWidth;
+    leaderboardList.textContent=(leaderboardIndex+1)+". "+String(row.display_name||"Jogador")+" ";
+    const score=document.createElement("strong");
+    score.textContent=Number(row.best_score||0).toLocaleString("pt-BR")+" pts";
+    leaderboardList.appendChild(score);
+    leaderboardPosition.textContent=(leaderboardIndex+1)+" / "+leaderboardRows.length;
+    leaderboardList.classList.add("rank-change");
+  }
   async function refreshLeaderboard(){
     try{
-      const r=await fetch(SB_URL+"/rest/v1/game_players?select=display_name,best_score,player_level,total_wins&display_name=not.is.null&order=best_score.desc,player_level.desc&limit=3",{headers,cache:"no-store"});
+      const r=await fetch(SB_URL+"/rest/v1/game_players?select=display_name,best_score,player_level,total_wins&display_name=not.is.null&order=best_score.desc,player_level.desc&limit=10",{headers,cache:"no-store"});
       if(!r.ok)return;
-      const rows=await r.json();
-      leaderboardList.innerHTML="";
-      if(!rows.length){leaderboardList.textContent="Seja o primeiro a entrar no ranking!";return}
-      rows.forEach((row,index)=>{
-        const item=document.createElement("span");
-        item.className="leaderboardEntry";
-        const safeName=String(row.display_name||"Jogador");
-        item.textContent=(index+1)+". "+safeName+" ";
-        const score=document.createElement("strong");
-        score.textContent=Number(row.best_score||0).toLocaleString("pt-BR")+" pts";
-        item.appendChild(score);
-        leaderboardList.appendChild(item);
-      });
-      leaderboardRefresh.textContent="Atualizado agora";
+      leaderboardRows=await r.json();
+      leaderboardIndex=0;
+      showLeaderboardEntry();
+      leaderboardRefresh.textContent="AO VIVO";
     }catch(e){}
   }
   nicknameForm.addEventListener("submit",async e=>{
@@ -1895,6 +1907,12 @@ caosSetupSkills();
   refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},15000);
   setInterval(refreshLeaderboard,10000);
+  setInterval(()=>{
+    if(leaderboardRows.length>1){
+      leaderboardIndex=(leaderboardIndex+1)%leaderboardRows.length;
+      showLeaderboardEntry();
+    }
+  },2500);
   setInterval(refreshGameControls,15000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){heartbeat().then(refreshStats);refreshLeaderboard()}});
   // Registra somente vitórias concluídas; derrotas e simples acessos não entram na contagem.
