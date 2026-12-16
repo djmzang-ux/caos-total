@@ -2150,6 +2150,9 @@ caosSetupSkills();
       totalWins=Math.max(0,Number(data.total_wins)||0);
       bestScore=Math.max(0,Number(data.best_score)||0);
       unlockedEventTitles=Array.isArray(data.event_titles)?data.event_titles.filter(v=>typeof v==="string"&&v.length<=32):[];
+      upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
+      equipmentData={blade:0,boots:0,armor:0,...(data.equipment_data&&typeof data.equipment_data==="object"?data.equipment_data:{})};
+      window.caosEquipmentState=equipmentData;renderEquipment();
       try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
       saveProfile();updateProfile();
       return true;
@@ -2162,6 +2165,19 @@ caosSetupSkills();
     if(!r.ok)throw new Error(data.error||"Falha na validação do servidor.");
     return data;
   }
+  window.caosPurchaseUpgrade=async function(type){
+    if(!secureMatchToken){message.textContent="Inicie uma nova partida para comprar melhorias.";return}
+    const button=document.getElementById("upgrade"+String(type).charAt(0).toUpperCase()+String(type).slice(1));
+    if(button)button.disabled=true;
+    try{
+      const data=await callSecurity("upgrade",{match_token:secureMatchToken,upgrade:type});
+      equipmentData={blade:0,boots:0,armor:0,...data.equipment_data};
+      upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
+      window.caosEquipmentState=equipmentData;renderEquipment();
+      message.textContent="MELHORIA COMPRADA! "+String(type).toUpperCase()+" NÍVEL "+equipmentData[type]+".";
+    }catch(e){message.textContent=e.message||"Não foi possível comprar a melhoria."}
+    finally{if(button)button.disabled=(Number(equipmentData[type])||0)>=5}
+  };
   async function reportDiagnostic(eventType,severity,source,message,durationMs=null){
     if(!playerAuthToken)return false;
     try{
@@ -2225,10 +2241,11 @@ caosSetupSkills();
       bestScore=Math.max(0,Number(data.score)||0);
       totalXP=Math.max(0,Number(data.total_xp)||0);
       totalWins=Math.max(0,Number(data.total_wins)||0);
+      upgradeShards=Math.max(0,Number(data.upgrade_shards)||upgradeShards);
       try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
       saveProfile();updateProfile();
       if(data.event){specialEventProgress=Number(data.event.progress)||specialEventProgress;specialEventClaimed=!!data.event.completed;if(data.event.reward)await applyEventReward(data.event.reward,activeSpecialEvent&&activeSpecialEvent.id||"");updateSpecialEventDisplay()}
-      refreshLeaderboard();refreshStats();
+      refreshLeaderboard();refreshSeasonLeaderboard();refreshStats();
       return true;
     }catch(e){console.warn("Resultado não validado:",e.message);reportDiagnostic("match_result_failed","error","match","Não foi possível salvar o resultado da partida.");return false}
   }
@@ -2256,6 +2273,23 @@ caosSetupSkills();
       leaderboardIndex=0;
       showLeaderboardEntry();
       leaderboardRefresh.textContent="AO VIVO";
+    }catch(e){}
+  }
+  async function refreshSeasonLeaderboard(){
+    try{
+      const key=new Date().toISOString().slice(0,7);
+      const label=document.getElementById("seasonLabel");
+      const current=document.getElementById("seasonCurrent");
+      const position=document.getElementById("seasonPosition");
+      if(label)label.textContent=key;
+      const url=SB_URL+"/rest/v1/game_players?select=display_name,season_score,season_wins&season_key=eq."+encodeURIComponent(key)+"&display_name=not.is.null&order=season_score.desc,season_wins.desc&limit=10";
+      const r=await fetch(url,{headers,cache:"no-store"});
+      if(!r.ok)return;
+      const rows=await r.json();
+      if(!rows.length){if(current)current.textContent="Seja o primeiro a pontuar nesta temporada!";if(position)position.textContent="0 / 10";return}
+      const row=rows[0];
+      if(current){current.textContent="1. "+String(row.display_name||"Jogador")+" ";const score=document.createElement("strong");score.textContent=Number(row.season_score||0).toLocaleString("pt-BR")+" pts";current.appendChild(score)}
+      if(position)position.textContent="1 / "+rows.length;
     }catch(e){}
   }
   nicknameForm.addEventListener("submit",async e=>{
@@ -2423,9 +2457,11 @@ caosSetupSkills();
     if(startupDuration>8000)reportDiagnostic("startup_slow","warning","startup","Carregamento inicial demorou mais que o esperado.",startupDuration);
   }).catch(()=>reportDiagnostic("promise_rejection","error","startup","Falha ao preparar a sessão do jogador."));
   refreshLeaderboard();
+  refreshSeasonLeaderboard();
   refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},15000);
   setInterval(refreshLeaderboard,10000);
+  setInterval(refreshSeasonLeaderboard,30000);
   setInterval(()=>{
     if(leaderboardRows.length>1){
       leaderboardIndex=(leaderboardIndex+1)%leaderboardRows.length;
