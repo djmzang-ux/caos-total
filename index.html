@@ -1406,16 +1406,14 @@ function caosSafePoint(minX,maxX,minY,maxY,avoidPlayer=true){
   return {x:Math.max(40,Math.min(W-40,(minX+maxX)/2)),y:Math.max(60,Math.min(H-40,(minY+maxY)/2))};
 }
 function caosCreatePassages(){
+  // Cada mapa pode ter um único par: exatamente dois portais conectados.
+  // Removida a antiga câmara secreta extra, que criava um terceiro portal sem destino.
   caosSecretPassages=[];
   if(Math.random()<0.82){
     const a=caosSafePoint(75,W-75,85,H-85);
     let b=caosSafePoint(75,W-75,85,H-85);
     for(let i=0;i<50&&distance(a.x,a.y,b.x,b.y)<230;i++)b=caosSafePoint(75,W-75,85,H-85);
     caosSecretPassages.push({a,b,used:false});
-  }
-  if(Math.random()<0.35){
-    const a=caosSafePoint(75,W-75,85,H-85);
-    caosSecretPassages.push({a,b:null,used:false,reward:true});
   }
 }
 function caosMakeBoss(){
