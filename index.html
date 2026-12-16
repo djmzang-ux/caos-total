@@ -400,7 +400,13 @@ function saveProfile(){
   }catch(e){}
 }
 
+const caosRemoteSettings={difficulty:"normal",xp_multiplier:1,xp_boost_until:null,maintenance_mode:false,maintenance_message:"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"};
+function caosDifficultyMultiplier(){
+  return ({easy:0.82,normal:1,hard:1.22,nightmare:1.48})[caosRemoteSettings.difficulty]||1;
+}
 function addXP(amount,reason){
+  const xpBoostActive=caosRemoteSettings.xp_multiplier===2&&caosRemoteSettings.xp_boost_until&&Date.parse(caosRemoteSettings.xp_boost_until)>Date.now();
+  if(xpBoostActive)amount=Math.round(amount*2);
   const oldLevel=getLevelInfo().level;
   totalXP+=amount;
   saveProfile();
@@ -1153,7 +1159,8 @@ function moveMonster(monster){
   }
   const dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy);
   if(d>0){
-    const nx=monster.x+dx/d*monster.speed,ny=monster.y+dy/d*monster.speed,b=bridgeBounds();
+    const difficultySpeed=caosDifficultyMultiplier();
+    const nx=monster.x+dx/d*monster.speed*difficultySpeed,ny=monster.y+dy/d*monster.speed*difficultySpeed,b=bridgeBounds();
     const onBridge=nx>=b.left&&nx<=b.right&&ny>=b.top&&ny<=b.bottom;
     if(Math.abs(ny-riverY(nx))>34||onBridge){monster.x=nx;monster.y=ny}
   }
@@ -1173,6 +1180,10 @@ function updateMeteors(){
 }
 
 function updateGame(){
+  if(caosRemoteSettings.maintenance_mode){
+    if(message.textContent!==caosRemoteSettings.maintenance_message)message.textContent=caosRemoteSettings.maintenance_message;
+    return;
+  }
   if(gameOver||victory)return;
   gameTime++;updateEnvironment();updateSpecialEvent();
   if(gameOver)return;
@@ -1706,6 +1717,18 @@ caosSetupSkills();
   }catch(e){
     playerId="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
   }
+  async function refreshGameControls(){
+    try{
+      const r=await fetch(SB_URL+"/rest/v1/game_control_settings?select=difficulty,xp_multiplier,xp_boost_until,maintenance_mode,maintenance_message",{headers,cache:"no-store"});
+      if(!r.ok)return;
+      const rows=await r.json(),v=rows&&rows[0];if(!v)return;
+      caosRemoteSettings.difficulty=v.difficulty||"normal";
+      caosRemoteSettings.xp_multiplier=Number(v.xp_multiplier)||1;
+      caosRemoteSettings.xp_boost_until=v.xp_boost_until||null;
+      caosRemoteSettings.maintenance_mode=!!v.maintenance_mode;
+      caosRemoteSettings.maintenance_message=v.maintenance_message||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!";
+    }catch(e){}
+  }
   async function heartbeat(){
     try{
       await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
@@ -1734,7 +1757,9 @@ caosSetupSkills();
     }catch(e){}
   }
   heartbeat().then(refreshStats);
+  refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},30000);
+  setInterval(refreshGameControls,15000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat().then(refreshStats)});
   // Registra somente vitórias concluídas; derrotas e simples acessos não entram na contagem.
   const originalEndGame=window.endGame;
