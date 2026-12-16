@@ -1791,6 +1791,10 @@ caosSetupSkills();
   let displayName="";
   let secureMatchToken="";
   let matchStartXP=0;
+  let playerAuthToken="";
+  let playerAuthRefresh="";
+  let playerAuthPromise=null;
+  const PLAYER_AUTH_KEY="caosTotal_playerAuth_v1";
   const SECURITY_URL=SB_URL+"/functions/v1/caos-security";
   const NICKNAME_KEY="caosTotal_displayName_v1";
   try{
@@ -1813,26 +1817,61 @@ caosSetupSkills();
   let leaderboardRows=[];
   let leaderboardIndex=0;
   displayName=String(displayName||"").trim();
-  window.caosNicknameReady=displayName.length>=3;
+  window.caosNicknameReady=false;
   window.caosPlayerId=playerId;
   window.caosDisplayName=displayName;
-  nicknameGate.classList.toggle("active",!window.caosNicknameReady);
-  if(window.caosNicknameReady)nicknameInput.value=displayName;
+  nicknameGate.classList.add("active");
+  if(displayName)nicknameInput.value=displayName;
   else setTimeout(()=>nicknameInput.focus(),250);
 
+  async function ensurePlayerAuth(){
+    if(playerAuthPromise)return playerAuthPromise;
+    playerAuthPromise=(async()=>{
+      const authHeaders={"apikey":SB_KEY,"Content-Type":"application/json"};
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(PLAYER_AUTH_KEY)||"null")}catch(e){}
+      async function acceptSession(data){
+        const session=data.session||data;
+        playerAuthToken=session.access_token||"";
+        playerAuthRefresh=session.refresh_token||"";
+        let user=session.user||data.user||null;
+        if(!user&&playerAuthToken){
+          const ur=await fetch(SB_URL+"/auth/v1/user",{headers:{...authHeaders,"Authorization":"Bearer "+playerAuthToken}});
+          if(ur.ok)user=await ur.json();
+        }
+        if(!playerAuthToken||!user||!user.id)return false;
+        playerId=user.id;window.caosPlayerId=playerId;
+        try{localStorage.setItem("caosTotal_playerId",playerId);localStorage.setItem(PLAYER_AUTH_KEY,JSON.stringify({access_token:playerAuthToken,refresh_token:playerAuthRefresh}))}catch(e){}
+        return true;
+      }
+      if(saved&&saved.access_token){
+        const ur=await fetch(SB_URL+"/auth/v1/user",{headers:{...authHeaders,"Authorization":"Bearer "+saved.access_token}}).catch(()=>null);
+        if(ur&&ur.ok){const user=await ur.json();playerAuthToken=saved.access_token;playerAuthRefresh=saved.refresh_token||"";playerId=user.id;window.caosPlayerId=playerId;return true}
+      }
+      if(saved&&saved.refresh_token){
+        const rr=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:authHeaders,body:JSON.stringify({refresh_token:saved.refresh_token})}).catch(()=>null);
+        if(rr&&rr.ok){const data=await rr.json();if(await acceptSession(data))return true}
+      }
+      const sr=await fetch(SB_URL+"/auth/v1/signup",{method:"POST",headers:authHeaders,body:JSON.stringify({data:{}})}).catch(()=>null);
+      if(sr&&sr.ok){const data=await sr.json();if(await acceptSession(data))return true}
+      playerAuthToken="";playerAuthRefresh="";return false;
+    })().finally(()=>{playerAuthPromise=null});
+    return playerAuthPromise;
+  }
+  const playerHeaders=()=>({...headers,"Authorization":"Bearer "+(playerAuthToken||SB_KEY)});
   async function savePlayerRecord(){
-    if(!displayName||!window.caosNicknameReady)return false;
+    if(!displayName||!window.caosNicknameReady||!playerAuthToken)return false;
     try{
       const r=await fetch(SB_URL+"/rest/v1/game_players?on_conflict=player_id",{
         method:"POST",
-        headers:{...headers,"Prefer":"resolution=ignore-duplicates,return=minimal"},
+        headers:{...playerHeaders(),"Prefer":"resolution=ignore-duplicates,return=minimal"},
         body:JSON.stringify({player_id:playerId,display_name:displayName,last_seen_at:new Date().toISOString()})
       });
       return r.ok;
     }catch(e){return false}
   }
   async function callSecurity(action,payload={}){
-    const r=await fetch(SECURITY_URL,{method:"POST",headers,body:JSON.stringify({action,player_id:playerId,...payload})});
+    if(!playerAuthToken)throw new Error("Autenticação segura indisponível.");
+    const r=await fetch(SECURITY_URL,{method:"POST",headers:playerHeaders(),body:JSON.stringify({action,player_id:playerId,...payload})});
     const data=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(data.error||"Falha na validação do servidor.");
     return data;
@@ -1912,9 +1951,18 @@ caosSetupSkills();
       nicknameFeedback.textContent="Use apenas letras, números, espaço, _ ou -.";
       return;
     }
-    nicknameFeedback.textContent="Salvando seu nome...";
+    nicknameFeedback.textContent="Protegendo sua sessão e salvando o nome...";
     const previousName=displayName;
+    const authReady=await ensurePlayerAuth();
     displayName=chosen;
+    if(!authReady){
+      window.caosNicknameReady=true;
+      window.caosDisplayName=displayName;
+      try{localStorage.setItem(NICKNAME_KEY,displayName)}catch(e){}
+      nicknameGate.classList.remove("active");
+      nicknameFeedback.textContent="Modo offline: sua partida funciona, mas pontuação e ranking não serão enviados até a conexão segura voltar.";
+      return;
+    }
     window.caosNicknameReady=true;
     const saved=await savePlayerRecord();
     if(saved)await startSecureMatch();
@@ -2020,7 +2068,7 @@ caosSetupSkills();
   async function heartbeat(){
     if(!window.caosNicknameReady)return;
     await savePlayerRecord();
-    try{await fetch(SB_URL+"/rest/v1/game_players?player_id=eq."+encodeURIComponent(playerId),{method:"PATCH",headers:{...headers,"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString()})})}catch(e){}
+    try{await fetch(SB_URL+"/rest/v1/game_players?player_id=eq."+encodeURIComponent(playerId),{method:"PATCH",headers:{...playerHeaders(),"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString()})})}catch(e){}
   }
   async function refreshStats(){
     try{
@@ -2034,7 +2082,19 @@ caosSetupSkills();
   }
   async function recordMatch(won){return submitSecureResult(!!won)}
   window.caosStartSecureMatch=startSecureMatch;
-  if(window.caosNicknameReady){heartbeat().then(()=>{refreshStats();startSecureMatch()})}
+  async function initializeGameIdentity(){
+    const authReady=await ensurePlayerAuth();
+    if(displayName.length>=3){
+      window.caosNicknameReady=true;
+      nicknameGate.classList.remove("active");
+      if(authReady){await savePlayerRecord();await heartbeat();refreshStats();await startSecureMatch()}
+      else nicknameFeedback.textContent="Modo offline: ranking e pontuação online ficam indisponíveis nesta conexão.";
+    }else{
+      window.caosNicknameReady=false;
+      nicknameGate.classList.add("active");
+    }
+  }
+  initializeGameIdentity();
   refreshLeaderboard();
   refreshGameControls();
   setInterval(()=>{heartbeat();refreshStats()},15000);
