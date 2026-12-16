@@ -1209,14 +1209,19 @@ function endGame(won){
 }
 
 let restartBusy=false;
+let restartStage="inicialização";
 function restartGame(){
   if(restartBusy)return;
   restartBusy=true;
+  restartStage="limpeza dos controles";
   try{
     // Mantém a partida encerrada enquanto o novo mapa é preparado.
     keys={};resetJoystick();
+    restartStage="limpeza dos efeitos";
     meteors=[];particles=[];currentScore=0;victoryBonusGiven=false;
+    restartStage="geração do novo mapa";
     generateMap();
+    restartStage="reposicionamento dos personagens";
     player.attackCooldown=0;player.attackAnimation=0;
     player.facingX=1;player.facingY=0;
     for(const monster of monsters){
@@ -1227,18 +1232,21 @@ function restartGame(){
       }
       if(monster.kind==="caosBoss"){monster.active=false;monster.attackPulse=0;}
     }
+    restartStage="reinicialização dos eventos";
     specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
     eventHazards=[];eventTreasure=null;eventFlash=0;
     gameTime=0;meteorTimer=0;coreCollected=false;
     victory=false;gameOver=false;
+    restartStage="fechamento da tela de resultado";
     restartButton.textContent="RENASCER";
     restartPanel.classList.remove("show");
     message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
     try{updateProfile()}catch(profileError){console.error("Erro ao atualizar perfil após reinício:",profileError)}
     try{draw()}catch(drawError){console.error("Erro ao redesenhar após reinício:",drawError)}
   }catch(error){
-    console.error("Falha ao reiniciar CAOS TOTAL:",error);
-    message.textContent="ERRO AO REINICIAR. Toque novamente em RENASCER.";
+    console.error("Falha ao reiniciar CAOS TOTAL na etapa "+restartStage+":",error);
+    const detalhe=error&&error.message?error.message:String(error);
+    message.textContent="ERRO AO REINICIAR ("+restartStage+"): "+detalhe;
     restartPanel.classList.add("show");
   }finally{
     restartBusy=false;
