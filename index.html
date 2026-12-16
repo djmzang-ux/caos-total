@@ -1422,7 +1422,7 @@ window.CaosTotalAPI={
 let caosBoss=null;
 let caosSecretPassages=[];
 let caosPassageCooldown=0;
-let caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
+let caosSkillState={dash:0,dashCooldown:0,shield:0,shieldHits:0,shieldCooldown:0,burstCooldown:0};
 let caosCycleFrame=0;
 let caosWeather="clear";
 let caosWeatherTimer=0;
@@ -1574,7 +1574,7 @@ function caosSetupSkills(){
   const shield=caosAddButton("skillShield","ESCUDO","#4ade80");
   const burst=caosAddButton("skillBurst","EXPLOSÃO","#f97316");
   if(dash)dash.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<5){message.textContent="ESQUIVA DESBLOQUEADA NO NÍVEL 5!";return}if(caosSkillState.dashCooldown>0)return;caosSkillState.dash=18;caosSkillState.dashCooldown=300;createParticles(player.x,player.y,"#38bdf8",18);message.textContent="ESQUIVA ATIVADA!"});
-  if(shield)shield.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<10){message.textContent="ESCUDO DESBLOQUEADO NO NÍVEL 10!";return}if(caosSkillState.shieldCooldown>0)return;caosSkillState.shield=240;caosSkillState.shieldCooldown=720;playSound("core");message.textContent="ESCUDO ATIVADO POR 4 SEGUNDOS!"});
+  if(shield)shield.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<10){message.textContent="ESCUDO DESBLOQUEADO NO NÍVEL 10!";return}if(caosSkillState.shieldCooldown>0)return;caosSkillState.shield=360;caosSkillState.shieldHits=3;caosSkillState.shieldCooldown=720;playSound("core");message.textContent="ESCUDO ATIVADO! 3 ATAQUES BLOQUEADOS POR ATÉ 6 SEGUNDOS!"});
   if(burst)burst.addEventListener("pointerdown",e=>{e.preventDefault();if(caosLevel()<15){message.textContent="EXPLOSÃO DESBLOQUEADA NO NÍVEL 15!";return}if(caosSkillState.burstCooldown>0)return;caosSkillState.burstCooldown=900;let hits=0;for(const m of monsters){if(m.alive&&distance(player.x,player.y,m.x,m.y)<125){m.health-=3;m.hitFlash=12;hits++;if(m.health<=0){m.alive=false;m.respawnTimer=m===caosBoss?999999:480;if(m===caosBoss)caosDefeatBoss();else{addScore(100);addXP(25,"MONSTRO DERROTADO!")}}}}createParticles(player.x,player.y,"#fb923c",55);message.textContent=hits?"EXPLOSÃO! "+hits+" INIMIGO(S) ATINGIDO(S)!":"EXPLOSÃO! NENHUM INIMIGO NO ALCANCE."});
 }
 function caosDrawSkills(){
@@ -1621,7 +1621,7 @@ generateMap=function(){
   caosBoss=null;
   caosEnsureBoss();
   caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];caosPassageCooldown=0;
-  caosSkillState={dash:0,dashCooldown:0,shield:0,shieldCooldown:0,burstCooldown:0};
+  caosSkillState={dash:0,dashCooldown:0,shield:0,shieldHits:0,shieldCooldown:0,burstCooldown:0};
 };
 const caosOriginalMovePlayer=movePlayer;
 movePlayer=function(){
@@ -1650,7 +1650,7 @@ attack=function(){
 };
 const caosOriginalEndGame=endGame;
 endGame=function(won){
-  if(!won&&caosSkillState.shield>0){caosSkillState.shield=0;createParticles(player.x,player.y,"#86efac",35);message.textContent="O ESCUDO BLOQUEOU UM ATAQUE!";return}
+  if(!won&&caosSkillState.shield>0&&caosSkillState.shieldHits>0){caosSkillState.shieldHits--;createParticles(player.x,player.y,"#86efac",35);message.textContent="ESCUDO BLOQUEOU O ATAQUE! "+caosSkillState.shieldHits+" BLOQUEIO(S) RESTANTE(S)!";if(caosSkillState.shieldHits<=0){caosSkillState.shield=0;message.textContent="O ESCUDO FOI DESTRUÍDO!";}return}
   caosOriginalEndGame(won);
 };
 const caosOriginalUpdateGame=updateGame;
