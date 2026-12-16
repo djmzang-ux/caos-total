@@ -40,7 +40,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc7c0);
 scene.fog=new THREE.Fog(0x9bc7c0,35,145);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,300);
 scene.add(new THREE.HemisphereLight(0xe4f5ff,0x34452a,2.0));
 const sun=new THREE.DirectionalLight(0xffedc6,2.2);sun.position.set(-25,45,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,260),new THREE.MeshStandardMaterial({color:0x456d3c,roughness:1}));
@@ -83,7 +83,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 let ix=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
 const speed=7;state.x+=ix*speed*dt;state.z+=iz*speed*dt;state.x=THREE.MathUtils.clamp(state.x,-5.1,5.1);state.z=THREE.MathUtils.clamp(state.z,-218,8);player.position.set(state.x,0,state.z);
 if(Math.abs(ix)+Math.abs(iz)>.05)player.rotation.y=Math.atan2(ix,iz);
-const target=new THREE.Vector3(player.position.x,2.1,player.position.z+7.5);const camPos=new THREE.Vector3(player.position.x,5.5,player.position.z+10.5);camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
+const target=new THREE.Vector3(player.position.x,2.4,player.position.z-9);const camPos=new THREE.Vector3(player.position.x,8.5,player.position.z+14);camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
 if(monster.visible){monster.rotation.y+=dt*.3;const dist=Math.hypot(player.position.x-monster.position.x,player.position.z-monster.position.z);if(dist<2.5)status.textContent='O monstro está perto! Toque em ATACAR.'}
 document.querySelector('#distance').textContent='CAMINHO: '+Math.max(0,Math.round((4-player.position.z)*1.3))+' m';
 renderer.render(scene,camera)}
