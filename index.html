@@ -1337,20 +1337,24 @@ document.getElementById("action").addEventListener("pointerdown",e=>{
   e.preventDefault();attack();
 });
 
-// BOTÃO DE RENASCER / JOGAR NOVAMENTE
-// Aceita toque, ponteiro e clique; evita executar duas vezes no mesmo toque.
+// BOTÃO DE RENASCER / JOGAR NOVAMENTE — compatibilidade reforçada com Safari/iPhone.
 let lastRestartInput=0;
 function handleRestartInput(e){
   if(e){e.preventDefault();e.stopPropagation()}
   const now=Date.now();
-  if(now-lastRestartInput<650||restartBusy)return;
-  if(!gameOver&&!victory)return;
+  if(now-lastRestartInput<900||restartBusy)return;
+  if(!restartPanel.classList.contains("show")&&!gameOver&&!victory)return;
   lastRestartInput=now;
   restartGame();
 }
-restartButton.addEventListener("pointerup",handleRestartInput,{capture:true});
-restartButton.addEventListener("touchend",handleRestartInput,{capture:true,passive:false});
-restartButton.addEventListener("click",handleRestartInput,{capture:true});
+// Chamada direta pelo próprio botão, sem depender da sequência de eventos do navegador.
+window.caosTotalRestart=restartGame;
+restartButton.onclick=function(e){handleRestartInput(e)};
+restartButton.addEventListener("touchstart",handleRestartInput,{capture:true,passive:false});
+restartButton.addEventListener("pointerdown",handleRestartInput,{capture:true});
+restartPanel.addEventListener("click",function(e){
+  if(e.target===restartPanel&&restartPanel.classList.contains("show"))handleRestartInput(e);
+},true);
 
 // TECLADO PARA TESTES
 window.addEventListener("keydown",e=>{
