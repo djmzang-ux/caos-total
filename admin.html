@@ -12,6 +12,9 @@ input,select,textarea,button{width:100%;min-height:46px;border-radius:9px;border
 button{background:#176b49;border:1px solid #38b879;font-weight:bold;cursor:pointer}button.secondary{background:#263b4e;border-color:#536b7e}button.danger{background:#8c2f2f;border-color:#e36a6a}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{padding:10px;border-radius:9px;background:#102e26;color:#9ff2c4;font-size:13px;margin:8px 0}
 small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row select{max-width:58%}.note{font-size:12px;color:#9fb0bd}.tag{display:inline-block;background:#28445a;border-radius:20px;padding:5px 9px;font-size:11px}
+.player-entry{background:#10202d;border:1px solid #355066;border-radius:10px;padding:12px;margin:9px 0;font-size:13px;line-height:1.55}
+.player-entry strong{font-size:15px;color:#9ff2c4}.player-meta{color:#b8c5d1;font-size:12px}
+.player-pages{display:grid;grid-template-columns:1fr 1fr;gap:8px}.player-pages button{margin:8px 0}
 </style>
 </head>
 <body>
@@ -36,6 +39,17 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
         <div><small>Jogadores totais</small><h2 id="players">—</h2></div>
         <div><small>Vitórias</small><h2 id="wins">—</h2></div>
         <div><small>Dificuldade</small><h2 id="currentDifficulty">Normal</h2></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>👥 Jogadores cadastrados</h2>
+      <p>Consulte os perfis registrados no CAOS TOTAL. Esta lista é exclusiva para administradores autorizados.</p>
+      <div class="row"><div><small>Total de cadastros</small><h2 id="registeredPlayersTotal">—</h2></div><span class="tag" id="registeredPlayersPage">Página 1</span></div>
+      <button id="togglePlayers" class="secondary">ABRIR LISTA DE JOGADORES</button>
+      <div id="registeredPlayersPanel" class="hidden">
+        <button id="refreshPlayers" class="secondary">ATUALIZAR LISTA</button>
+        <div id="registeredPlayersList" class="note">Toque em atualizar para carregar os jogadores.</div>
+        <div class="player-pages"><button id="playersPrev" class="secondary" disabled>ANTERIOR</button><button id="playersNext" class="secondary" disabled>PRÓXIMA</button></div>
       </div>
     </div>
     <div class="card">
@@ -205,6 +219,44 @@ async function loadSecurityEvents(){
   $("securityList").textContent="Não foi possível consultar os alertas. Verifique o acesso ADM.";
  }
 }
+let registeredPlayersOffset=0,registeredPlayersTotal=0,registeredPlayersOpen=false;
+function formatPlayerDate(value){
+ if(!value)return "Nunca";
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?"—":d.toLocaleString("pt-BR");
+}
+function renderRegisteredPlayers(rows){
+ const list=$("registeredPlayersList");
+ list.replaceChildren();
+ if(!rows.length){
+  const empty=document.createElement("div");empty.className="note";empty.textContent="Nenhum jogador cadastrado.";list.appendChild(empty);
+ }else rows.forEach(p=>{
+  const item=document.createElement("div");item.className="player-entry";
+  const name=document.createElement("strong");name.textContent=p.display_name||"Sem nome";item.appendChild(name);
+  const status=document.createElement("span");status.className="tag";status.textContent=p.linked?"VINCULADO":"PENDENTE";item.appendChild(status);
+  const meta=document.createElement("div");meta.className="player-meta";
+  meta.textContent="Nível "+p.player_level+" • Melhor pontuação: "+p.best_score+" • Vitórias: "+p.total_wins+"\nCadastro: "+formatPlayerDate(p.first_seen_at)+" • Última atividade: "+formatPlayerDate(p.last_seen_at);
+  meta.style.whiteSpace="pre-line";item.appendChild(meta);list.appendChild(item);
+ });
+ $("registeredPlayersTotal").textContent=registeredPlayersTotal.toLocaleString("pt-BR");
+ $("registeredPlayersPage").textContent="Página "+(Math.floor(registeredPlayersOffset/50)+1)+" de "+Math.max(1,Math.ceil(registeredPlayersTotal/50));
+ $("playersPrev").disabled=registeredPlayersOffset<=0;
+ $("playersNext").disabled=registeredPlayersOffset+50>=registeredPlayersTotal;
+}
+async function loadRegisteredPlayers(){
+ if(!session||!session.access_token)throw new Error("Entre novamente no painel ADM.");
+ $("registeredPlayersList").textContent="Carregando jogadores...";
+ const r=await fetch(URL+"/functions/v1/caos-security",{
+  method:"POST",
+  headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},
+  body:JSON.stringify({action:"admin_players",offset:registeredPlayersOffset}),
+  cache:"no-store"
+ });
+ const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(data.error||"Não foi possível carregar os jogadores (HTTP "+r.status+").");
+ registeredPlayersTotal=Number(data.total)||0;
+ renderRegisteredPlayers(Array.isArray(data.players)?data.players:[]);
+}
 async function loadStats(){
  try{
   const r=await fetch(URL+"/rest/v1/game_public_stats?select=total_players,online_players,total_matches",{headers:headers(),cache:"no-store"});
@@ -233,6 +285,16 @@ $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
 $("refreshSecurity").onclick=action(loadSecurityEvents);
+$("togglePlayers").onclick=action(async()=>{
+ registeredPlayersOpen=!registeredPlayersOpen;
+ $("registeredPlayersPanel").classList.toggle("hidden",!registeredPlayersOpen);
+ $("togglePlayers").textContent=registeredPlayersOpen?"FECHAR LISTA DE JOGADORES":"ABRIR LISTA DE JOGADORES";
+ if(registeredPlayersOpen){registeredPlayersOffset=0;await loadRegisteredPlayers()}
+});
+$("refreshPlayers").onclick=action(loadRegisteredPlayers);
+$("playersPrev").onclick=action(async()=>{registeredPlayersOffset=Math.max(0,registeredPlayersOffset-50);await loadRegisteredPlayers()});
+$("playersNext").onclick=action(async()=>{if(registeredPlayersOffset+50<registeredPlayersTotal){registeredPlayersOffset+=50;await loadRegisteredPlayers()}});
+
 $("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
 setInterval(()=>{if(session&&!$("panel").classList.contains("hidden")){loadStats();loadEventProgress();loadSecurityEvents()}},15000);
 try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
