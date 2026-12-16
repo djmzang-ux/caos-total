@@ -1208,29 +1208,41 @@ function endGame(won){
   restartPanel.classList.add("show");
 }
 
+let restartBusy=false;
 function restartGame(){
-  // Reinício completo sem recarregar a página.
-  gameOver=false;victory=false;coreCollected=false;gameTime=0;meteorTimer=0;
-  meteors=[];particles=[];keys={};resetJoystick();
-  currentScore=0;victoryBonusGiven=false;
-  generateMap();
-  player.attackCooldown=0;player.attackAnimation=0;
-  player.facingX=1;player.facingY=0;
-  for(const monster of monsters){
-    monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;
-    monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
-    if(monster.kind==="saltador"){
-      monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80;
+  if(restartBusy)return;
+  restartBusy=true;
+  try{
+    // Mantém a partida encerrada enquanto o novo mapa é preparado.
+    keys={};resetJoystick();
+    meteors=[];particles=[];currentScore=0;victoryBonusGiven=false;
+    generateMap();
+    player.attackCooldown=0;player.attackAnimation=0;
+    player.facingX=1;player.facingY=0;
+    for(const monster of monsters){
+      monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;
+      monster.hitFlash=0;monster.knockbackX=0;monster.knockbackY=0;
+      if(monster.kind==="saltador"){
+        monster.teleporting=false;monster.teleportTimer=0;monster.teleportCooldown=80;
+      }
+      if(monster.kind==="caosBoss"){monster.active=false;monster.attackPulse=0;}
     }
-    if(monster.kind==="caosBoss"){monster.active=false;monster.attackPulse=0;}
+    specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
+    eventHazards=[];eventTreasure=null;eventFlash=0;
+    gameTime=0;meteorTimer=0;coreCollected=false;
+    victory=false;gameOver=false;
+    restartButton.textContent="RENASCER";
+    restartPanel.classList.remove("show");
+    message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
+    try{updateProfile()}catch(profileError){console.error("Erro ao atualizar perfil após reinício:",profileError)}
+    try{draw()}catch(drawError){console.error("Erro ao redesenhar após reinício:",drawError)}
+  }catch(error){
+    console.error("Falha ao reiniciar CAOS TOTAL:",error);
+    message.textContent="ERRO AO REINICIAR. Toque novamente em RENASCER.";
+    restartPanel.classList.add("show");
+  }finally{
+    restartBusy=false;
   }
-  specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
-  eventHazards=[];eventTreasure=null;eventFlash=0;
-  restartButton.textContent="RENASCER";
-  restartPanel.classList.remove("show");
-  message.textContent="Novo mundo criado! Recupere o núcleo e alcance a saída!";
-  updateProfile();
-  draw();
 }
 
 function drawEventStatus(){
@@ -1326,10 +1338,19 @@ document.getElementById("action").addEventListener("pointerdown",e=>{
 });
 
 // BOTÃO DE RENASCER / JOGAR NOVAMENTE
-restartButton.addEventListener("pointerdown",e=>{
-  e.preventDefault();e.stopPropagation();
+// Aceita toque, ponteiro e clique; evita executar duas vezes no mesmo toque.
+let lastRestartInput=0;
+function handleRestartInput(e){
+  if(e){e.preventDefault();e.stopPropagation()}
+  const now=Date.now();
+  if(now-lastRestartInput<650||restartBusy)return;
+  if(!gameOver&&!victory)return;
+  lastRestartInput=now;
   restartGame();
-});
+}
+restartButton.addEventListener("pointerup",handleRestartInput,{capture:true});
+restartButton.addEventListener("touchend",handleRestartInput,{capture:true,passive:false});
+restartButton.addEventListener("click",handleRestartInput,{capture:true});
 
 // TECLADO PARA TESTES
 window.addEventListener("keydown",e=>{
