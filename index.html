@@ -380,7 +380,6 @@ const titlesUnlocked=[
   {name:"Caçador de Monstros",level:50},
   {name:"Lenda do Caos",level:100}
 ];
-unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
 const skinsUnlocked=[
   {name:"Aventureiro",id:"normal",level:1},
   {name:"Explorador",id:"explorador",level:20},
@@ -397,6 +396,7 @@ try{
   if(typeof savedProfile.selectedSkin==="string")selectedSkin=savedProfile.selectedSkin;
   if(Array.isArray(savedProfile.eventTitles))unlockedEventTitles=savedProfile.eventTitles.filter(v=>typeof v==="string"&&v.length<=32);
 }catch(e){totalXP=0;totalWins=0}
+unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
 
 const levelName=document.getElementById("levelName");
 const xpText=document.getElementById("xpText");
