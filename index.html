@@ -607,7 +607,8 @@ function generateMap(){
     {minX:350,maxX:530,minY:300,maxY:360}
   ];
   monsters.forEach((m,index)=>{
-    const zone=monsterZones[index];
+    // Monstros desbloqueados (como O VIGIA no nível 20) também precisam de uma zona válida ao gerar outro mapa.
+    const zone=monsterZones[index%monsterZones.length];
     let position=null;
     for(let i=0;i<100;i++){
       const x=random(zone.minX,zone.maxX),y=random(zone.minY,zone.maxY);
