@@ -1864,6 +1864,11 @@ caosSetupSkills();
     if(!displayName||!window.caosNicknameReady||!playerAuthToken||!playerAuthUserId)return false;
     try{
       const data=await callSecurity("link",{display_name:displayName});
+      if(data.linked&&data.player_id&&data.player_id!==playerId){
+        playerId=data.player_id;
+        try{localStorage.setItem("caosTotal_playerId",playerId)}catch(e){}
+        window.caosPlayerId=playerId;
+      }
       playerIdentityLinked=!!data.linked;
       return playerIdentityLinked;
     }catch(e){console.warn("Não foi possível registrar o jogador:",e.message);return false}
