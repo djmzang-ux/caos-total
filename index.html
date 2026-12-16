@@ -44,9 +44,18 @@ button:active{background:#52758b}
 #publicStats{width:min(94%,500px);margin:5px auto 8px;padding:8px 12px;background:#102a25;border:1px solid #22c55e;border-radius:10px;display:flex;justify-content:space-around;gap:8px;font-size:11px;color:#d1fae5}
 #publicStats strong{display:block;font-size:17px;color:#86efac;margin-top:2px}
 #publicStats .stat{flex:1}
+
+#maintenanceOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top,#26394b 0%,#08111b 68%);color:#f8fafc;text-align:center}
+#maintenanceOverlay.active{display:flex}
+#maintenanceOverlay .maintenanceCard{width:min(100%,460px);padding:30px 22px;border:1px solid #647b91;border-radius:18px;background:rgba(10,20,31,.96);box-shadow:0 18px 60px rgba(0,0,0,.55)}
+#maintenanceOverlay .maintenanceIcon{font-size:46px;margin-bottom:12px}
+#maintenanceOverlay h2{font-size:clamp(23px,6vw,32px);letter-spacing:1px;margin:0 0 14px;color:#fbbf24}
+#maintenanceOverlay p{font-size:16px;line-height:1.55;margin:10px 0;color:#e2e8f0;overflow-wrap:anywhere}
+#maintenanceOverlay small{display:block;margin-top:22px;color:#9fb0bd;font-size:12px}
 </style>
 </head>
 <body>
+<div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO</h2><p id="maintenanceOverlayMessage">O CAOS TOTAL está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
 <h1>CAOS TOTAL</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 <div id="publicStats" aria-live="polite">
@@ -401,6 +410,16 @@ function saveProfile(){
 }
 
 const caosRemoteSettings={difficulty:"normal",xp_multiplier:1,xp_boost_until:null,maintenance_mode:false,maintenance_message:"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"};
+function syncMaintenanceScreen(){
+  const overlay=document.getElementById("maintenanceOverlay");
+  if(!overlay)return;
+  const active=!!caosRemoteSettings.maintenance_mode;
+  overlay.classList.toggle("active",active);
+  overlay.setAttribute("aria-hidden",active?"false":"true");
+  const messageEl=document.getElementById("maintenanceOverlayMessage");
+  if(messageEl)messageEl.textContent=caosRemoteSettings.maintenance_message||"O CAOS TOTAL está passando por uma atualização.";
+  if(active&&typeof stopMusic==="function")stopMusic();
+}
 function caosDifficultyMultiplier(){
   return ({easy:0.82,normal:1,hard:1.22,nightmare:1.48})[caosRemoteSettings.difficulty]||1;
 }
@@ -1726,7 +1745,8 @@ caosSetupSkills();
       caosRemoteSettings.xp_multiplier=Number(v.xp_multiplier)||1;
       caosRemoteSettings.xp_boost_until=v.xp_boost_until||null;
       caosRemoteSettings.maintenance_mode=!!v.maintenance_mode;
-      caosRemoteSettings.maintenance_message=v.maintenance_message||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!";
+      caosRemoteSettings.maintenance_message=v.maintenance_message||"O CAOS TOTAL está passando por uma atualização.";
+      syncMaintenanceScreen();
     }catch(e){}
   }
   async function heartbeat(){
