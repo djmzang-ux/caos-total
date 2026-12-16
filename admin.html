@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ADM — CAOS TOTAL</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#0e1720;color:#f8fafc;font-family:Arial,sans-serif}
+main{max-width:620px;margin:0 auto}h1{font-size:26px;letter-spacing:2px;margin:8px 0}h2{font-size:17px;margin:0 0 14px}
+p{color:#b8c5d1;line-height:1.5;font-size:13px}.card{background:#172635;border:1px solid #355066;border-radius:15px;padding:17px;margin:14px 0}
+input,select,button{width:100%;min-height:46px;border-radius:9px;border:1px solid #536b7e;background:#0e1b28;color:white;padding:10px;font-size:15px;margin:5px 0}
+button{background:#176b49;border:1px solid #38b879;font-weight:bold;cursor:pointer}button.secondary{background:#263b4e;border-color:#536b7e}button.danger{background:#8c2f2f;border-color:#e36a6a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{padding:10px;border-radius:9px;background:#102e26;color:#9ff2c4;font-size:13px;margin:8px 0}
+small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row select{max-width:58%}.note{font-size:12px;color:#9fb0bd}.tag{display:inline-block;background:#28445a;border-radius:20px;padding:5px 9px;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><span class="tag">ÁREA RESTRITA</span><span class="tag">CAOS TOTAL</span></div>
+  <h1>PAINEL ADM</h1>
+  <p>Central de controle do jogo. Somente contas autorizadas podem alterar as configurações.</p>
+  <section id="authCard" class="card">
+    <h2>Acesso do administrador</h2>
+    <input id="email" type="email" autocomplete="email" placeholder="Seu e-mail">
+    <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+    <button id="loginBtn">ENTRAR</button>
+    <button id="signupBtn" class="secondary">CRIAR MEU ACESSO</button>
+    <div id="authMessage" class="note">Crie seu acesso com seu e-mail. Depois será necessário liberar essa conta como administradora.</div>
+  </section>
+  <section id="panel" class="hidden">
+    <div class="status" id="accessStatus">Conectado.</div>
+    <div class="card">
+      <h2>📊 Situação do jogo</h2>
+      <div class="grid">
+        <div><small>Jogando agora</small><h2 id="online">—</h2></div>
+        <div><small>Jogadores totais</small><h2 id="players">—</h2></div>
+        <div><small>Vitórias</small><h2 id="wins">—</h2></div>
+        <div><small>Dificuldade</small><h2 id="currentDifficulty">Normal</h2></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>⚔️ Dificuldade global</h2>
+      <select id="difficulty">
+        <option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option><option value="nightmare">Pesadelo</option>
+      </select>
+      <p class="note">Afeta a velocidade dos monstros. Fácil: -18%; Normal: padrão; Difícil: +22%; Pesadelo: +48%.</p>
+      <button id="saveDifficulty">SALVAR DIFICULDADE</button>
+    </div>
+    <div class="card">
+      <h2>✨ Evento de XP em dobro</h2>
+      <label for="boostDuration">Duração do bônus 2x XP</label>
+      <select id="boostDuration"><option value="1">1 hora</option><option value="2">2 horas</option><option value="6">6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select>
+      <button id="activateBoost">ATIVAR 2X XP</button>
+      <button id="disableBoost" class="secondary">DESLIGAR 2X XP</button>
+      <div id="boostStatus" class="note">Bônus desligado.</div>
+    </div>
+    <div class="card">
+      <h2>🛠️ Manutenção e testes</h2>
+      <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
+      <input id="maintenanceMessage" maxlength="120" value="CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!" placeholder="Mensagem exibida aos jogadores">
+      <button id="enableMaintenance" class="danger">ATIVAR PAUSA GLOBAL</button>
+      <button id="disableMaintenance" class="secondary">RETOMAR O JOGO</button>
+      <div id="maintenanceStatus" class="note">Jogo funcionando normalmente.</div>
+    </div>
+    <div class="card">
+      <h2>🔐 Sessão</h2>
+      <p class="note">Apenas o administrador autorizado consegue salvar alterações.</p>
+      <button id="logout" class="secondary">SAIR DO PAINEL</button>
+    </div>
+  </section>
+  <p class="note">CAOS TOTAL • Painel administrativo independente do jogo.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const URL="https://obxugpvgkwvgteoejpkj.supabase.co";
+const KEY="sb_publishable_GP0NsJ_YM-JFWR5tXn1vlQ_jnovMZlH";
+let session=null,settings=null;
+const $=id=>document.getElementById(id);
+const headers=()=>({"apikey":KEY,"Authorization":"Bearer "+(session?session.access_token:KEY),"Content-Type":"application/json"});
+function say(t){$("authMessage").textContent=t}
+function showPanel(on){$("authCard").classList.toggle("hidden",on);$("panel").classList.toggle("hidden",!on)}
+async function auth(path,body){
+ const r=await fetch(URL+"/auth/v1/"+path,{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Não foi possível autenticar.");return d;
+}
+async function signup(){
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||password.length<8){say("Informe um e-mail e uma senha com pelo menos 8 caracteres.");return}
+ try{await auth("signup",{email,password});say("Cadastro enviado! Se o Supabase pedir confirmação, confirme o e-mail e depois entre. Não envie sua senha para ninguém.");}
+ catch(e){say(e.message)}
+}
+async function login(){
+ try{
+  const d=await auth("token?grant_type=password",{email:$("email").value.trim(),password:$("password").value});
+  session=d;sessionStorage.setItem("caosAdminSession",JSON.stringify(d));
+  await loadPanel();
+ }catch(e){say(e.message)}
+}
+async function loadSettings(){
+ const r=await fetch(URL+"/rest/v1/game_control_settings?select=*",{headers:headers(),cache:"no-store"});
+ if(!r.ok)throw new Error("Não consegui carregar as configurações.");
+ const rows=await r.json();settings=rows[0];if(!settings)throw new Error("Configurações do jogo não encontradas.");
+ $("difficulty").value=settings.difficulty;
+ $("currentDifficulty").textContent=({easy:"Fácil",normal:"Normal",hard:"Difícil",nightmare:"Pesadelo"})[settings.difficulty];
+ $("maintenanceMessage").value=settings.maintenance_message||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!";
+ const active=settings.xp_multiplier===2&&settings.xp_boost_until&&Date.parse(settings.xp_boost_until)>Date.now();
+ $("boostStatus").textContent=active?"2X XP ativo até "+new Date(settings.xp_boost_until).toLocaleString("pt-BR"):"Bônus de XP desligado.";
+ $("maintenanceStatus").textContent=settings.maintenance_mode?"PAUSA GLOBAL ATIVA":"Jogo funcionando normalmente.";
+}
+async function update(patch){
+ const r=await fetch(URL+"/rest/v1/game_control_settings?id=eq.true",{method:"PATCH",headers:{...headers(),"Prefer":"return=representation"},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
+ if(!r.ok)throw new Error("Falha ao salvar. Confira se seu e-mail já foi autorizado como ADM.");
+ const rows=await r.json();if(!rows.length)throw new Error("Sua conta ainda não foi liberada como administradora. Envie o e-mail cadastrado ao responsável pelo jogo.");
+ await loadSettings();
+}
+async function loadStats(){
+ const r=await fetch(URL+"/rest/v1/game_public_stats?select=total_players,online_players,total_matches",{headers:headers(),cache:"no-store"});
+ if(!r.ok)return;const a=await r.json(),v=a[0];if(!v)return;
+ $("online").textContent=Number(v.online_players).toLocaleString("pt-BR");
+ $("players").textContent=Number(v.total_players).toLocaleString("pt-BR");
+ $("wins").textContent=Number(v.total_matches).toLocaleString("pt-BR");
+}
+async function loadPanel(){
+ showPanel(true);$("accessStatus").textContent="Verificando permissões de administrador…";
+ try{await loadSettings();await loadStats();$("accessStatus").textContent="Sessão conectada. Permissões de gravação serão verificadas ao salvar uma configuração."}
+ catch(e){$("accessStatus").textContent=e.message}
+}
+function action(fn){return async()=>{try{await fn()}catch(e){alert(e.message)}}}
+$("signupBtn").onclick=signup;$("loginBtn").onclick=login;
+$("saveDifficulty").onclick=action(()=>update({difficulty:$("difficulty").value}));
+$("activateBoost").onclick=action(()=>update({xp_multiplier:2,xp_boost_until:new Date(Date.now()+Number($("boostDuration").value)*3600000).toISOString()}));
+$("disableBoost").onclick=action(()=>update({xp_multiplier:1,xp_boost_until:null}));
+$("enableMaintenance").onclick=action(async()=>{if(confirm("Isso vai pausar as partidas para todos os jogadores. Ativar agora?"))await update({maintenance_mode:true,maintenance_message:$("maintenanceMessage").value.trim()||"CAOS TOTAL EM MANUTENÇÃO. VOLTAMOS EM BREVE!"})});
+$("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
+$("logout").onclick=()=>{session=null;sessionStorage.removeItem("caosAdminSession");showPanel(false);say("Você saiu do painel.")};
+try{const saved=sessionStorage.getItem("caosAdminSession");if(saved){session=JSON.parse(saved);loadPanel()}}catch(e){session=null}
+})();
+</script>
+</body>
+</html>
