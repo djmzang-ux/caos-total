@@ -1917,7 +1917,7 @@ caosSetupSkills();
     eventPanel.classList.add("active");
   }
   async function loadSpecialEventProgress(ev){
-    if(!window.caosNicknameReady||!playerId)return;
+    if(!window.caosNicknameReady||!playerId){specialEventLoadingId="";return;}
     try{
       const q="?select=progress,completed_at,reward_claimed_at&event_id=eq."+encodeURIComponent(ev.id)+"&player_id=eq."+encodeURIComponent(playerId)+"&limit=1";
       const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress"+q,{headers,cache:"no-store"});
