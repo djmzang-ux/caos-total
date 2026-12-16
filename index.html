@@ -507,7 +507,8 @@ function generateMap(){
   specialEventTimer=0;
   eventWarning=null;
   eventWarningTimer=0;
-  nextSpecialEvent=Math.floor(random(600,900));
+  // Primeiro evento começa 2 segundos após o início: 1s até o alerta + 1s de aviso.
+  nextSpecialEvent=60;
   eventHazards=[];
   eventFlash=0;
   eventTreasure=null;
@@ -711,7 +712,7 @@ function startEventWarning(){
   eventWarning=events[Math.floor(Math.random()*events.length)];
   const names={meteor:"CHUVA DE METEOROS",toxicFog:"NÉVOA TÓXICA",hunt:"CAÇADA DOS MONSTROS",treasure:"BAÚ MISTERIOSO",lightning:"TEMPESTADE ELÉTRICA"};
   message.textContent="ALERTA! "+names[eventWarning]+" SE APROXIMANDO!";
-  eventWarningTimer=180;
+  eventWarningTimer=60;
   playSound("warning");
 }
 function startSpecialEvent(){
