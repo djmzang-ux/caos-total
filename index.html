@@ -1899,6 +1899,7 @@ caosSetupSkills();
   let specialEventClaimed=false;
   let specialEventLoadingId="";
   let specialEventClaimBusy=false;
+  let specialEventWriteQueue=Promise.resolve();
   const eventPanel=document.getElementById("specialEventPanel");
   const eventEls={title:document.getElementById("specialEventTitle"),description:document.getElementById("specialEventDescription"),time:document.getElementById("specialEventTime"),value:document.getElementById("specialEventProgressValue"),fill:document.getElementById("specialEventProgressFill"),reward:document.getElementById("specialEventReward")};
   const objectiveNames={score:"pontos",wins:"vitórias",bosses:"chefões",levels:"níveis",chests:"baús"};
@@ -1937,13 +1938,14 @@ caosSetupSkills();
     }else activeSpecialEvent=ev;
     updateSpecialEventDisplay();
   }
-  async function saveSpecialEventProgress(ev){
+  function saveSpecialEventProgress(ev){
     const target=Math.max(1,Number(ev.target)||1),completed=specialEventProgress>=target;
     const body={event_id:ev.id,player_id:playerId,progress:specialEventProgress,completed_at:completed?new Date().toISOString():null,updated_at:new Date().toISOString()};
-    try{
+    specialEventWriteQueue=specialEventWriteQueue.then(async()=>{
       const r=await fetch(SB_URL+"/rest/v1/game_special_event_progress?on_conflict=event_id,player_id",{method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
-      if(r.ok&&completed&&!specialEventClaimed)claimSpecialEventReward(ev);
-    }catch(e){}
+      if(r.ok&&completed&&!specialEventClaimed)await claimSpecialEventReward(ev);
+    }).catch(()=>{});
+    return specialEventWriteQueue;
   }
   async function claimSpecialEventReward(ev){
     if(specialEventClaimed||specialEventClaimBusy||!window.caosNicknameReady)return;
