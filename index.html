@@ -91,6 +91,19 @@ button:active{background:#52758b}
 #maintenanceOverlay h2{font-size:clamp(23px,6vw,32px);letter-spacing:1px;margin:0 0 14px;color:#fbbf24}
 #maintenanceOverlay p{font-size:16px;line-height:1.55;margin:10px 0;color:#e2e8f0;overflow-wrap:anywhere}
 #maintenanceOverlay small{display:block;margin-top:22px;color:#9fb0bd;font-size:12px}
+
+#achievementPanel{width:min(94%,500px);margin:6px auto 9px;padding:9px 11px;border:1px solid #a78bfa;border-radius:11px;background:linear-gradient(120deg,#241d3b,#27334b);text-align:left}
+#achievementTop{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ddd6fe;font-size:12px;font-weight:bold}
+#achievementToggle{padding:5px 9px;border:1px solid #a78bfa;border-radius:8px;background:#43336a;color:#fff;font-size:11px}
+#achievementList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.achievementItem{padding:7px;border:1px solid #64748b;border-radius:8px;background:#17263a;min-width:0}
+.achievementItem.unlocked{border-color:#facc15;background:#3b321d}
+.achievementName{font-size:11px;font-weight:bold;color:#f8fafc}
+.achievementDesc{font-size:10px;color:#cbd5e1;line-height:1.3;margin-top:3px}
+.achievementProgress{height:5px;background:#334155;border-radius:9px;margin-top:6px;overflow:hidden}
+.achievementProgress span{display:block;height:100%;background:#a78bfa;border-radius:9px}
+.achievementReward{font-size:9px;color:#facc15;margin-top:4px}
+@media(max-width:360px){#achievementList{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -139,6 +152,11 @@ button:active{background:#52758b}
     <button id="upgradeArmor" type="button">🛡️ ARMADURA<br>NÍVEL 0/5</button>
   </div>
   <div id="equipmentHint">Lâmina: mais dano. Botas: mais velocidade. Armadura: bloqueia eliminações. Ganhe fragmentos nas partidas. Temporada: 5 mil pontos = Competidor; 15 mil = Elite; 30 mil = Lenda.</div>
+</section>
+
+<section id="achievementPanel" aria-label="Conquistas do jogador">
+ <div id="achievementTop"><span>🏆 CONQUISTAS</span><span id="achievementCount">0/7 MEDALHAS</span><button id="achievementToggle" type="button" aria-expanded="false">VER MEDALHAS</button></div>
+ <div id="achievementList" hidden></div>
 </section>
 
 <section id="specialEventPanel" aria-live="polite">
@@ -522,7 +540,7 @@ function saveProfile(){
   try{
     localStorage.setItem(PROFILE_KEY,JSON.stringify({
       totalXP:totalXP,totalWins:totalWins,
-      selectedTitle:selectedTitle,selectedSkin:selectedSkin,eventTitles:unlockedEventTitles
+      selectedTitle:selectedTitle,selectedSkin:selectedSkin,eventTitles:unlockedEventTitles,achievementStats:achievementStats
     }));
   }catch(e){}
 }
@@ -541,6 +559,65 @@ function syncMaintenanceScreen(){
 function caosDifficultyMultiplier(){
   return ({easy:0.82,normal:1,hard:1.22,nightmare:1.48})[caosRemoteSettings.difficulty]||1;
 }
+const ACHIEVEMENT_KEY="caosRift_achievements_v1";
+const achievementStats={kills:0,chests:0,bosses:0,unlocked:[]};
+try{
+ const savedAchievements=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||"{}");
+ for(const key of ["kills","chests","bosses"])achievementStats[key]=Math.max(0,Number(savedAchievements[key])||0);
+ if(Array.isArray(savedAchievements.unlocked))achievementStats.unlocked=savedAchievements.unlocked.filter(v=>typeof v==="string");
+}catch(e){}
+const achievementDefinitions=[
+ {id:"first_kill",name:"PRIMEIRO SANGUE",desc:"Derrote seu primeiro monstro.",stat:"kills",target:1,reward:50,icon:"⚔️"},
+ {id:"hunter",name:"CAÇADOR",desc:"Derrote 25 monstros.",stat:"kills",target:25,reward:150,icon:"☠️"},
+ {id:"treasure",name:"EXPLORADOR",desc:"Encontre 5 baús de tesouro.",stat:"chests",target:5,reward:100,icon:"💎"},
+ {id:"boss",name:"MATADOR DE CHEFES",desc:"Derrote seu primeiro chefão.",stat:"bosses",target:1,reward:250,icon:"👑"},
+ {id:"winner",name:"CAMPEÃO",desc:"Vença 5 partidas.",stat:"wins",target:5,reward:200,icon:"🏆"},
+ {id:"level20",name:"ASCENSÃO",desc:"Alcance o nível 20.",stat:"level",target:20,reward:300,icon:"🌟"},
+ {id:"forge",name:"MESTRE DA FORJA",desc:"Some 15 níveis de melhorias.",stat:"forge",target:15,reward:250,icon:"🛡️"}
+];
+function saveAchievements(){
+ try{localStorage.setItem(ACHIEVEMENT_KEY,JSON.stringify(achievementStats))}catch(e){}
+ try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}");p.achievementStats=achievementStats;localStorage.setItem(PROFILE_KEY,JSON.stringify(p))}catch(e){}
+}
+function achievementValue(stat){
+ if(stat==="wins")return totalWins;
+ if(stat==="level")return getLevelInfo().level;
+ if(stat==="forge")return ["blade","boots","armor"].reduce((sum,k)=>sum+Math.max(0,Number(equipmentData[k])||0),0);
+ return achievementStats[stat]||0;
+}
+function renderAchievements(){
+ const list=document.getElementById("achievementList"),count=document.getElementById("achievementCount");
+ if(!list||!count)return;
+ count.textContent=achievementStats.unlocked.length+"/"+achievementDefinitions.length+" MEDALHAS";
+ list.innerHTML=achievementDefinitions.map(a=>{
+  const value=Math.min(a.target,achievementValue(a.stat)),done=achievementStats.unlocked.includes(a.id),pct=Math.round(value/a.target*100);
+  return '<div class="achievementItem'+(done?' unlocked':'')+'"><div class="achievementName">'+a.icon+" "+a.name+(done?' ✓':'')+'</div><div class="achievementDesc">'+a.desc+'</div><div class="achievementProgress"><span style="width:'+pct+'%"></span></div><div class="achievementReward">'+(done?'CONQUISTADA':'PROGRESSO '+value+'/'+a.target)+' • +'+a.reward+' XP</div></div>';
+ }).join("");
+}
+function checkAchievements(){
+ let newly=[];
+ for(const a of achievementDefinitions){
+  if(!achievementStats.unlocked.includes(a.id)&&achievementValue(a.stat)>=a.target){
+   achievementStats.unlocked.push(a.id);newly.push(a);
+  }
+ }
+ if(newly.length){
+  saveAchievements();renderAchievements();
+  newly.forEach(a=>{addXP(a.reward,"CONQUISTA DESBLOQUEADA: "+a.name+"!");});
+  if(message)message.textContent="🏆 CONQUISTA DESBLOQUEADA: "+newly.map(a=>a.name).join(", ")+"!";
+ }else renderAchievements();
+}
+function recordAchievementProgress(type,amount=1){
+ if(!Object.prototype.hasOwnProperty.call(achievementStats,type))return;
+ achievementStats[type]=Math.max(0,achievementStats[type]+Math.max(0,Number(amount)||0));
+ saveAchievements();checkAchievements();
+}
+document.getElementById("achievementToggle")?.addEventListener("click",()=>{
+ const list=document.getElementById("achievementList"),button=document.getElementById("achievementToggle");
+ if(!list||!button)return;
+ const opening=list.hidden;list.hidden=!opening;button.textContent=opening?"FECHAR":"VER MEDALHAS";button.setAttribute("aria-expanded",opening?"true":"false");
+});
+
 function addXP(amount,reason){
   const xpBoostActive=caosRemoteSettings.xp_multiplier===2&&caosRemoteSettings.xp_boost_until&&Date.parse(caosRemoteSettings.xp_boost_until)>Date.now();
   if(xpBoostActive)amount=Math.round(amount*2);
@@ -559,9 +636,14 @@ function addXP(amount,reason){
   }else if(reason){
     message.textContent=reason+" +"+amount+" XP!";
   }
+  if(reason&&reason.includes("MONSTRO DERROTADO"))recordAchievementProgress("kills",1);
+  if(reason&&reason.includes("TESOURO EXPLORADO"))recordAchievementProgress("chests",1);
+  if(reason&&reason.includes("CHEFÃO DERROTADO"))recordAchievementProgress("bosses",1);
+  checkAchievements();
 }
 
 updateProfile();
+renderAchievements();checkAchievements();
 titleSelect.addEventListener("change",()=>{
   selectedTitle=titleSelect.value;
   saveProfile();
@@ -1390,7 +1472,7 @@ function endGame(won){
     victory=true;playSound("victory");
     if(!victoryBonusGiven){
       addScore(500);addXP(100,"VITORIA!");victoryBonusGiven=true;
-      totalWins++;saveProfile();updateProfile();
+      totalWins++;saveProfile();updateProfile();checkAchievements();
       if(window.caosRecordSpecialProgress)window.caosRecordSpecialProgress("wins",1);
     }
     message.textContent="MISSI\u00C3O CONCLU\u00CDDA! +500 PONTOS E +100 XP!";
