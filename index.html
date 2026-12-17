@@ -104,6 +104,17 @@ button:active{background:#52758b}
 .achievementProgress span{display:block;height:100%;background:#a78bfa;border-radius:9px}
 .achievementReward{font-size:9px;color:#facc15;margin-top:4px}
 @media(max-width:360px){#achievementList{grid-template-columns:1fr}}
+
+#classChoices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 10px}
+.classChoice{display:block;position:relative;min-width:0;padding:10px 7px;border:2px solid #64748b;border-radius:13px;background:#172b3d;color:#fff;text-align:center;cursor:pointer}
+.classChoice:has(input:checked){border-color:#a3e635;background:#29452e;box-shadow:0 0 0 2px #a3e63533}
+.classChoice input{position:absolute;opacity:0;width:1px;height:1px}
+.classChoice .classEmoji{display:block;font-size:30px;margin-bottom:4px}
+.classChoice strong{display:block;font-size:14px}
+.classChoice small{display:block;color:#cbd5e1;font-size:10px;line-height:1.35;margin-top:4px}
+.classChoice:focus-within{outline:2px solid #fff;outline-offset:2px}
+#classHint{font-size:11px;color:#dbeafe;text-align:center;margin:0 0 9px}
+@media(max-width:350px){.classChoice{padding:8px 4px}.classChoice strong{font-size:12px}}
 </style>
 </head>
 <body>
@@ -113,6 +124,11 @@ button:active{background:#52758b}
     <h2 id="nicknameTitle">🏆 ENTRE PARA O CAOS!</h2>
     <p>Escolha seu nome de jogador para salvar seus recordes e participar do Ranking Mundial.</p>
     <form id="nicknameForm">
+      <div id="classChoices" role="radiogroup" aria-label="Escolha seu personagem">
+        <label class="classChoice"><input type="radio" name="playerClass" value="warrior" checked><span class="classEmoji">⚔️</span><strong>GUERREIRO</strong><small>Espada • ataque próximo<br>Golpes corpo a corpo</small></label>
+        <label class="classChoice"><input type="radio" name="playerClass" value="mage"><span class="classEmoji">🪄</span><strong>FEITICEIRA</strong><small>Varinha • ataque à distância<br>Projéteis mágicos</small></label>
+      </div>
+      <p id="classHint">Você poderá mudar sua escolha ao entrar novamente.</p>
       <input id="nicknameInput" type="text" minlength="3" maxlength="16" autocomplete="nickname" placeholder="Seu nome de jogador" required>
       <button id="nicknameSubmit" type="submit">CONFIRMAR E JOGAR</button>
     </form>
@@ -695,6 +711,8 @@ const biomes=[
 ];
 
 const player={x:95,y:100,r:12,speed:1.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0};
+let caosPlayerClass="warrior";
+const caosMagicProjectiles=[];
 
 const monsters=[
 {name:"RASTEJANTE",x:170,y:145,spawnX:170,spawnY:145,r:17,speed:1.15,health:3,maxHealth:3,alive:true,respawnTimer:0,hitFlash:0,knockbackX:0,knockbackY:0,color:"#a52bb5",darkColor:"#54115e",patrolOffset:0},
@@ -1182,8 +1200,44 @@ function drawRocks(){
   }
 }
 
+function drawMagePlayer(){
+ const x=player.x,y=player.y,bob=Math.sin((typeof frame!=="undefined"?frame:0)*.18)*1.2;
+ ctx.save();ctx.translate(x,y+bob);
+ ctx.fillStyle="#050b0a99";ctx.beginPath();ctx.ellipse(3,17,17,7,.12,0,Math.PI*2);ctx.fill();
+ const cloak=ctx.createLinearGradient(-12,-10,13,18);cloak.addColorStop(0,"#d8b4fe");cloak.addColorStop(.35,"#7136a8");cloak.addColorStop(1,"#261344");
+ ctx.fillStyle=cloak;ctx.beginPath();ctx.moveTo(-9,-10);ctx.quadraticCurveTo(-18,2,-14,18);ctx.quadraticCurveTo(0,14,14,18);ctx.lineTo(10,-10);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#2b1745";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-5,5);ctx.lineTo(-7,15);ctx.moveTo(5,5);ctx.lineTo(7,15);ctx.stroke();
+ ctx.fillStyle="#25143b";ctx.beginPath();ctx.ellipse(-8,16,6,3,0,0,Math.PI*2);ctx.ellipse(8,16,6,3,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#a855f7";ctx.beginPath();ctx.moveTo(-9,-11);ctx.lineTo(-5,-15);ctx.lineTo(6,-15);ctx.lineTo(10,-10);ctx.lineTo(8,7);ctx.lineTo(0,10);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#f0c6a4";ctx.fillRect(-3,-18,6,6);ctx.beginPath();ctx.ellipse(0,-23,8,9,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#3b1c50";ctx.beginPath();ctx.arc(0,-25,9,Math.PI,Math.PI*2);ctx.lineTo(10,-17);ctx.quadraticCurveTo(7,-13,5,-10);ctx.lineTo(2,-18);ctx.lineTo(-3,-12);ctx.lineTo(-7,-18);ctx.lineTo(-9,-15);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#f7f4e9";ctx.beginPath();ctx.arc(-3,-22,1.5,0,Math.PI*2);ctx.arc(3,-22,1.5,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.rotate(Math.atan2(player.facingY,player.facingX));ctx.strokeStyle="#9d75d7";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(8,3);ctx.lineTo(25,-9);ctx.stroke();ctx.shadowColor="#c084fc";ctx.shadowBlur=12;ctx.fillStyle="#e9d5ff";ctx.beginPath();ctx.arc(27,-11,5,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.restore();
+}
+function drawMagicProjectiles(){
+ for(const p of caosMagicProjectiles){ctx.save();ctx.shadowColor="#c084fc";ctx.shadowBlur=16;ctx.fillStyle="#e9d5ff";ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.fillStyle="#a855f7";ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();ctx.restore();}
+}
+function updateMagicProjectiles(){
+ for(let i=caosMagicProjectiles.length-1;i>=0;i--){
+  const p=caosMagicProjectiles[i],m=p.target;
+  if(!m||!m.alive||m.teleporting){caosMagicProjectiles.splice(i,1);continue;}
+  const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy)||1,step=7;
+  if(d<=step+m.r){
+   m.health-=1;m.hitFlash=8;createParticles(m.x,m.y,"#c084fc",12);playSound("hit");
+   if(m.health<=0){
+    m.alive=false;m.respawnTimer=window.CaosTotalAPI?window.CaosTotalAPI.getRespawnFrames():480;m.teleporting=false;
+    playSound("monster");addScore(100);addXP(25,"MONSTRO DERROTADO!");createParticles(m.x,m.y,m.color,30);
+    message.textContent=m.name+" DERROTADO! +100 PONTOS E +25 XP!";
+   }else message.textContent=m.name+" ATINGIDO! VIDA: "+m.health+"/"+m.maxHealth;
+   caosMagicProjectiles.splice(i,1);
+  }else{p.x+=dx/d*step;p.y+=dy/d*step;p.life--;if(p.life<=0)caosMagicProjectiles.splice(i,1);}
+ }
+}
+
 // PERSONAGEM COM VISUAIS DESBLOQUEÁVEIS
 function drawPlayer(){
+  if(caosPlayerClass==="mage"){drawMagePlayer();return;}
   const x=player.x,y=player.y;
   const palettes={
     normal:{armor:"#2456a6",light:"#75b9e8",dark:"#142b50",cloth:"#26354b",metal:"#c5d2d9",skin:"#c98f6b",hair:"#38251c"},
@@ -1311,6 +1365,17 @@ function movePlayer(){
 
 function attack(){
   if(gameOver||victory||player.attackCooldown>0)return;
+  if(caosPlayerClass==="mage"){
+    let target=null,nearest=230;
+    for(const monster of monsters){if(!monster.alive||monster.teleporting)continue;const d=distance(player.x,player.y,monster.x,monster.y);if(d<nearest){nearest=d;target=monster;}}
+    player.attackCooldown=48;player.attackAnimation=10;playSound("attack");
+    if(!target){message.textContent="A magia não alcançou nenhum monstro!";return;}
+    const dx=target.x-player.x,dy=target.y-player.y,len=Math.hypot(dx,dy)||1;player.facingX=dx/len;player.facingY=dy/len;
+    caosMagicProjectiles.push({x:player.x+player.facingX*18,y:player.y+player.facingY*18,target,life:90});
+    createParticles(player.x+player.facingX*18,player.y+player.facingY*18,"#c084fc",8);
+    message.textContent="RAIO ARCANO! MAGIA LANÇADA!";
+    return;
+  }
   player.attackCooldown=28;player.attackAnimation=12;playSound("attack");
   createParticles(player.x+player.facingX*25,player.y+player.facingY*25,"#ffe66d",7);
   let target=null,nearestDistance=58;
@@ -1464,7 +1529,7 @@ function updateGame(){
     meteorTimer++;
     if(meteorTimer>170){createMeteor();meteorTimer=0;message.textContent="ALERTA! CHUVA DE METEOROS!";playSound("warning")}
   }
-  updateMeteors();updateParticles();
+  updateMeteors();updateMagicProjectiles();updateParticles();
 }
 
 function endGame(won){
@@ -1504,7 +1569,7 @@ function restartGame(){
     restartStage="geração do novo mapa";
     generateMap();
     restartStage="reposicionamento dos personagens";
-    player.attackCooldown=0;player.attackAnimation=0;
+    player.attackCooldown=0;player.attackAnimation=0;caosMagicProjectiles.length=0;
     player.facingX=1;player.facingY=0;
     for(const monster of monsters){
       monster.health=monster.maxHealth;monster.alive=true;monster.respawnTimer=0;
@@ -1590,7 +1655,7 @@ function drawFinalResult(){
 function draw(){
   drawBackground();drawTrees();drawRocks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
-  drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();
+  drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
@@ -2170,6 +2235,13 @@ caosSetupSkills();
   const gameBootStartedAt=performance.now();
 
   const NICKNAME_KEY="caosTotal_displayName_v1";
+  const PLAYER_CLASS_KEY="chaosRift_playerClass_v1";
+  try{caosPlayerClass=localStorage.getItem(PLAYER_CLASS_KEY)==="mage"?"mage":"warrior"}catch(e){caosPlayerClass="warrior"}
+  document.querySelectorAll('input[name="playerClass"]').forEach(input=>{
+    input.checked=input.value===caosPlayerClass;
+    input.addEventListener("change",()=>{if(input.checked)caosPlayerClass=input.value;});
+  });
+
   try{
     playerId=localStorage.getItem("caosTotal_playerId")||"";
     if(!playerId){
@@ -2408,6 +2480,10 @@ caosSetupSkills();
   nicknameForm.addEventListener("submit",async e=>{
     e.preventDefault();
     const chosen=nicknameInput.value.trim().replace(/\s+/g," ");
+    const selectedClass=document.querySelector('input[name="playerClass"]:checked');
+    caosPlayerClass=selectedClass&&selectedClass.value==="mage"?"mage":"warrior";
+    try{localStorage.setItem("chaosRift_playerClass_v1",caosPlayerClass)}catch(e){}
+
     if(chosen.length<3||chosen.length>16){
       nicknameFeedback.textContent="O nome precisa ter entre 3 e 16 caracteres.";
       return;
