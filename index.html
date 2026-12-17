@@ -469,6 +469,7 @@ let selectedSkin="normal";
 const PROFILE_KEY="caosTotal_profile_v1";
 let unlockedEventTitles=[];
 let equipmentData={blade:0,wand:0,boots:0,armor:0};
+let caosPlayerClass="warrior";
 let upgradeShards=0;
 window.caosEquipmentState=equipmentData;
 function renderEquipment(){
@@ -726,7 +727,6 @@ const biomes=[
 ];
 
 const player={x:95,y:100,r:12,speed:1.8,facingX:1,facingY:0,attackCooldown:0,attackAnimation:0};
-let caosPlayerClass="warrior";
 let caosClassChosen=false;
 const caosMagicProjectiles=[];
 
@@ -2284,7 +2284,7 @@ caosSetupSkills();
   try{const storedClass=localStorage.getItem(PLAYER_CLASS_KEY);caosClassChosen=storedClass==="mage"||storedClass==="warrior";caosPlayerClass=storedClass==="mage"?"mage":"warrior"}catch(e){caosClassChosen=false;caosPlayerClass="warrior"}
   document.querySelectorAll('input[name="playerClass"]').forEach(input=>{
     input.checked=input.value===caosPlayerClass;
-    input.addEventListener("change",()=>{if(input.checked)caosPlayerClass=input.value;});
+    input.addEventListener("change",()=>{if(input.checked){caosPlayerClass=input.value;renderEquipment();}});
   });
 
   try{
@@ -2534,6 +2534,7 @@ caosSetupSkills();
     }
     caosClassChosen=true;
     try{localStorage.setItem("chaosRift_playerClass_v1",caosPlayerClass)}catch(e){}
+    renderEquipment();
 
     if(chosen.length<3||chosen.length>16){
       nicknameFeedback.textContent="O nome precisa ter entre 3 e 16 caracteres.";
