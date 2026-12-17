@@ -23,6 +23,7 @@ h1{margin:8px 0 2px;font-size:25px;letter-spacing:2px}
 #equipmentButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #equipmentButtons button{min-height:48px;padding:5px 3px;font-size:10px;line-height:1.25;white-space:normal;background:#334155;border:1px solid #94a3b8}
 #equipmentHint{margin-top:6px;color:#cbd5e1;font-size:10px;line-height:1.3}
+#equipmentFeedback{margin-top:7px;padding:6px 8px;border-radius:7px;background:#0f172a;color:#fde68a;font-size:11px;line-height:1.35;min-height:28px}
 #seasonLeaderboard{width:min(94%,500px);margin:4px auto 8px;padding:5px 9px;border:1px solid #38bdf8;border-radius:9px;background:linear-gradient(110deg,#142b3b,#203b50);text-align:left}
 #seasonHeading{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;color:#7dd3fc;font-size:10px;font-weight:bold}
 #seasonList{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:19px;color:#f8fafc;font-size:11px}
@@ -179,6 +180,7 @@ button:active{background:#52758b}
     <button id="upgradeArmor" type="button">🛡️ ARMADURA<br>NÍVEL 0/5</button>
   </div>
   <div id="equipmentHint">Guerreiro: Lâmina aumenta o dano. Feiticeira: Foco Arcano melhora a precisão dos disparos. Botas aumentam a velocidade e Armadura ajuda a resistir. Ganhe fragmentos nas partidas para evoluir até o nível 5.</div>
+  <div id="equipmentFeedback" role="status" aria-live="polite">Escolha uma melhoria para comprar. A primeira custa 2 fragmentos.</div>
 </section>
 
 <section id="achievementPanel" aria-label="Conquistas do jogador">
@@ -478,10 +480,14 @@ function renderEquipment(){
   const bladeButton=document.getElementById("upgradeBlade"),wandButton=document.getElementById("upgradeWand");
   if(bladeButton)bladeButton.hidden=mage;
   if(wandButton)wandButton.hidden=!mage;
+  const wandAccuracy=[62,65,71,79,93,100];
   for(const key of ["blade","wand","boots","armor"]){
     const button=document.getElementById("upgrade"+key.charAt(0).toUpperCase()+key.slice(1));
-    if(button)button.innerHTML=labels[key]+"<br>NÍVEL "+(Number(equipmentData[key])||0)+"/5";
-    if(button)button.disabled=(Number(equipmentData[key])||0)>=5;
+    const level=Math.max(0,Math.min(5,Number(equipmentData[key])||0));
+    const cost=level+2;
+    const detail=key==="wand"?"<br>PRECISÃO "+wandAccuracy[level]+"%":"";
+    if(button)button.innerHTML=labels[key]+"<br>NÍVEL "+level+"/5"+detail+"<br>CUSTO: "+(level>=5?"MÁXIMO":cost+" FRAG.");
+    if(button)button.disabled=level>=5;
   }
   const shards=document.getElementById("upgradeShards");
   if(shards)shards.textContent="FRAGMENTOS: "+upgradeShards;
@@ -2385,16 +2391,23 @@ caosSetupSkills();
     return data;
   }
   window.caosPurchaseUpgrade=async function(type){
-    if(!secureMatchToken){message.textContent="Inicie uma nova partida para comprar melhorias.";return}
+    const feedback=document.getElementById("equipmentFeedback");
+    const say=(text)=>{if(feedback)feedback.textContent=text;if(message)message.textContent=text;};
     const button=document.getElementById("upgrade"+String(type).charAt(0).toUpperCase()+String(type).slice(1));
     if(button)button.disabled=true;
     try{
+      if(!window.caosNicknameReady||!playerId||!playerAuthToken)throw new Error("Seu perfil ainda não está conectado. Atualize a página e entre novamente.");
+      if(!secureMatchToken){
+        say("Preparando uma sessão segura para a compra...");
+        const started=await startSecureMatch();
+        if(!started)throw new Error("Não foi possível iniciar a sessão segura. Confira sua conexão e tente novamente.");
+      }
       const data=await callSecurity("upgrade",{match_token:secureMatchToken,upgrade:type});
       equipmentData={blade:0,wand:0,boots:0,armor:0,...data.equipment_data};
       upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
       window.caosEquipmentState=equipmentData;renderEquipment();
-      message.textContent="MELHORIA COMPRADA! "+String(type).toUpperCase()+" NÍVEL "+equipmentData[type]+".";
-    }catch(e){message.textContent=e.message||"Não foi possível comprar a melhoria."}
+      say("MELHORIA COMPRADA! "+String(type).toUpperCase()+" NÍVEL "+equipmentData[type]+". Restam "+upgradeShards+" fragmentos.");
+    }catch(e){say(e.message||"Não foi possível comprar a melhoria. Tente novamente.");}
     finally{if(button)button.disabled=(Number(equipmentData[type])||0)>=5}
   };
   async function reportDiagnostic(eventType,severity,source,message,durationMs=null){
