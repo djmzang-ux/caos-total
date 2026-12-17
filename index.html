@@ -2482,7 +2482,8 @@ caosSetupSkills();
     e.preventDefault();
     const chosen=nicknameInput.value.trim().replace(/\s+/g," ");
     const selectedClass=document.querySelector('input[name="playerClass"]:checked');
-    caosPlayerClass=selectedClass&&selectedClass.value==="mage"?"mage":"warrior";\n    caosClassChosen=true;
+    caosPlayerClass=selectedClass&&selectedClass.value==="mage"?"mage":"warrior";
+    caosClassChosen=true;
     try{localStorage.setItem("chaosRift_playerClass_v1",caosPlayerClass)}catch(e){}
 
     if(chosen.length<3||chosen.length>16){
