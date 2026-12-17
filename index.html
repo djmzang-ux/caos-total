@@ -1413,7 +1413,7 @@ function attack(){
     if(!target){message.textContent="A magia não alcançou nenhum monstro!";return;}
     const dx=target.x-player.x,dy=target.y-player.y,len=Math.hypot(dx,dy)||1;player.facingX=dx/len;player.facingY=dy/len;
     const wandLevel=Math.max(0,Math.min(5,Number(window.caosEquipmentState&&window.caosEquipmentState.wand)||0));
-    const precision=Math.min(1,.62+wandLevel*.076),hits=Math.random()<precision;
+    const precision=[.62,.65,.71,.79,.93,1][wandLevel],hits=Math.random()<precision;
     const spread=hits?0:(Math.random()<.5?-1:1)*(.24+Math.random()*.18),angle=Math.atan2(dy,dx)+spread;
     const vx=Math.cos(angle)*7,vy=Math.sin(angle)*7;
     caosMagicProjectiles.push({x:player.x+Math.cos(angle)*18,y:player.y+Math.sin(angle)*18,target:hits?target:null,vx,vy,life:90});
