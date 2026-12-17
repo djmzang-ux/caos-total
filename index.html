@@ -174,10 +174,11 @@ button:active{background:#52758b}
   <div id="equipmentTitle"><span>⚒️ FORJA DO CAOS</span><span id="upgradeShards">FRAGMENTOS: 0</span></div>
   <div id="equipmentButtons">
     <button id="upgradeBlade" type="button">⚔️ LÂMINA<br>NÍVEL 0/5</button>
+    <button id="upgradeWand" type="button">🪄 FOCO ARCANO<br>NÍVEL 0/5</button>
     <button id="upgradeBoots" type="button">👢 BOTAS<br>NÍVEL 0/5</button>
     <button id="upgradeArmor" type="button">🛡️ ARMADURA<br>NÍVEL 0/5</button>
   </div>
-  <div id="equipmentHint">Lâmina: mais dano. Botas: mais velocidade. Armadura: bloqueia eliminações. Ganhe fragmentos nas partidas. Temporada: 5 mil pontos = Competidor; 15 mil = Elite; 30 mil = Lenda.</div>
+  <div id="equipmentHint">Guerreiro: Lâmina aumenta o dano. Feiticeira: Foco Arcano melhora a precisão dos disparos. Botas aumentam a velocidade e Armadura ajuda a resistir. Ganhe fragmentos nas partidas para evoluir até o nível 5.</div>
 </section>
 
 <section id="achievementPanel" aria-label="Conquistas do jogador">
@@ -467,12 +468,16 @@ let selectedTitle="Novato";
 let selectedSkin="normal";
 const PROFILE_KEY="caosTotal_profile_v1";
 let unlockedEventTitles=[];
-let equipmentData={blade:0,boots:0,armor:0};
+let equipmentData={blade:0,wand:0,boots:0,armor:0};
 let upgradeShards=0;
 window.caosEquipmentState=equipmentData;
 function renderEquipment(){
-  const labels={blade:"⚔️ LÂMINA",boots:"👢 BOTAS",armor:"🛡️ ARMADURA"};
-  for(const key of ["blade","boots","armor"]){
+  const labels={blade:"⚔️ LÂMINA",wand:"🪄 FOCO ARCANO",boots:"👢 BOTAS",armor:"🛡️ ARMADURA"};
+  const mage=caosPlayerClass==="mage";
+  const bladeButton=document.getElementById("upgradeBlade"),wandButton=document.getElementById("upgradeWand");
+  if(bladeButton)bladeButton.hidden=mage;
+  if(wandButton)wandButton.hidden=!mage;
+  for(const key of ["blade","wand","boots","armor"]){
     const button=document.getElementById("upgrade"+key.charAt(0).toUpperCase()+key.slice(1));
     if(button)button.innerHTML=labels[key]+"<br>NÍVEL "+(Number(equipmentData[key])||0)+"/5";
     if(button)button.disabled=(Number(equipmentData[key])||0)>=5;
@@ -681,7 +686,7 @@ skinSelect.addEventListener("change",()=>{
   saveProfile();
   updateProfile();
 });
-["blade","boots","armor"].forEach(type=>{
+["blade","wand","boots","armor"].forEach(type=>{
   const button=document.getElementById("upgrade"+type.charAt(0).toUpperCase()+type.slice(1));
   if(button)button.addEventListener("click",()=>{
     if(typeof window.caosPurchaseUpgrade==="function")window.caosPurchaseUpgrade(type);
@@ -1256,7 +1261,8 @@ function drawMagicProjectiles(){
 function updateMagicProjectiles(){
  for(let i=caosMagicProjectiles.length-1;i>=0;i--){
   const p=caosMagicProjectiles[i],m=p.target;
-  if(!m||!m.alive||m.teleporting){caosMagicProjectiles.splice(i,1);continue;}
+  if(m&&(!m.alive||m.teleporting)){caosMagicProjectiles.splice(i,1);continue;}
+  if(!m){p.x+=p.vx;p.y+=p.vy;p.life--;if(p.life<=0||p.x<0||p.x>W||p.y<0||p.y>H)caosMagicProjectiles.splice(i,1);continue;}
   const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy)||1,step=7;
   if(d<=step+m.r){
    m.health-=1;m.hitFlash=8;createParticles(m.x,m.y,"#c084fc",12);playSound("hit");
@@ -1406,9 +1412,13 @@ function attack(){
     player.attackCooldown=48;player.attackAnimation=10;playSound("attack");
     if(!target){message.textContent="A magia não alcançou nenhum monstro!";return;}
     const dx=target.x-player.x,dy=target.y-player.y,len=Math.hypot(dx,dy)||1;player.facingX=dx/len;player.facingY=dy/len;
-    caosMagicProjectiles.push({x:player.x+player.facingX*18,y:player.y+player.facingY*18,target,life:90});
-    createParticles(player.x+player.facingX*18,player.y+player.facingY*18,"#c084fc",8);
-    message.textContent="RAIO ARCANO! MAGIA LANÇADA!";
+    const wandLevel=Math.max(0,Math.min(5,Number(window.caosEquipmentState&&window.caosEquipmentState.wand)||0));
+    const precision=Math.min(1,.62+wandLevel*.076),hits=Math.random()<precision;
+    const spread=hits?0:(Math.random()<.5?-1:1)*(.24+Math.random()*.18),angle=Math.atan2(dy,dx)+spread;
+    const vx=Math.cos(angle)*7,vy=Math.sin(angle)*7;
+    caosMagicProjectiles.push({x:player.x+Math.cos(angle)*18,y:player.y+Math.sin(angle)*18,target:hits?target:null,vx,vy,life:90});
+    createParticles(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,"#c084fc",8);
+    message.textContent=hits?"RAIO ARCANO! MAGIA LANÇADA!":"A MAGIA DESVIOU! MELHORE O FOCO ARCANO PARA AUMENTAR A PRECISÃO.";
     return;
   }
   player.attackCooldown=28;player.attackAnimation=12;playSound("attack");
@@ -2360,7 +2370,7 @@ caosSetupSkills();
       unlockedEventTitles=Array.isArray(data.event_titles)?data.event_titles.filter(v=>typeof v==="string"&&v.length<=32):[];
       unlockedEventTitles.forEach(name=>{if(!titlesUnlocked.some(item=>item.name===name))titlesUnlocked.push({name,level:1})});
       upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
-      equipmentData={blade:0,boots:0,armor:0,...(data.equipment_data&&typeof data.equipment_data==="object"?data.equipment_data:{})};
+      equipmentData={blade:0,wand:0,boots:0,armor:0,...(data.equipment_data&&typeof data.equipment_data==="object"?data.equipment_data:{})};
       window.caosEquipmentState=equipmentData;renderEquipment();
       try{localStorage.setItem(BEST_SCORE_KEY,String(bestScore))}catch(e){}
       saveProfile();updateProfile();
@@ -2380,7 +2390,7 @@ caosSetupSkills();
     if(button)button.disabled=true;
     try{
       const data=await callSecurity("upgrade",{match_token:secureMatchToken,upgrade:type});
-      equipmentData={blade:0,boots:0,armor:0,...data.equipment_data};
+      equipmentData={blade:0,wand:0,boots:0,armor:0,...data.equipment_data};
       upgradeShards=Math.max(0,Number(data.upgrade_shards)||0);
       window.caosEquipmentState=equipmentData;renderEquipment();
       message.textContent="MELHORIA COMPRADA! "+String(type).toUpperCase()+" NÍVEL "+equipmentData[type]+".";
