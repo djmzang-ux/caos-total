@@ -115,6 +115,11 @@ button:active{background:#52758b}
 .classChoice:focus-within{outline:2px solid #fff;outline-offset:2px}
 #classHint{font-size:11px;color:#dbeafe;text-align:center;margin:0 0 9px}
 @media(max-width:350px){.classChoice{padding:8px 4px}.classChoice strong{font-size:12px}}
+
+#classInfo{display:grid;gap:5px;margin:8px 0 10px;padding:9px 10px;border:1px solid #64748b;border-radius:10px;background:#101f32;text-align:left}
+#classInfoTitle{font-size:11px;font-weight:800;color:#bfdbfe;display:flex;align-items:center;gap:6px}
+.classInfoLine{font-size:10px;line-height:1.35;color:#e2e8f0}
+.classInfoLine b{color:#fef08a}
 </style>
 </head>
 <body>
@@ -124,6 +129,11 @@ button:active{background:#52758b}
     <h2 id="nicknameTitle">🏆 ENTRE PARA O CAOS!</h2>
     <p>Escolha seu nome de jogador para salvar seus recordes e participar do Ranking Mundial.</p>
     <form id="nicknameForm">
+      <div id="classInfo" aria-label="Vantagens de cada personagem">
+        <div id="classInfoTitle">ℹ️ VANTAGENS DE CADA PERSONAGEM</div>
+        <div class="classInfoLine">⚔️ <b>Guerreiro:</b> ataca de perto com a espada e golpeia os monstros ao seu redor.</div>
+        <div class="classInfoLine">🪄 <b>Feiticeira:</b> alcança monstros mais distantes com projéteis mágicos, mas tem intervalo maior entre ataques.</div>
+      </div>
       <div id="classChoices" role="radiogroup" aria-label="Escolha seu personagem">
         <label class="classChoice"><input type="radio" name="playerClass" value="warrior" checked><span class="classEmoji">⚔️</span><strong>GUERREIRO</strong><small>Espada • ataque próximo<br>Golpes corpo a corpo</small></label>
         <label class="classChoice"><input type="radio" name="playerClass" value="mage"><span class="classEmoji">🪄</span><strong>FEITICEIRA</strong><small>Varinha • ataque à distância<br>Projéteis mágicos</small></label>
