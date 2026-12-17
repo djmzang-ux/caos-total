@@ -453,6 +453,7 @@ function renderEquipment(){
   }
   const shards=document.getElementById("upgradeShards");
   if(shards)shards.textContent="FRAGMENTOS: "+upgradeShards;
+  if(typeof checkAchievements==="function")checkAchievements();
 }
 
 const titlesUnlocked=[
