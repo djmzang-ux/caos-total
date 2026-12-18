@@ -3179,18 +3179,13 @@ caosSetupSkills();
     window.caosOnlineMapSeed=Number(state.map_seed)||1;
     window.caosOnlineState.active=true;
     restartGame();
-    if(state.core_x!=null&&state.exit_x!=null){
-      core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);
-    }else{
-      await callSecurity("room_set_map",{room_id:riftRoomId,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y}).catch(e=>console.warn(e));
-      const fresh=await callSecurity("room_state",{room_id:riftRoomId}).catch(()=>null);
-      if(fresh?.state){
-        state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};
-        if(state.core_x!=null){core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);}
-      }
-    }
+    await callSecurity("room_set_map",{room_id:riftRoomId,start_x:player.x,start_y:player.y,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y}).catch(e=>console.warn(e));
+    const fresh=await callSecurity("room_state",{room_id:riftRoomId}).catch(()=>null);
+    if(fresh?.state){state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};}
+    if(state.core_x!=null&&state.exit_x!=null){core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);}
     const local=(state.players||[]).find(p=>p.player_id===playerId);
-    const spawn=riftFindSpawn(Number(local?.slot)||0);player.x=spawn.x;player.y=spawn.y;
+    if(local&&Number.isFinite(Number(local.spawn_x))&&Number.isFinite(Number(local.spawn_y))){player.x=Number(local.spawn_x);player.y=Number(local.spawn_y);}
+    else{const slot=Number(local?.slot)||0;const startX=Number(state.start_x)||player.x,startY=Number(state.start_y)||player.y;player.x=startX+Math.cos(slot*Math.PI*2/10)*44;player.y=startY+Math.sin(slot*Math.PI*2/10)*44;}
     await callSecurity("room_position",{room_id:riftRoomId,x:player.x,y:player.y}).catch(e=>console.warn("Posição inicial:",e.message));
     await riftBroadcast("position",{player_id:playerId,x:player.x,y:player.y,display_name:displayName,character_class:caosPlayerClass,hp:100});
     if(playButton){playButton.disabled=false;playButton.textContent="JOGAR AGORA";}
