@@ -638,7 +638,7 @@ button{touch-action: manipulation}
 </section>
 <div id="message">Recupere o nucleo, ataque os monstros e alcance a saida!</div></main>
 
-<div id="riftMatchmaking" role="dialog" aria-modal="true" aria-labelledby="riftMatchTitle"><div id="riftMatchCard"><div style="font-size:34px">⚔️</div><h2 id="riftMatchTitle">BUSCANDO COMPETIDORES</h2><p id="riftMatchDescription">Você será colocado automaticamente em uma sala. A partida começa quando houver pelo menos 5 jogadores.</p><div id="riftMatchCount">1 / 5 JOGADORES</div><div id="riftMatchPlayers"></div><p id="riftMatchStatus">Conectando ao servidor...</p><button id="riftCancelQueue" type="button">SAIR DA FILA</button></div></div>
+<div id="riftMatchmaking" role="dialog" aria-modal="true" aria-labelledby="riftMatchTitle"><div id="riftMatchCard"><div style="font-size:34px">⚔️</div><h2 id="riftMatchTitle">BUSCANDO COMPETIDORES</h2><p id="riftMatchDescription">Você será colocado automaticamente em uma sala. A partida começa assim que 2 jogadores entrarem na sala (até 10 por partida).</p><div id="riftMatchCount">1 / 2 JOGADORES</div><div id="riftMatchPlayers"></div><p id="riftMatchStatus">Conectando ao servidor...</p><button id="riftCancelQueue" type="button">SAIR DA FILA</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script>
 const canvas=document.getElementById("game");
@@ -3172,8 +3172,8 @@ caosSetupSkills();
     const countEl=document.getElementById("riftMatchCount"),statusEl=document.getElementById("riftMatchStatus");
     const list=document.getElementById("riftMatchPlayers");
     if(title)title.textContent=status==="in_progress"?"SALA PRONTA!":"BUSCANDO COMPETIDORES";
-    if(desc)desc.textContent=status==="in_progress"?"A arena está pronta. Prepare-se para disputar o núcleo!":"Você entrou na fila automática. A sala começa com 5 jogadores e pode reunir até 10.";
-    if(countEl)countEl.textContent=count+" / 10 JOGADORES"+(count<5?" • FALTAM "+(5-count):"");
+    if(desc)desc.textContent=status==="in_progress"?"A arena está pronta. Prepare-se para disputar o núcleo!":"Você entrou na fila automática. A sala começa com 2 jogadores e pode reunir até 10.";
+    if(countEl)countEl.textContent=count+" / 10 JOGADORES"+(count<2?" • FALTA "+(2-count):"");
     if(statusEl)statusEl.textContent=status==="in_progress"?"PARTIDA INICIANDO...":"Aguardando jogadores. Não feche esta tela.";
     if(list)list.innerHTML=players.map(p=>'<div class="riftMatchPlayer">'+(p.character_class==="mage"?"🧙‍♀️":"⚔️")+" "+String(p.display_name||"Aventureiro").replace(/[<>&"]/g,"")+"</div>").join("");
     riftMatchOverlay.classList.toggle("active",status==="waiting"||status==="cancelled");
