@@ -3123,7 +3123,7 @@ caosSetupSkills();
     if(countEl)countEl.textContent=count+" / 10 JOGADORES"+(count<5?" • FALTAM "+(5-count):"");
     if(statusEl)statusEl.textContent=status==="in_progress"?"PARTIDA INICIANDO...":"Aguardando jogadores. Não feche esta tela.";
     if(list)list.innerHTML=players.map(p=>'<div class="riftMatchPlayer">'+(p.character_class==="mage"?"🧙‍♀️":"⚔️")+" "+String(p.display_name||"Aventureiro").replace(/[<>&"]/g,"")+"</div>").join("");
-    riftMatchOverlay.classList.toggle("active",status!=="in_progress");
+    riftMatchOverlay.classList.toggle("active",status==="waiting"||status==="cancelled");
     if(playButton){playButton.disabled=status==="waiting";playButton.textContent=status==="waiting"?"AGUARDANDO SALA...":"JOGAR AGORA";}
   }
   function riftMergePlayer(p){
@@ -3161,7 +3161,11 @@ caosSetupSkills();
       const localNow=(next.players||[]).find(p=>p.player_id===playerId);
       if(riftOnlineLaunched&&localBefore&&localNow&&Number(localBefore.hp)<100&&Number(localNow.hp)===100&&Number.isFinite(Number(localNow.x))){player.x=Number(localNow.x);player.y=Number(localNow.y);}
       if(next.status==="in_progress"&&!riftOnlineLaunched)await riftPrepareOnlineMatch(next);
-      if(next.status==="finished"&&next.winner_player_id&&next.winner_player_id!==playerId&&!gameOver&&!victory)endGame(false);
+      if(next.status==="finished"){
+        if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
+        if(riftRoomPoll)clearInterval(riftRoomPoll);
+        if(next.winner_player_id&&next.winner_player_id!==playerId&&!gameOver&&!victory)endGame(false);
+      }
     }catch(e){console.warn("Falha ao sincronizar sala:",e.message);const statusEl=document.getElementById("riftMatchStatus");if(statusEl)statusEl.textContent="Reconectando à sala...";}
   }
   function riftFindSpawn(slot){
@@ -3175,28 +3179,39 @@ caosSetupSkills();
   }
   async function riftPrepareOnlineMatch(state){
     if(riftOnlineLaunched)return;
-    riftOnlineLaunched=true;
-    window.caosOnlineMapSeed=Number(state.map_seed)||1;
-    window.caosOnlineState.active=true;
-    restartGame();
-    await callSecurity("room_set_map",{room_id:riftRoomId,start_x:player.x,start_y:player.y,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y}).catch(e=>console.warn(e));
-    const fresh=await callSecurity("room_state",{room_id:riftRoomId}).catch(()=>null);
-    if(fresh?.state){state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};}
-    if(state.core_x!=null&&state.exit_x!=null){core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);}
-    const local=(state.players||[]).find(p=>p.player_id===playerId);
-    if(local&&Number.isFinite(Number(local.spawn_x))&&Number.isFinite(Number(local.spawn_y))){player.x=Number(local.spawn_x);player.y=Number(local.spawn_y);}
-    else{const slot=Number(local?.slot)||0;const startX=Number(state.start_x)||player.x,startY=Number(state.start_y)||player.y;player.x=startX+Math.cos(slot*Math.PI*2/10)*44;player.y=startY+Math.sin(slot*Math.PI*2/10)*44;}
-    await callSecurity("room_position",{room_id:riftRoomId,x:player.x,y:player.y}).catch(e=>console.warn("Posição inicial:",e.message));
-    await riftBroadcast("position",{player_id:playerId,x:player.x,y:player.y,display_name:displayName,character_class:caosPlayerClass,hp:100});
-    if(playButton){playButton.disabled=false;playButton.textContent="JOGAR AGORA";}
-    riftMatchOverlay?.classList.remove("active");
-    message.textContent="⚔️ SALA ONLINE! "+(state.players||[]).length+" JOGADORES. PEGUE O NÚCLEO E ESCAPE!";
-    await enterGame();
+    try{
+      window.caosOnlineMapSeed=Number(state.map_seed)||1;
+      window.caosOnlineState.active=true;
+      restartGame();
+      await callSecurity("room_set_map",{room_id:riftRoomId,start_x:player.x,start_y:player.y,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y});
+      const fresh=await callSecurity("room_state",{room_id:riftRoomId});
+      if(!fresh?.state||fresh.state.core_x==null||fresh.state.exit_x==null)throw new Error("O servidor ainda não sincronizou o mapa da sala.");
+      state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};
+      core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);
+      const local=(state.players||[]).find(p=>p.player_id===playerId);
+      if(!local||!Number.isFinite(Number(local.spawn_x))||!Number.isFinite(Number(local.spawn_y)))throw new Error("O servidor não definiu seu ponto de partida.");
+      player.x=Number(local.spawn_x);player.y=Number(local.spawn_y);
+      await callSecurity("room_position",{room_id:riftRoomId,x:player.x,y:player.y});
+      riftOnlineLaunched=true;
+      window.caosPlayerClass=caosPlayerClass;window.caosPlayerName=displayName;
+      await riftBroadcast("position",{player_id:playerId,x:player.x,y:player.y,display_name:displayName,character_class:caosPlayerClass,hp:100});
+      if(playButton){playButton.disabled=false;playButton.textContent="JOGAR AGORA";}
+      riftMatchOverlay?.classList.remove("active");
+      message.textContent="⚔️ SALA ONLINE! "+(state.players||[]).length+" JOGADORES. PEGUE O NÚCLEO E ESCAPE!";
+      await enterGame();
+    }catch(e){
+      riftOnlineLaunched=false;
+      const statusEl=document.getElementById("riftMatchStatus");
+      if(statusEl)statusEl.textContent="Preparando a arena online: "+(e.message||"tentando novamente...");
+      riftMatchOverlay?.classList.add("active");
+      console.warn("Falha ao preparar arena online:",e.message);
+      throw e;
+    }
   }
   async function joinCompetitiveQueue(){
     try{
       const joined=await callSecurity("room_join",{character_class:caosPlayerClass});
-      riftRoomId=joined.room_id;window.caosPlayerName=displayName;
+      riftRoomId=joined.room_id;window.caosPlayerName=displayName;window.caosPlayerClass=caosPlayerClass;
       if(!riftRoomId)throw new Error("O servidor não retornou uma sala.");
       window.caosOnlineState={...joined,active:joined.status==="in_progress",local_player_id:playerId};
       riftShowQueue(joined,joined);
@@ -3635,7 +3650,7 @@ function updateLobbyCharacter(){
 }
 function selectLobbyClass(chosen){
  if(chosen!=="mage"&&chosen!=="warrior")return;
- caosPlayerClass=chosen;
+ caosPlayerClass=chosen;window.caosPlayerClass=chosen;
  try{localStorage.setItem("chaosRift_playerClass_v1",chosen)}catch(e){}
  const radio=document.querySelector('input[name="playerClass"][value="'+chosen+'"]');if(radio)radio.checked=true;
  renderEquipment();updateLobbyCharacter();
@@ -3649,6 +3664,7 @@ async function enterGame(){
  if(gameOver||victory)restartGame();else{draw();if(window.caosStartSecureMatch)window.caosStartSecureMatch()}
 }
 function returnToLobby(){
+ if(window.caosOnlineState&&window.caosOnlineState.active){message.textContent="A PARTIDA ONLINE ESTÁ EM ANDAMENTO. TERMINE A DISPUTA ANTES DE SAIR.";return;}
  lobbyWaiting=true;resetJoystick();document.body.classList.remove("game-mode");
  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}
  updateLobbyCharacter();window.scrollTo({top:0,behavior:"smooth"});
