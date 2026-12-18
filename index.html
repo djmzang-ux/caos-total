@@ -53,6 +53,14 @@ button:active{background:#52758b}
 #skillShield{grid-column:2;grid-row:2}
 #skillBurst{grid-column:3;grid-row:2}
 #message{font-size:13px;color:#fef3c7;min-height:18px}
+#shrineInteract{display:none;position:absolute;z-index:12;left:50%;bottom:12px;transform:translateX(-50%);width:min(78%,310px);min-height:44px;padding:9px 12px;border:2px solid #fde68a;border-radius:13px;background:linear-gradient(145deg,#8a5a16,#4b2d12);color:#fff7cc;font-size:13px;font-weight:900;box-shadow:0 0 22px #facc1566;touch-action:manipulation}
+#shrineInteract.visible{display:block}
+#shrineOverlay{display:none;position:fixed;inset:0;z-index:10020;align-items:center;justify-content:center;padding:18px;background:#020617ef;backdrop-filter:blur(7px)}
+#shrineOverlay.active{display:flex}
+#shrineCard{width:min(100%,440px);padding:21px 18px;border:1px solid #facc15;border-radius:19px;background:radial-gradient(circle at 50% 0%,#554222,#172235 72%);box-shadow:0 18px 55px #000c;text-align:center}
+#shrineCard h2{margin:0 0 8px;color:#fde68a;font-size:22px}
+#shrineCard p{color:#e2e8f0;font-size:13px;line-height:1.5}
+.shrineChoice{display:block;width:100%;min-height:52px;margin-top:10px;padding:10px;border:1px solid #fcd34d;border-radius:12px;background:linear-gradient(120deg,#76501f,#3c3324);color:#fff;font-size:13px;font-weight:800;white-space:normal}
 @media(max-width:420px){#controls{grid-template-columns:minmax(118px,1.05fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,68px);gap:9px;padding:0 10px;margin:10px auto 8px}#joystick{width:132px;height:132px}#joystickKnob{width:58px;height:58px}#action,#skillDash,#skillShield,#skillBurst{height:64px;padding:6px 3px;font-size:clamp(10px,2.7vw,13px)}}
 #publicStats{width:min(94%,500px);margin:5px auto 8px;padding:8px 12px;background:#102a25;border:1px solid #22c55e;border-radius:10px;display:flex;justify-content:space-around;gap:8px;font-size:11px;color:#d1fae5}
 #publicStats strong{display:block;font-size:17px;color:#86efac;margin-top:2px}
@@ -507,6 +515,7 @@ button{touch-action: manipulation}
 </style>
 </head>
 <body>
+<div id="shrineOverlay" role="dialog" aria-modal="true" aria-labelledby="shrineTitle"><div id="shrineCard"><div style="font-size:34px">🗿</div><h2 id="shrineTitle">SANTUÁRIO DO ECO</h2><p id="shrineLoreText">Uma voz antiga desperta entre as pedras...</p><p>Escolha uma bênção. Esta decisão vale apenas para esta expedição.</p><button class="shrineChoice" id="shrineSpeedChoice" type="button">🌪️ BÊNÇÃO DO VENTO — velocidade por 12 segundos</button><button class="shrineChoice" id="shrineWisdomChoice" type="button">📜 SABEDORIA ANTIGA — experiência e pontos</button></div></div>
 <div id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle"><div id="tutorialCard"><h2 id="tutorialTitle">📖 GUIA DE SOBREVIVÊNCIA</h2><p>Seu objetivo é recuperar o núcleo e levá-lo até a saída enquanto sobrevive aos monstros e aos eventos do mundo.</p><h3>🎮 CONTROLES</h3><p><b>Joystick:</b> mova o personagem. <b>ATAQUE:</b> use a espada com o guerreiro ou magia à distância com a feiticeira. Os controles ficam na parte inferior da tela.</p><h3>⚔️ ESCOLHA SEU PERSONAGEM</h3><p><b>Guerreiro:</b> combate corpo a corpo. <b>Feiticeira:</b> projéteis mágicos de longo alcance. Cada classe usa sua própria melhoria na Forja.</p><h3>💎 PROGRESSÃO E FORJA</h3><p>Ganhe XP, suba de nível, conquiste fragmentos e melhore seu equipamento. Confira o custo e o efeito de cada melhoria antes de comprar.</p><h3>🗺️ EXPLORAÇÃO</h3><p>Os mundos mudam entre partidas. Explore os caminhos laterais e procure baús; atravesse o rio pela ponte e fique atento aos perigos e eventos especiais.</p><h3>👹 AMEAÇAS</h3><p>Os chefões aparecem conforme sua progressão. A dificuldade aumenta com os níveis. A partir do nível 20, cuidado com O Vigia: ele avança quando você não está olhando para ele.</p><h3>🏆 DICA</h3><p>Não corra diretamente para a saída: recupere o núcleo primeiro, observe o cenário e use as melhorias para se preparar para partidas mais difíceis.</p><button id="tutorialClose" type="button">ENTENDI — VAMOS JOGAR!</button></div></div>
 <div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO / ATUALIZAÇÃO</h2><p id="maintenanceOverlayMessage">O CHAOS RIFT está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
 <div id="nicknameGate" class="active" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle">
@@ -579,6 +588,7 @@ button{touch-action: manipulation}
   <div id="equipmentFeedback" role="status" aria-live="polite">Escolha uma melhoria para comprar. A primeira custa 2 fragmentos.</div>
 </section>
 
+<section id="riftChroniclesPanel" style="width:min(94%,500px);margin:6px auto 9px;padding:10px 12px;border:1px solid #c4a35a;border-radius:11px;background:linear-gradient(120deg,#29251b,#253247);text-align:left"><div style="display:flex;justify-content:space-between;gap:8px;color:#fde68a;font-size:12px;font-weight:bold"><span>📜 CRÔNICAS DO RIFT</span><span id="riftChroniclesCount">0 / 4 MEMÓRIAS</span></div><div style="margin-top:5px;color:#cbd5e1;font-size:10px;line-height:1.4">Descubra santuários escondidos e reconstrua a história dos mundos.</div></section>
 <section id="achievementPanel" aria-label="Conquistas do jogador">
  <div id="achievementTop"><span>🏆 CONQUISTAS</span><span id="achievementCount">0/7 MEDALHAS</span><button id="achievementToggle" type="button" aria-expanded="false">VER MEDALHAS</button></div>
  <div id="achievementList" hidden></div>
@@ -592,7 +602,7 @@ button{touch-action: manipulation}
   <div id="specialEventProgressText"><span id="specialEventProgressValue">0 / 0</span><span id="specialEventReward">Recompensa: —</span></div>
 </section>
 </main><main id="gameScreen"><div id="orientationHint">GIRE O CELULAR PARA JOGAR NA HORIZONTAL</div><div id="gameArea">
-  <canvas id="game" width="960" height="540"></canvas>
+  <canvas id="game" width="960" height="540"></canvas><button id="shrineInteract" type="button">🗿 INVESTIGAR SANTUÁRIO</button>
   <div id="restartPanel">
     <div id="resultTitle">FIM DE JOGO</div>
     <div id="resultScore"></div>
@@ -1107,6 +1117,9 @@ let branchPaths=[];
 let mapTreasures=[];
 let mapLandmarks=[];
 let mapRelics=[];
+let mapShrine=null;
+let shrineChoiceOpen=false;
+let shrineSpeedFrames=0;
 let mapLayout=null;
 let environmentParticles=[];
 let environmentWind=0;
@@ -1218,6 +1231,8 @@ function generateMap(){
   mapTreasures=[];
   mapLandmarks=[];
   mapRelics=[];
+  mapShrine=null;
+  shrineSpeedFrames=0;
 
   // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
   function addWindingLeg(from,to,amplitude,steps){
@@ -1261,6 +1276,8 @@ function generateMap(){
     if(Math.abs(end.y-riverY(end.x))<48)end.y=riverY(end.x)+(end.y<riverY(end.x)?-58:58);
     branchPaths.push([mid,{x:Math.max(35,Math.min(W-35,mid.x+(end.x-mid.x)*0.55)),y:Math.max(55,Math.min(H-35,mid.y+(end.y-mid.y)*0.55))},end]);
   }
+  // Um santuário opcional surge em uma trilha lateral diferente a cada expedição.
+  if(branchPaths.length){const shrineBranch=branchPaths[Math.floor(Math.random()*branchPaths.length)];const shrinePoint=shrineBranch[2];mapShrine={x:shrinePoint.x,y:shrinePoint.y,used:false,loreIndex:Math.floor(Math.random()*4),phase:Math.random()*Math.PI*2};}
 
   // Algumas trilhas laterais escondem baús de exploração em locais diferentes a cada partida.
   const treasureCount=branchPaths.length>=5&&Math.random()<0.78?3:(branchPaths.length>=3&&Math.random()<0.78?2:(branchPaths.length>0&&Math.random()<0.82?1:0));
@@ -1854,7 +1871,8 @@ function movePlayer(){
   const magnitude=Math.hypot(dx,dy);
   if(magnitude>1){dx/=magnitude;dy/=magnitude}
   if(Math.abs(dx)>0.05||Math.abs(dy)>0.05){player.facingX=dx;player.facingY=dy}
-  const nx=player.x+dx*player.speed,ny=player.y+dy*player.speed;
+  const speed=player.speed*(shrineSpeedFrames>0?1.38:1);
+  const nx=player.x+dx*speed,ny=player.y+dy*speed;
   if(canMoveTo(nx,player.y))player.x=nx;
   if(canMoveTo(player.x,ny))player.y=ny;
 }
@@ -2021,16 +2039,19 @@ function updateMeteors(){
 }
 
 function updateGame(){
+  if(shrineChoiceOpen)return;
   if(caosRemoteSettings.maintenance_mode){
     if(message.textContent!==caosRemoteSettings.maintenance_message)message.textContent=caosRemoteSettings.maintenance_message;
     return;
   }
   if(gameOver||victory)return;
-  gameTime++;if(caosCombatComboTimer>0){caosCombatComboTimer--;if(caosCombatComboTimer===0)caosCombatCombo=0;}updateEnvironment();updateSpecialEvent();
+  gameTime++;if(shrineSpeedFrames>0){shrineSpeedFrames--;if(shrineSpeedFrames===0)message.textContent="A bênção do vento terminou.";}if(caosCombatComboTimer>0){caosCombatComboTimer--;if(caosCombatComboTimer===0)caosCombatCombo=0;}updateEnvironment();updateSpecialEvent();
   if(gameOver)return;
   if(player.attackCooldown>0)player.attackCooldown--;
   if(player.attackAnimation>0)player.attackAnimation--;
   movePlayer();
+  const shrineButton=document.getElementById("shrineInteract");
+  if(shrineButton){const nearShrine=!!(mapShrine&&!mapShrine.used&&distance(player.x,player.y,mapShrine.x,mapShrine.y)<52);shrineButton.classList.toggle("visible",nearShrine);}
   for(let i=mapTreasures.length-1;i>=0;i--){
     const chest=mapTreasures[i];
     if(!chest.claimed&&distance(player.x,player.y,chest.x,chest.y)<player.r+23){
@@ -2066,6 +2087,7 @@ function updateGame(){
 
 function endGame(won){
   if(gameOver||victory)return;
+  shrineChoiceOpen=false;document.getElementById("shrineOverlay")?.classList.remove("active");document.getElementById("shrineInteract")?.classList.remove("visible");
   if(won){
     victory=true;playSound("victory");
     if(!victoryBonusGiven){
@@ -2114,7 +2136,7 @@ function restartGame(){
     restartStage="reinicialização dos eventos";
     specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
     eventHazards=[];eventTreasure=null;eventFlash=0;
-    gameTime=0;meteorTimer=0;coreCollected=false;window.caosCoreCollected=false;
+    gameTime=0;meteorTimer=0;coreCollected=false;window.caosCoreCollected=false;shrineChoiceOpen=false;shrineSpeedFrames=0;document.getElementById("shrineOverlay")?.classList.remove("active");document.getElementById("shrineInteract")?.classList.remove("visible");
     victory=false;gameOver=false;
     restartStage="fechamento da tela de resultado";
     restartButton.textContent="RENASCER";
@@ -2174,6 +2196,14 @@ function drawMapLandmarks(){
     }
     ctx.restore();
   }
+}
+
+function drawMapShrine(){
+  if(!mapShrine||mapShrine.used)return;
+  const t=typeof frame!=="undefined"?frame:0,pulse=.72+.28*Math.sin(t*.055+mapShrine.phase);
+  ctx.save();ctx.translate(mapShrine.x,mapShrine.y);ctx.fillStyle="#07111dcc";ctx.beginPath();ctx.ellipse(0,17,29,10,0,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor="#facc15";ctx.shadowBlur=18*pulse;ctx.fillStyle="#51402a";ctx.beginPath();ctx.moveTo(-24,15);ctx.lineTo(-20,-13);ctx.lineTo(-10,-25);ctx.lineTo(10,-25);ctx.lineTo(22,-12);ctx.lineTo(25,15);ctx.closePath();ctx.fill();ctx.strokeStyle="#d6b66b";ctx.lineWidth=3;ctx.stroke();
+  ctx.shadowBlur=12*pulse;ctx.fillStyle="#fde68a";ctx.beginPath();ctx.arc(0,-8,7+2*pulse,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff7cc";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("ECO",0,31);ctx.restore();
 }
 
 function drawRiftRelics(){
@@ -2261,7 +2291,7 @@ function drawVisualPolish(){
 }
 
 function draw(){
-  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapShrine();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
@@ -3372,6 +3402,28 @@ window.addEventListener("resize",updateOrientationHint);window.addEventListener(
 updateLobbyCharacter();
 // GUIA DE SOBREVIVÊNCIA — pode ser reaberto a qualquer momento.
 (()=>{const overlay=document.getElementById("tutorialOverlay"),open=document.getElementById("tutorialButton"),close=document.getElementById("tutorialClose");if(!overlay||!open||!close)return;const show=()=>{overlay.classList.add("active");close.focus()};const hide=()=>{overlay.classList.remove("active");open.focus()};open.addEventListener("click",show);close.addEventListener("click",hide);overlay.addEventListener("click",e=>{if(e.target===overlay)hide()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("active"))hide()});})();
+
+// SANTUÁRIO DO ECO: exploração opcional, escolhas e memórias persistentes.
+const shrineOverlay=document.getElementById("shrineOverlay");
+const shrineInteract=document.getElementById("shrineInteract");
+const shrineLoreText=document.getElementById("shrineLoreText");
+const riftLoreEntries=["Quando o primeiro portal se abriu, quatro mundos passaram a dividir o mesmo céu.","Os antigos guardiões não protegiam tesouros: protegiam caminhos entre realidades.","O núcleo não cria o caos. Ele mantém as dimensões separadas.","A ruptura cresce quando alguém esquece que todo mundo tem uma história."];
+function updateRiftChronicles(){let found=[];try{found=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]")}catch(e){}const count=document.getElementById("riftChroniclesCount");if(count)count.textContent=Math.min(4,found.length)+" / 4 MEMÓRIAS";}
+function openRiftShrine(){if(!mapShrine||mapShrine.used||gameOver||victory)return;shrineChoiceOpen=true;shrineLoreText.textContent="“"+riftLoreEntries[mapShrine.loreIndex]+"”";shrineOverlay.classList.add("active");shrineInteract.classList.remove("visible");}
+function chooseRiftBlessing(choice){
+  if(!shrineChoiceOpen||!mapShrine||mapShrine.used)return;
+  shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapShrine.used=true;
+  let found=[];try{found=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]")}catch(e){}
+  const firstDiscovery=!found.includes(mapShrine.loreIndex);
+  if(firstDiscovery){found.push(mapShrine.loreIndex);try{localStorage.setItem("chaosRift_lore_v1",JSON.stringify(found))}catch(e){}updateRiftChronicles();}
+  if(choice==="wind"){shrineSpeedFrames=720;addScore(firstDiscovery?350:200);addXP(firstDiscovery?120:60,"BÊNÇÃO DO VENTO");message.textContent=firstDiscovery?"MEMÓRIA DESCOBERTA! BÊNÇÃO DO VENTO ATIVADA POR 12 SEGUNDOS!":"BÊNÇÃO DO VENTO ATIVADA POR 12 SEGUNDOS!";}
+  else{addScore(firstDiscovery?500:300);addXP(firstDiscovery?180:100,"SABEDORIA DO SANTUÁRIO");message.textContent=firstDiscovery?"NOVA MEMÓRIA DO RIFT! A HISTÓRIA DOS MUNDOS AVANÇOU.":"SABEDORIA ANTIGA CONQUISTADA!";}
+  createParticles(mapShrine.x,mapShrine.y,"#fde68a",42);playSound("core");
+}
+if(shrineInteract)shrineInteract.addEventListener("click",openRiftShrine);
+document.getElementById("shrineSpeedChoice")?.addEventListener("click",()=>chooseRiftBlessing("wind"));
+document.getElementById("shrineWisdomChoice")?.addEventListener("click",()=>chooseRiftBlessing("wisdom"));
+updateRiftChronicles();
 
 // PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
