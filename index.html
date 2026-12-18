@@ -3153,7 +3153,7 @@ caosSetupSkills();
       riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false}}});
       riftRoomChannel.on("broadcast",{event:"position"},({payload})=>riftMergePlayer(payload));
       riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState&&payload?.actor_id&&payload.actor_id===payload.holder)window.caosOnlineState.core_holder_player_id=payload.holder;});
-      riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out)message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";});
+      riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out){message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";riftRefreshRoom();}});
       riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(payload?.status==="finished")riftRefreshRoom();});
       riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")console.info("Conectado à sala privada do Rift.");});
     }catch(e){console.warn("Realtime indisponível; usando sincronização de segurança:",e.message);}
@@ -3169,7 +3169,9 @@ caosSetupSkills();
       if(next.core_x!=null&&next.core_y!=null){core.x=Number(next.core_x);core.y=Number(next.core_y);}
       riftShowQueue(null,next);
       const localNow=(next.players||[]).find(p=>p.player_id===playerId);
-      if(riftOnlineLaunched&&localBefore&&localNow&&Number(localBefore.hp)<100&&Number(localNow.hp)===100&&Number.isFinite(Number(localNow.x))){player.x=Number(localNow.x);player.y=Number(localNow.y);}
+      const wasKnockedOut=!!(localNow?.last_knockout_at&&localNow.last_knockout_at!==localBefore?.last_knockout_at);
+      const recovered=!!(localBefore&&Number(localBefore.hp)<100&&Number(localNow?.hp)===100);
+      if(riftOnlineLaunched&&localNow&&(wasKnockedOut||recovered)&&Number.isFinite(Number(localNow.x))){player.x=Number(localNow.x);player.y=Number(localNow.y);}
       if(next.status==="in_progress"&&!riftOnlineLaunched)await riftPrepareOnlineMatch(next);
       if(next.status==="finished"){
         if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
