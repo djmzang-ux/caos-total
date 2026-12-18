@@ -1277,7 +1277,7 @@ function generateMap(){
     branchPaths.push([mid,{x:Math.max(35,Math.min(W-35,mid.x+(end.x-mid.x)*0.55)),y:Math.max(55,Math.min(H-35,mid.y+(end.y-mid.y)*0.55))},end]);
   }
   // Um santuário opcional surge em uma trilha lateral diferente a cada expedição.
-  if(branchPaths.length){const shrineBranch=branchPaths[Math.floor(Math.random()*branchPaths.length)];const shrinePoint=shrineBranch[2];mapShrine={x:shrinePoint.x,y:shrinePoint.y,used:false,loreIndex:Math.floor(Math.random()*4),phase:Math.random()*Math.PI*2};}
+  if(branchPaths.length){const candidates=branchPaths.filter(path=>distance(path[2].x,path[2].y,core.x,core.y)>78&&distance(path[2].x,path[2].y,exit.x,exit.y)>78&&distance(path[2].x,path[2].y,player.x,player.y)>105&&Math.abs(path[2].y-riverY(path[2].x))>55);const shrineBranch=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:branchPaths[Math.floor(Math.random()*branchPaths.length)];const shrinePoint=shrineBranch[2];mapShrine={x:shrinePoint.x,y:shrinePoint.y,used:false,loreIndex:Math.floor(Math.random()*4),phase:Math.random()*Math.PI*2};}
 
   // Algumas trilhas laterais escondem baús de exploração em locais diferentes a cada partida.
   const treasureCount=branchPaths.length>=5&&Math.random()<0.78?3:(branchPaths.length>=3&&Math.random()<0.78?2:(branchPaths.length>0&&Math.random()<0.82?1:0));
@@ -1288,7 +1288,7 @@ function generateMap(){
     if(Math.abs(point.y-riverY(point.x))<52)point.y=riverY(point.x)+(point.y<riverY(point.x)?-62:62);
     point.x=Math.max(42,Math.min(W-42,point.x));
     point.y=Math.max(62,Math.min(H-42,point.y));
-    if(distance(point.x,point.y,core.x,core.y)<65||distance(point.x,point.y,exit.x,exit.y)<65||distance(point.x,point.y,player.x,player.y)<90)continue;
+    if(distance(point.x,point.y,core.x,core.y)<65||distance(point.x,point.y,exit.x,exit.y)<65||distance(point.x,point.y,player.x,player.y)<90||(mapShrine&&distance(point.x,point.y,mapShrine.x,mapShrine.y)<68))continue;
     mapTreasures.push({x:point.x,y:point.y,claimed:false});
   }
 
@@ -1303,6 +1303,7 @@ function generateMap(){
     if(distance(x,y,core.x,core.y)<48)continue;
     if(distance(x,y,exit.x,exit.y)<55)continue;
     if(distance(x,y,player.x,player.y)<65)continue;
+    if(mapShrine&&distance(x,y,mapShrine.x,mapShrine.y)<62)continue;
     let nearTree=false;
     for(const t of trees){if(distance(x,y,t.x,t.y)<42){nearTree=true;break}}
     if(nearTree)continue;
@@ -1317,6 +1318,7 @@ function generateMap(){
     if(distance(x,y,core.x,core.y)<40)continue;
     if(distance(x,y,exit.x,exit.y)<45)continue;
     if(distance(x,y,bridge.x,bridgeY)<95)continue;
+    if(mapShrine&&distance(x,y,mapShrine.x,mapShrine.y)<58)continue;
     let blocked=false;
     for(const t of trees){if(distance(x,y,t.x,t.y)<28){blocked=true;break}}
     if(blocked)continue;
@@ -3408,12 +3410,12 @@ const shrineOverlay=document.getElementById("shrineOverlay");
 const shrineInteract=document.getElementById("shrineInteract");
 const shrineLoreText=document.getElementById("shrineLoreText");
 const riftLoreEntries=["Quando o primeiro portal se abriu, quatro mundos passaram a dividir o mesmo céu.","Os antigos guardiões não protegiam tesouros: protegiam caminhos entre realidades.","O núcleo não cria o caos. Ele mantém as dimensões separadas.","A ruptura cresce quando alguém esquece que todo mundo tem uma história."];
-function updateRiftChronicles(){let found=[];try{found=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]")}catch(e){}const count=document.getElementById("riftChroniclesCount");if(count)count.textContent=Math.min(4,found.length)+" / 4 MEMÓRIAS";}
+function updateRiftChronicles(){let found=[];try{const saved=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]");if(Array.isArray(saved))found=saved;}catch(e){}const count=document.getElementById("riftChroniclesCount");if(count)count.textContent=Math.min(4,found.length)+" / 4 MEMÓRIAS";}
 function openRiftShrine(){if(!mapShrine||mapShrine.used||gameOver||victory)return;shrineChoiceOpen=true;shrineLoreText.textContent="“"+riftLoreEntries[mapShrine.loreIndex]+"”";shrineOverlay.classList.add("active");shrineInteract.classList.remove("visible");}
 function chooseRiftBlessing(choice){
   if(!shrineChoiceOpen||!mapShrine||mapShrine.used)return;
   shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapShrine.used=true;
-  let found=[];try{found=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]")}catch(e){}
+  let found=[];try{const saved=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]");if(Array.isArray(saved))found=saved;}catch(e){}
   const firstDiscovery=!found.includes(mapShrine.loreIndex);
   if(firstDiscovery){found.push(mapShrine.loreIndex);try{localStorage.setItem("chaosRift_lore_v1",JSON.stringify(found))}catch(e){}updateRiftChronicles();}
   if(choice==="wind"){shrineSpeedFrames=720;addScore(firstDiscovery?350:200);addXP(firstDiscovery?120:60,"BÊNÇÃO DO VENTO");message.textContent=firstDiscovery?"MEMÓRIA DESCOBERTA! BÊNÇÃO DO VENTO ATIVADA POR 12 SEGUNDOS!":"BÊNÇÃO DO VENTO ATIVADA POR 12 SEGUNDOS!";}
