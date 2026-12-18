@@ -1401,9 +1401,9 @@ function drawRiverEffects(){
 // AVISO E INÍCIO DOS EVENTOS
 function startEventWarning(){
   if(specialEvent||eventWarning||gameOver||victory)return;
-  const events=["meteor","toxicFog","hunt","treasure","lightning"];
+  const events=["meteor","toxicFog","treasure","lightning"];
   eventWarning=events[Math.floor(Math.random()*events.length)];
-  const names={meteor:"CHUVA DE METEOROS",toxicFog:"NÉVOA TÓXICA",hunt:"CAÇADA DOS MONSTROS",treasure:"BAÚ MISTERIOSO",lightning:"TEMPESTADE ELÉTRICA"};
+  const names={meteor:"CHUVA DE METEOROS",toxicFog:"NÉVOA TÓXICA",treasure:"BAÚ MISTERIOSO",lightning:"TEMPESTADE ELÉTRICA"};
   message.textContent="ALERTA! "+names[eventWarning]+" SE APROXIMANDO!";
   eventWarningTimer=60;
   playSound("warning");
@@ -1416,7 +1416,6 @@ function startSpecialEvent(){
   const messages={
     meteor:"CHUVA DE METEOROS! DESVIE DAS ÁREAS MARCADAS!",
     toxicFog:"NÉVOA TÓXICA! VISIBILIDADE REDUZIDA!",
-    hunt:"CAÇADA! OS MONSTROS ESTÃO MAIS RÁPIDOS!",
     treasure:"BAÚ MISTERIOSO! ENCONTRE-O ANTES QUE DESAPAREÇA!",
     lightning:"TEMPESTADE ELÉTRICA! FUJA DOS PONTOS MARCADOS!"
   };
@@ -1520,7 +1519,6 @@ function drawEventWarning(){
   if(eventWarning==="eruption")text="ERUPÇÃO VULCÂNICA IMINENTE!";
   if(eventWarning==="meteor")text="CHUVA DE METEOROS CHEGANDO!";
   if(eventWarning==="toxicFog")text="NÉVOA TÓXICA SE APROXIMANDO!";
-  if(eventWarning==="hunt")text="OS MONSTROS VÃO CAÇAR VOCÊ!";
   if(eventWarning==="treasure")text="UM BAÚ MISTERIOSO VAI APARECER!";
   if(eventWarning==="lightning")text="TEMPESTADE ELÉTRICA CHEGANDO!";
   ctx.fillText(text,W/2,82);ctx.restore();ctx.textAlign="left";
@@ -1904,7 +1902,7 @@ function moveMonster(monster){
     monster.x+=monster.knockbackX;monster.y+=monster.knockbackY;monster.knockbackX*=0.65;monster.knockbackY*=0.65;return;
   }
   if(monster.kind==="saltador"){if(updateSaltador(monster))return}
-  if(!coreCollected&&specialEvent!=="hunt"){
+  if(!coreCollected){
     monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
     monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;return;
   }
@@ -2048,7 +2046,6 @@ function drawEventStatus(){
   let title="",color="#ffffff";
   if(specialEvent==="meteor"){title="CHUVA DE METEOROS";color="#ff9b38"}
   else if(specialEvent==="toxicFog"){title="NÉVOA TÓXICA";color="#b7ef75"}
-  else if(specialEvent==="hunt"){title="CAÇADA DOS MONSTROS";color="#ff7777"}
   else if(specialEvent==="treasure"){title="BAÚ MISTERIOSO";color="#facc15"}
   else if(specialEvent==="lightning"){title="TEMPESTADE ELÉTRICA";color="#8bd5ff"}
   ctx.save();ctx.textAlign="center";ctx.font="bold 17px Arial";ctx.fillStyle=color;ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(title,W/2,28);
@@ -2241,8 +2238,7 @@ window.CaosTotalAPI={
     if(monster.kind==="vigia")return;
     if(monster.baseSpeed===undefined)monster.baseSpeed=monster.speed;
     const tier=Math.floor((getLevelInfo().level-1)/5);
-    const huntBoost=specialEvent==="hunt"?1.65:1;
-    monster.speed=monster.baseSpeed*(1+0.12*tier)*huntBoost;
+    monster.speed=monster.baseSpeed*(1+0.12*tier);
   },
   sync:()=>{},
   updateMonster:()=>false
