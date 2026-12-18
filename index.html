@@ -3157,6 +3157,7 @@ caosSetupSkills();
       const previous=window.caosOnlineState;
       const localBefore=(previous?.players||[]).find(p=>p.player_id===playerId);
       window.caosOnlineState={...next,active:next.status==="in_progress",local_player_id:playerId};
+      if(next.core_x!=null&&next.core_y!=null){core.x=Number(next.core_x);core.y=Number(next.core_y);}
       riftShowQueue(null,next);
       const localNow=(next.players||[]).find(p=>p.player_id===playerId);
       if(riftOnlineLaunched&&localBefore&&localNow&&Number(localBefore.hp)<100&&Number(localNow.hp)===100&&Number.isFinite(Number(localNow.x))){player.x=Number(localNow.x);player.y=Number(localNow.y);}
