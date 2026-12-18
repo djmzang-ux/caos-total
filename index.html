@@ -2431,7 +2431,8 @@ function caosCreateMission(){
   const options=[
     {id:"relics",title:"EXPLORAÇÃO",description:"Encontre 2 cristais antigos",target:2},
     {id:"hunt",title:"CAÇADA",description:"Derrote 4 monstros",target:4},
-    {id:"survive",title:"SOBREVIVÊNCIA",description:"Sobreviva por 60 segundos",target:3600}
+    {id:"survive",title:"SOBREVIVÊNCIA",description:"Sobreviva por 60 segundos",target:3600},
+    {id:"rift",title:"CAÇADOR DE RELÍQUIAS",description:"Encontre a relíquia do caos",target:1}
   ];
   caosMission=options[Math.floor(Math.random()*options.length)];
   caosMission.progress=0;caosMissionDone=false;caosMissionKills=0;caosMissionRelics=[];
@@ -2820,6 +2821,7 @@ updateGame=function(){
       if(distance(player.x,player.y,relic.x,relic.y)<player.r+19){
         mapRelics.splice(i,1);
         addScore(350);addXP(100,"RELÍQUIA DO CAOS ENCONTRADA!");
+        if(caosMission&&caosMission.id==="rift"&&!caosMissionDone){caosMission.progress++;caosUpdateMission()}
         createParticles(relic.x,relic.y,"#facc15",34);playSound("event");
         message.textContent="✦ RELÍQUIA DO CAOS! +350 PONTOS E +100 XP!";
       }
