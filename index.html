@@ -156,6 +156,63 @@ button:active{background:#52758b}
   #action,#skillDash,#skillShield,#skillBurst{font-size:10px}
 }
 
+
+/* ADAPTAÇÃO AUTOMÁTICA A CELULARES, TABLETS E COMPUTADORES */
+:root{--page-gutter:clamp(8px,2.5vw,20px);--panel-width:min(94vw,500px)}
+html,body{width:100%;max-width:100%;min-width:0}
+body{padding-left:var(--page-gutter);padding-right:var(--page-gutter);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+#profile,#equipmentPanel,#achievementPanel,#specialEventPanel,#publicStats,#liveLeaderboard,#seasonLeaderboard{width:var(--panel-width);max-width:100%}
+#gameArea{width:min(100%,800px);max-width:800px}
+#game{width:100%;height:auto;max-width:100%;max-height:62svh;object-fit:contain;aspect-ratio:800/540}
+#controls{max-width:min(100%,800px)}
+button,select,input{max-width:100%}
+@media(max-width:700px){
+  body{padding-left:0;padding-right:0;padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:clamp(21px,6vw,25px);margin-top:clamp(5px,1.5vh,10px)}
+  #info{font-size:clamp(10px,3vw,13px);padding:0 5px}
+  #profile,#equipmentPanel,#achievementPanel,#specialEventPanel,#publicStats,#liveLeaderboard,#seasonLeaderboard{width:min(94%,500px)}
+  #gameArea{width:100%;margin:8px auto}
+  #game{max-height:58svh}
+  #controls{position:fixed;left:50%;bottom:calc(5px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;width:min(100%,520px);max-width:520px;margin:0;padding:7px 10px;grid-template-columns:minmax(94px,1fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,54px);gap:6px;border:1px solid #78909f88;border-radius:16px;background:rgba(16,24,32,.95);box-shadow:0 -5px 22px #0008;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+  #joystick{width:clamp(92px,27vw,112px);height:clamp(92px,27vw,112px);min-width:0;min-height:0}
+  #joystickKnob{width:clamp(40px,12vw,48px);height:clamp(40px,12vw,48px)}
+  #action,#skillDash,#skillShield,#skillBurst{height:49px;min-height:44px;padding:3px 2px;font-size:clamp(9px,2.7vw,12px)}
+  #achievementList{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+  #equipmentButtons{gap:4px}
+  #equipmentButtons button{font-size:8px;padding:4px 1px}
+  #achievementList{grid-template-columns:1fr}
+  #controls{padding:6px 7px;grid-template-columns:minmax(84px,.9fr) repeat(2,minmax(0,1fr));gap:4px}
+}
+@media(max-height:700px) and (orientation:portrait){
+  #game{max-height:48svh}
+  #controls{grid-template-rows:repeat(2,48px)}
+  #joystick{width:88px;height:88px}
+  #joystickKnob{width:40px;height:40px}
+  #action,#skillDash,#skillShield,#skillBurst{height:44px}
+}
+@media(max-width:900px) and (orientation:landscape){
+  body{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+  #game{max-height:66svh;width:auto;max-width:100%;margin:auto}
+  #controls{position:fixed;left:50%;bottom:calc(3px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;width:min(100%,620px);max-width:620px;margin:0;padding:5px 9px;grid-template-columns:90px repeat(3,minmax(0,1fr));grid-template-rows:64px;gap:6px;border:1px solid #78909f88;border-radius:14px;background:rgba(16,24,32,.95);box-shadow:0 -5px 20px #0008}
+  #joystick{grid-column:1;grid-row:1;width:58px;height:58px;min-width:0;min-height:0}
+  #joystickKnob{width:30px;height:30px}
+  #action{grid-column:2;grid-row:1}
+  #skillDash{grid-column:3;grid-row:1}
+  #skillShield{grid-column:4;grid-row:1}
+  #skillBurst{display:none}
+  #action,#skillDash,#skillShield{height:48px;font-size:11px}
+}
+@media(min-width:701px) and (max-width:1100px){
+  #game{max-height:68svh}
+  #controls{width:min(94%,700px)}
+}
+@media(min-width:1101px){
+  body{padding-bottom:24px}
+  #game{max-height:70svh}
+}
+
 </style>
 </head>
 <body>
