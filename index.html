@@ -1634,7 +1634,38 @@ function drawSpecialEventEffects(){
 }
 
 // CENÁRIO
+function drawOnlineArena(){
+  const cx=W/2,cy=H/2,outer=246;
+  const ground=ctx.createRadialGradient(cx-35,cy-45,25,cx,cy,outer);
+  ground.addColorStop(0,"#526b43");ground.addColorStop(.58,"#344c35");ground.addColorStop(1,"#182b25");
+  ctx.fillStyle="#101b18";ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,outer,0,Math.PI*2);ctx.clip();
+  ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<520;i++){
+    const a=i*2.399,r=35+Math.sqrt(i/520)*205,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    ctx.fillStyle=i%3===0?"#b9c78b18":i%3===1?"#0a171b33":"#d4c49a20";
+    ctx.beginPath();ctx.ellipse(x,y,2+(i%4),1+(i%3),a,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle="#a8b58b55";ctx.lineWidth=3;ctx.setLineDash([8,12]);ctx.beginPath();ctx.arc(cx,cy,218,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5-Math.PI/2,x=cx+Math.cos(a)*190,y=cy+Math.sin(a)*190;
+    ctx.fillStyle="#111d1a99";ctx.beginPath();ctx.arc(x,y,23,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#c6b98a99";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#e7d8ae88";ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+  }
+  const dais=ctx.createRadialGradient(cx-12,cy-16,4,cx,cy,82);
+  dais.addColorStop(0,"#d2c59a");dais.addColorStop(.55,"#8d805c");dais.addColorStop(1,"#394338");
+  ctx.fillStyle="#17221e";ctx.beginPath();ctx.arc(cx+3,cy+7,82,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=dais;ctx.beginPath();ctx.arc(cx,cy,76,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#e4d6a5";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,69,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle="#fff1c044";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,56,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  ctx.save();ctx.strokeStyle="#d7c28b";ctx.lineWidth=13;ctx.shadowColor="#d7b96b";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(cx,cy,outer-5,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle="#3b3020";ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,outer-15,0,Math.PI*2);ctx.stroke();ctx.restore();
+}
+
 function drawBackground(){
+  if(window.caosOnlineState&&window.caosOnlineState.active){drawOnlineArena();return;}
   const base=biome.ground;ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
   // Granulação orgânica determinística: terra, musgo e pequenas folhas.
   for(let i=0;i<950;i++){
@@ -1854,6 +1885,8 @@ function drawCore(){
   ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
 }
 function drawExit(){
+  const online=window.caosOnlineState&&window.caosOnlineState.active;
+  if(online&&!window.caosOnlineState.core_holder_player_id)return;
   ctx.fillStyle="#123fbd";ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#70e5ff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-7,0,Math.PI*2);ctx.stroke();
 }
@@ -1881,6 +1914,7 @@ function updateParticles(){
 }
 
 function canMoveTo(x,y){
+  if(window.caosOnlineState&&window.caosOnlineState.active&&distance(x,y,W/2,H/2)>232)return false;
   if(x<25||x>W-25||y<25||y>H-25)return false;
   for(const t of trees){if(distance(x,y,t.x,t.y-4)<player.r+13)return false}
   for(const r of rocks){if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false}
@@ -2378,7 +2412,7 @@ function updateOnlineGame(){
   if(!holder&&distance(player.x,player.y,core.x,core.y)<player.r+core.r+8&&now-onlineLastClaim>850){
     onlineLastClaim=now;
     window.caosOnlineApi.claimCore().then(result=>{
-      if(result&&result.ok){state.core_holder_player_id=state.local_player_id;coreCollected=true;window.caosCoreCollected=true;message.textContent="⚠️ VOCÊ PEGOU O NÚCLEO! TODOS AGORA SABEM ONDE VOCÊ ESTÁ!";playSound("core");window.caosOnlineApi.broadcast("core",{holder:state.local_player_id,actor_id:state.local_player_id}).catch(()=>{});}
+      if(result&&result.ok){state.core_holder_player_id=state.local_player_id;if(result.exit_x!=null&&result.exit_y!=null){exit.x=Number(result.exit_x);exit.y=Number(result.exit_y);}coreCollected=true;window.caosCoreCollected=true;message.textContent="⚠️ VOCÊ PEGOU O NÚCLEO! A SAÍDA FOI REVELADA — TODOS VÃO ATRÁS DE VOCÊ!";playSound("core");window.caosOnlineApi.broadcast("core",{holder:state.local_player_id,actor_id:state.local_player_id}).catch(()=>{});}
       else if(result&&result.reason==="core_taken")state.core_holder_player_id=result.holder||state.core_holder_player_id;
     }).catch(()=>{});
   }
@@ -2884,6 +2918,14 @@ generateMap=function(){
   try{
     if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
     caosOriginalGenerateMap();
+    if(useSeed){
+      const cx=W/2,cy=H/2;
+      player.x=cx;player.y=cy;core.x=cx;core.y=cy;exit.x=cx;exit.y=cy-175;
+      trees=[];rocks=[];decorations=[];routePoints=[{x:cx,y:cy}];branchPaths=[];
+      mapLandmarks=[];mapRelics=[];mapTreasures=[];mapShrine=null;mapTraveler=null;
+      environmentParticles=[];eventHazards=[];specialEvent=null;eventWarning=null;
+      info.textContent="ARENA CIRCULAR • PEGUE O NÚCLEO E ESCAPE DOS RIVAIS!";
+    }
     caosCreateMission();
     caosArmorSaves=0;caosFreezeFrames=0;window.caosFreezeFrames=0;
     caosCreatePassages();
@@ -3167,6 +3209,10 @@ caosSetupSkills();
       const localBefore=(previous?.players||[]).find(p=>p.player_id===playerId);
       window.caosOnlineState={...next,active:next.status==="in_progress",local_player_id:playerId};
       if(next.core_x!=null&&next.core_y!=null){core.x=Number(next.core_x);core.y=Number(next.core_y);}
+      if(next.exit_x!=null&&next.exit_y!=null){exit.x=Number(next.exit_x);exit.y=Number(next.exit_y);}
+      const oldHolder=previous?.core_holder_player_id||null;
+      if(next.core_holder_player_id&&next.core_holder_player_id!==oldHolder)message.textContent="NÚCLEO CAPTURADO! A SAÍDA FOI REVELADA!";
+      else if(oldHolder&&!next.core_holder_player_id)message.textContent="O NÚCLEO FOI DERRUBADO! A SAÍDA SUMIU — DISPUTEM O NÚCLEO!";
       riftShowQueue(null,next);
       const localNow=(next.players||[]).find(p=>p.player_id===playerId);
       const wasKnockedOut=!!(localNow?.last_knockout_at&&localNow.last_knockout_at!==localBefore?.last_knockout_at);
@@ -3197,7 +3243,7 @@ caosSetupSkills();
       window.caosOnlineMapSeed=Number(state.map_seed)||1;
       window.caosOnlineState.active=true;
       restartGame();
-      await callSecurity("room_set_map",{room_id:riftRoomId,start_x:player.x,start_y:player.y,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y});
+      await callSecurity("room_set_map",{room_id:riftRoomId,start_x:W/2,start_y:H/2,core_x:W/2,core_y:H/2,exit_x:W/2,exit_y:H/2-175});
       const fresh=await callSecurity("room_state",{room_id:riftRoomId});
       if(!fresh?.state||fresh.state.core_x==null||fresh.state.exit_x==null)throw new Error("O servidor ainda não sincronizou o mapa da sala.");
       state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};
