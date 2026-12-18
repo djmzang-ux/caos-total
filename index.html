@@ -235,6 +235,12 @@ button,select,input{max-width:100%}
 #lobbyHero p{max-width:460px;margin:0 auto 12px;color:#cbd5e1;font-size:12px;line-height:1.45}
 #playButton{display:block;width:min(100%,360px);min-height:60px;margin:10px auto 7px;border:2px solid #fde68a;border-radius:15px;background:linear-gradient(180deg,#d99a28,#8c4d12);color:#fff7df;font-size:clamp(18px,4vw,23px);font-weight:1000;letter-spacing:1.5px;box-shadow:0 5px 0 #59300d,0 0 24px #f59e0b55;touch-action:manipulation}
 #playButton:active{transform:translateY(3px);box-shadow:0 2px 0 #59300d}
+@keyframes riftPulse{0%,100%{box-shadow:0 12px 35px #0008,0 0 0 rgba(245,158,11,0)}50%{box-shadow:0 12px 35px #0008,0 0 28px rgba(245,158,11,.18)}}
+@keyframes portalFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.025)}}
+#lobbyHero{animation:riftPulse 5s ease-in-out infinite}
+#lobbyCharacter{animation:portalFloat 3.6s ease-in-out infinite}
+#playButton{animation:portalFloat 3.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#lobbyHero,#lobbyCharacter,#playButton{animation:none}}
 .lobbyHint{margin-top:8px;color:#94a3b8;font-size:10px}
 #lobbyScreen #profile,#lobbyScreen #equipmentPanel,#lobbyScreen #achievementPanel,#lobbyScreen #specialEventPanel{max-width:760px}
 #gameScreen{display:none}
@@ -2215,7 +2221,9 @@ function drawScoreHUD(){
   ctx.save();ctx.textAlign="right";ctx.fillStyle="#111827cc";ctx.fillRect(W-205,8,190,66);
   ctx.strokeStyle="#facc15";ctx.lineWidth=2;ctx.strokeRect(W-205,8,190,66);
   ctx.fillStyle="#facc15";ctx.font="bold 17px Arial";ctx.fillText("PONTOS: "+currentScore,W-25,34);
-  ctx.fillStyle="#ffffff";ctx.font="bold 13px Arial";ctx.fillText("RECORDE: "+bestScore,W-25,57);ctx.restore();
+  ctx.fillStyle="#ffffff";ctx.font="bold 13px Arial";ctx.fillText("RECORDE: "+bestScore,W-25,57);
+  if(typeof caosCombatCombo!=="undefined"&&caosCombatCombo>=2){ctx.globalAlpha=.78+.22*Math.sin((typeof frame!=="undefined"?frame:0)*.24);ctx.textAlign="left";ctx.font="bold 18px Arial";ctx.fillStyle="#facc15";ctx.shadowColor="#f59e0b";ctx.shadowBlur=12;ctx.fillText("COMBO x"+caosCombatCombo,18,47);}
+  ctx.restore();
 }
 
 function drawFinalResult(){
@@ -2224,30 +2232,31 @@ function drawFinalResult(){
 }
 
 function drawVisualPolish(){
-  const t=(typeof frame!=="undefined"?frame:0);
+  const t=(typeof frame!=="undefined"?frame:0),gear=window.caosEquipmentState||{};
+  const mage=caosPlayerClass==="mage",power=Math.max(0,Number(mage?gear.wand:gear.blade)||0);
+  const boots=Math.max(0,Number(gear.boots)||0),armor=Math.max(0,Number(gear.armor)||0);
   ctx.save();
-  // Luz ambiente suave: preserva a leitura do mapa e reduz o aspecto chapado.
   const ambient=ctx.createRadialGradient(W*.48,H*.34,25,W*.48,H*.48,Math.max(W,H)*.78);
-  ambient.addColorStop(0,"rgba(255,239,190,.045)");
-  ambient.addColorStop(.58,"rgba(9,24,20,.025)");
-  ambient.addColorStop(1,"rgba(2,8,13,.30)");
+  ambient.addColorStop(0,"rgba(255,239,190,.045)");ambient.addColorStop(.58,"rgba(9,24,20,.025)");ambient.addColorStop(1,"rgba(2,8,13,.30)");
   ctx.fillStyle=ambient;ctx.fillRect(0,0,W,H);
-  // Luz de contato do herói, discreta e colorida conforme a classe.
-  const heroColor=caosPlayerClass==="mage"?"168,85,247":"96,165,250";
-  const heroGlow=ctx.createRadialGradient(player.x,player.y,2,player.x,player.y,92);
-  heroGlow.addColorStop(0,"rgba("+heroColor+",.15)");
-  heroGlow.addColorStop(.42,"rgba("+heroColor+",.055)");
-  heroGlow.addColorStop(1,"rgba("+heroColor+",0)");
-  ctx.fillStyle=heroGlow;ctx.fillRect(player.x-95,player.y-95,190,190);
-  // Pequenos pontos de luz flutuando no ambiente.
-  for(let i=0;i<18;i++){
-    const x=(i*173.7+Math.sin(t*.018+i*2.1)*19+W)%W;
-    const y=(i*97.3+Math.cos(t*.022+i*1.7)*13+H)%H;
-    const pulse=.18+.22*(.5+.5*Math.sin(t*.055+i));
-    ctx.globalAlpha=pulse;ctx.fillStyle=i%4===0?"#fde68a":"#d9f99d";
-    ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;
-    ctx.beginPath();ctx.arc(x,y,1.1+(i%3)*.45,0,Math.PI*2);ctx.fill();
+  const color=mage?"192,132,252":"96,165,250",radius=68+Math.min(5,armor)*3;
+  const glow=ctx.createRadialGradient(player.x,player.y,2,player.x,player.y,92+power*3);
+  glow.addColorStop(0,"rgba("+color+","+(0.12+power*.025)+")");glow.addColorStop(.42,"rgba("+color+",.055)");glow.addColorStop(1,"rgba("+color+",0)");
+  ctx.fillStyle=glow;ctx.fillRect(player.x-100,player.y-100,200,200);
+  if(power>0||armor>0){
+    ctx.globalAlpha=.28+Math.sin(t*.09)*.07;ctx.strokeStyle=mage?"#d8b4fe":"#93c5fd";ctx.lineWidth=1+power*.22;
+    ctx.setLineDash([5,7]);ctx.lineDashOffset=-t*.45;ctx.beginPath();ctx.ellipse(player.x,player.y+2,radius,radius*.58,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    const sparks=Math.min(8,power+armor);
+    for(let i=0;i<sparks;i++){const angle=t*.035+i*Math.PI*2/sparks,orbit=radius+Math.sin(t*.08+i)*3;
+      ctx.fillStyle=mage?"#e9d5ff":"#bfdbfe";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=8;
+      ctx.beginPath();ctx.arc(player.x+Math.cos(angle)*orbit,player.y+Math.sin(angle)*orbit*.58,1.5+power*.18,0,Math.PI*2);ctx.fill();}
   }
+  if(boots>0&&(Math.abs(joystickX||0)+Math.abs(joystickY||0))>.18){
+    for(let i=0;i<Math.min(4,boots);i++){const back=player.facingX||1,side=player.facingY||0,offset=(i+1)*7;
+      ctx.globalAlpha=.22-i*.035;ctx.fillStyle="#7dd3fc";ctx.beginPath();ctx.arc(player.x-back*offset-side*offset*.25,player.y-side*offset+back*offset*.25,2+i*.25,0,Math.PI*2);ctx.fill();}
+  }
+  for(let i=0;i<18;i++){const x=(i*173.7+Math.sin(t*.018+i*2.1)*19+W)%W,y=(i*97.3+Math.cos(t*.022+i*1.7)*13+H)%H,pulse=.18+.22*(.5+.5*Math.sin(t*.055+i));
+    ctx.globalAlpha=pulse;ctx.fillStyle=i%4===0?"#fde68a":"#d9f99d";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;ctx.beginPath();ctx.arc(x,y,1.1+(i%3)*.45,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.restore();
 }
 
