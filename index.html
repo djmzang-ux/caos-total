@@ -3150,7 +3150,7 @@ caosSetupSkills();
       if(!riftClient)riftClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:30}}});
       await riftClient.realtime.setAuth(playerAuthToken);
       if(riftRoomChannel)await riftClient.removeChannel(riftRoomChannel);
-      riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false},presence:{key:playerId}}});
+      riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false}}});
       riftRoomChannel.on("broadcast",{event:"position"},({payload})=>riftMergePlayer(payload));
       riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState&&payload?.actor_id&&payload.actor_id===payload.holder)window.caosOnlineState.core_holder_player_id=payload.holder;});
       riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out)message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";});
