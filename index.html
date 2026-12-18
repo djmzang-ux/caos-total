@@ -2376,14 +2376,14 @@ function updateOnlineGame(){
   if(!holder&&distance(player.x,player.y,core.x,core.y)<player.r+core.r+8&&now-onlineLastClaim>850){
     onlineLastClaim=now;
     window.caosOnlineApi.claimCore().then(result=>{
-      if(result&&result.ok){state.core_holder_player_id=state.local_player_id;coreCollected=true;window.caosCoreCollected=true;message.textContent="⚠️ VOCÊ PEGOU O NÚCLEO! TODOS AGORA SABEM ONDE VOCÊ ESTÁ!";playSound("core");window.caosOnlineApi.broadcast("core",{holder:state.local_player_id}).catch(()=>{});}
+      if(result&&result.ok){state.core_holder_player_id=state.local_player_id;coreCollected=true;window.caosCoreCollected=true;message.textContent="⚠️ VOCÊ PEGOU O NÚCLEO! TODOS AGORA SABEM ONDE VOCÊ ESTÁ!";playSound("core");window.caosOnlineApi.broadcast("core",{holder:state.local_player_id,actor_id:state.local_player_id}).catch(()=>{});}
       else if(result&&result.reason==="core_taken")state.core_holder_player_id=result.holder||state.core_holder_player_id;
     }).catch(()=>{});
   }
   if(holder===state.local_player_id&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r+8&&now-onlineLastWin>900){
     onlineLastWin=now;
     window.caosOnlineApi.tryWin().then(result=>{
-      if(result&&result.ok){state.status="finished";state.winner_player_id=state.local_player_id;message.textContent="VOCÊ ESCAPOU COM O NÚCLEO!";endGame(true);window.caosOnlineApi.broadcast("room",{status:"finished",winner:state.local_player_id}).catch(()=>{});}
+      if(result&&result.ok){state.status="finished";state.winner_player_id=state.local_player_id;message.textContent="VOCÊ ESCAPOU COM O NÚCLEO!";endGame(true);window.caosOnlineApi.broadcast("room",{status:"finished",winner:state.local_player_id,actor_id:state.local_player_id}).catch(()=>{});}
     }).catch(()=>{});
   }
 }
@@ -3143,9 +3143,9 @@ caosSetupSkills();
       if(riftRoomChannel)await riftClient.removeChannel(riftRoomChannel);
       riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false},presence:{key:playerId}}});
       riftRoomChannel.on("broadcast",{event:"position"},({payload})=>riftMergePlayer(payload));
-      riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState)window.caosOnlineState.core_holder_player_id=payload?.holder||null;});
+      riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState&&payload?.actor_id&&payload.actor_id===payload.holder)window.caosOnlineState.core_holder_player_id=payload.holder;});
       riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out)message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";});
-      riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(window.caosOnlineState&&payload?.status==="finished"){window.caosOnlineState.status="finished";window.caosOnlineState.winner_player_id=payload.winner;if(payload.winner!==playerId&&!gameOver&&!victory)endGame(false);}});
+      riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(payload?.status==="finished")riftRefreshRoom();});
       riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")riftBroadcast("presence",{player_id:playerId,display_name:displayName});});
     }catch(e){console.warn("Realtime indisponível; usando sincronização de segurança:",e.message);}
   }
