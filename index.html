@@ -2361,6 +2361,8 @@ function drawOnlinePlayers(){
     if(holder===p.player_id){ctx.shadowColor="#facc15";ctx.shadowBlur=18;ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(-9,-62);ctx.lineTo(9,-62);ctx.closePath();ctx.fill();ctx.fillStyle="#fff7cc";ctx.font="bold 9px Arial";ctx.fillText("NÚCLEO",0,-67);}
     ctx.restore();
   }
+  const me=(state.players||[]).find(p=>p.player_id===state.local_player_id);
+  if(me){ctx.save();ctx.fillStyle="#111827";ctx.fillRect(player.x-18,player.y+30,36,5);ctx.fillStyle="#4ade80";ctx.fillRect(player.x-18,player.y+30,36*Math.max(0,Math.min(1,(Number(me.hp)||100)/100)),5);ctx.restore();}
   if(holder===state.local_player_id){ctx.save();ctx.translate(player.x,player.y);ctx.shadowColor="#facc15";ctx.shadowBlur=20;ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(0,-39);ctx.lineTo(-10,-55);ctx.lineTo(10,-55);ctx.closePath();ctx.fill();ctx.fillStyle="#fff7cc";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("VOCÊ ESTÁ COM O NÚCLEO",0,-61);ctx.restore();}
 }
 window.caosDrawOnlinePlayers=drawOnlinePlayers;
@@ -3108,7 +3110,7 @@ caosSetupSkills();
     return data;
   }
 
-  let riftClient=null,riftRoomChannel=null,riftRoomId="",riftRoomPoll=null,riftQueueHeartbeat=null,riftOnlineLaunched=false;
+  let riftClient=null,riftRoomChannel=null,riftRoomId="",riftRoomPoll=null,riftQueueHeartbeat=null,riftOnlineLaunched=false,riftPreparing=false;
   const riftMatchOverlay=document.getElementById("riftMatchmaking");
   function riftShowQueue(join,state){
     if(!riftMatchOverlay)return;
@@ -3146,7 +3148,7 @@ caosSetupSkills();
       riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState&&payload?.actor_id&&payload.actor_id===payload.holder)window.caosOnlineState.core_holder_player_id=payload.holder;});
       riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out)message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";});
       riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(payload?.status==="finished")riftRefreshRoom();});
-      riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")riftBroadcast("presence",{player_id:playerId,display_name:displayName});});
+      riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")console.info("Conectado à sala privada do Rift.");});
     }catch(e){console.warn("Realtime indisponível; usando sincronização de segurança:",e.message);}
   }
   async function riftRefreshRoom(){
@@ -3165,7 +3167,8 @@ caosSetupSkills();
       if(next.status==="finished"){
         if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
         if(riftRoomPoll)clearInterval(riftRoomPoll);
-        if(next.winner_player_id&&next.winner_player_id!==playerId&&!gameOver&&!victory)endGame(false);
+        if(next.winner_player_id===playerId&&!gameOver&&!victory)endGame(true);
+        else if(next.winner_player_id&&next.winner_player_id!==playerId&&!gameOver&&!victory)endGame(false);
       }
     }catch(e){console.warn("Falha ao sincronizar sala:",e.message);const statusEl=document.getElementById("riftMatchStatus");if(statusEl)statusEl.textContent="Reconectando à sala...";}
   }
@@ -3179,7 +3182,8 @@ caosSetupSkills();
     return base;
   }
   async function riftPrepareOnlineMatch(state){
-    if(riftOnlineLaunched)return;
+    if(riftOnlineLaunched||riftPreparing)return;
+    riftPreparing=true;
     try{
       window.caosOnlineMapSeed=Number(state.map_seed)||1;
       window.caosOnlineState.active=true;
@@ -3207,7 +3211,7 @@ caosSetupSkills();
       riftMatchOverlay?.classList.add("active");
       console.warn("Falha ao preparar arena online:",e.message);
       throw e;
-    }
+    }finally{riftPreparing=false;}
   }
   async function joinCompetitiveQueue(){
     try{
@@ -3272,7 +3276,7 @@ caosSetupSkills();
     if(riftRoomPoll)clearInterval(riftRoomPoll);
     if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
     if(riftRoomChannel&&riftClient){await riftClient.removeChannel(riftRoomChannel).catch(()=>{});riftRoomChannel=null;}
-    riftRoomId="";window.caosOnlineState=null;window.caosOnlineMapSeed=null;riftOnlineLaunched=false;
+    riftRoomId="";window.caosOnlineState=null;window.caosOnlineMapSeed=null;riftOnlineLaunched=false;riftPreparing=false;
     document.body.classList.remove("game-mode");lobbyWaiting=true;
     await startSecureMatch();await joinCompetitiveQueue();
   };
@@ -3280,6 +3284,8 @@ caosSetupSkills();
     await window.caosOnlineApi.leave().catch(()=>{});
     if(riftRoomPoll)clearInterval(riftRoomPoll);
     if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
+    if(riftRoomChannel&&riftClient){await riftClient.removeChannel(riftRoomChannel).catch(()=>{});riftRoomChannel=null;}
+    riftRoomId="";window.caosOnlineMapSeed=null;
     riftMatchOverlay?.classList.remove("active");
     if(playButton){playButton.disabled=false;playButton.textContent="JOGAR SOLO";}
     window.caosOnlineState=null;riftOnlineLaunched=false;
