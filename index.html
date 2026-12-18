@@ -2497,7 +2497,7 @@ function caosMakeBoss(){
     hitFlash:0,knockbackX:0,knockbackY:0,color:type.color,darkColor:type.dark,
     bossType:type.special,bossRange:type.range,
     attackPulse:0,active:false,phase:1,specialTimer:0,specialCooldown:180,
-    summonDone:false,phaseNotice:0
+    summonDone:false,phaseNotice:0,shockwaveTimer:0,shockwaveCooldown:170
   };
   caosBossRewarded=false;
   monsters.push(caosBoss);
@@ -2527,6 +2527,13 @@ function caosDrawBoss(){
     ctx.strokeStyle=dangerColor;ctx.lineWidth=5;ctx.globalAlpha=.35+progress*.55;
     ctx.beginPath();ctx.arc(x,y,18+progress*b.bossRange,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle=dangerColor+"22";ctx.beginPath();ctx.arc(x,y,18+progress*b.bossRange,0,Math.PI*2);ctx.fill();
+  }
+  if(b.phase===2&&b.shockwaveTimer>0){
+    const progress=1-b.shockwaveTimer/45;
+    ctx.strokeStyle="#fbbf24";ctx.lineWidth=5;ctx.globalAlpha=.35+.55*Math.sin(progress*Math.PI);
+    ctx.beginPath();ctx.arc(x,y,22+progress*105,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#fbbf2420";ctx.beginPath();ctx.arc(x,y,22+progress*105,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
   }
   if(b.phaseNotice>0){
     ctx.fillStyle="#fff";ctx.font="bold 17px Arial";ctx.textAlign="center";
@@ -2600,6 +2607,25 @@ function caosUpdateBoss(b){
       b.speed=1.16;b.name=b.baseName+" — APOCALIPSE";
       message.textContent="☠ FASE 3! "+b.baseName+" PREPARA SEU ATAQUE MAIS PERIGOSO!";
       playSound("warning");createParticles(b.x,b.y,"#fb923c",45);
+    }
+  }
+  // Na fase 2, o chefão prepara uma onda de choque anunciada visualmente.
+  if(b.phase===2){
+    if(b.shockwaveCooldown>0)b.shockwaveCooldown--;
+    if(b.shockwaveTimer>0){
+      b.shockwaveTimer--;
+      if(b.shockwaveTimer===1){
+        const hitRange=112;
+        if(distance(player.x,player.y,b.x,b.y)<hitRange){
+          window.caosFreezeFrames=Math.max(window.caosFreezeFrames||0,70);
+          message.textContent="💥 ONDA DE CHOQUE! VOCÊ FOI ATINGIDO — REPOSICIONE-SE!";
+        }else message.textContent="VOCÊ DESVIOU DA ONDA DE CHOQUE!";
+        createParticles(b.x,b.y,"#fbbf24",38);
+      }
+    }else if(b.shockwaveCooldown<=0){
+      b.shockwaveTimer=45;b.shockwaveCooldown=210;
+      message.textContent="⚠ O CHEFÃO ESTÁ CARREGANDO UMA ONDA DE CHOQUE! AFASTE-SE!";
+      playSound("warning");
     }
   }
   const dx=player.x-b.x,dy=player.y-b.y,d=Math.hypot(dx,dy)||1;
