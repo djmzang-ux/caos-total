@@ -166,14 +166,104 @@
     }
   }
 
+  // Inimigo de longo alcance desbloqueado no nível 8.
+  const ARCHER_LEVEL=8;
+  let archerCreated=false;
+
+  function positionForArcher(){
+    const p=player(),world=API.world();
+    for(let i=0;i<120;i++){
+      const angle=Math.random()*Math.PI*2,range=230+Math.random()*100;
+      const x=Math.max(45,Math.min(world.W-45,p.x+Math.cos(angle)*range));
+      const y=Math.max(45,Math.min(world.H-45,p.y+Math.sin(angle)*range));
+      if(API.distance(x,y,p.x,p.y)<205||!API.canMoveTo(x,y))continue;
+      if(monsters().some(m=>m.alive&&API.distance(x,y,m.x,m.y)<m.r+38))continue;
+      return {x,y};
+    }
+    return {x:Math.max(45,Math.min(world.W-45,p.x+250)),y:Math.max(45,Math.min(world.H-45,p.y+80))};
+  }
+
+  function createArcher(){
+    if(archerCreated||level()<ARCHER_LEVEL)return;
+    const pos=positionForArcher();
+    monsters().push({
+      name:"ARQUEIRO DO VAZIO",kind:"voidArcher",
+      x:pos.x,y:pos.y,spawnX:pos.x,spawnY:pos.y,r:16,
+      speed:.34,baseSpeed:.34,health:4,maxHealth:4,alive:true,respawnTimer:0,
+      hitFlash:0,knockbackX:0,knockbackY:0,color:"#8b5cf6",darkColor:"#31204f",
+      patrolOffset:Math.random()*200,windup:0,cooldown:115,aimX:1,aimY:0,
+      shot:{active:false,x:0,y:0,vx:0,vy:0,life:0}
+    });
+    archerCreated=true;
+    const msg=document.getElementById("message");
+    if(msg)msg.textContent="⚠ NOVA AMEAÇA! O ARQUEIRO DO VAZIO ATACA DE LONGE!";
+    API.playSound("warning");
+  }
+
+  function updateArcher(m){
+    const p=player();
+    if(!m.alive){
+      m.respawnTimer--;
+      if(m.respawnTimer<=0){
+        const pos=positionForArcher();
+        m.x=m.spawnX=pos.x;m.y=m.spawnY=pos.y;m.health=m.maxHealth;m.alive=true;
+        m.windup=0;m.cooldown=150;m.shot.active=false;
+        const msg=document.getElementById("message");if(msg)msg.textContent="O ARQUEIRO DO VAZIO RETORNOU!";
+      }
+      return;
+    }
+    if(m.hitFlash>0)m.hitFlash--;
+    if(Math.abs(m.knockbackX)>.2||Math.abs(m.knockbackY)>.2){
+      const nx=m.x+m.knockbackX,ny=m.y+m.knockbackY;
+      if(API.canMoveTo(nx,ny)){m.x=nx;m.y=ny}
+      m.knockbackX*=.65;m.knockbackY*=.65;return;
+    }
+    const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
+    if(m.shot.active){
+      const shot=m.shot;shot.x+=shot.vx;shot.y+=shot.vy;shot.life--;
+      if(API.distance(shot.x,shot.y,p.x,p.y)<p.r+8){
+        shot.active=false;API.createParticles(p.x,p.y,"#c084fc",18);
+        API.endGame(false);return;
+      }
+      if(shot.life<=0||shot.x<0||shot.x>API.world().W||shot.y<0||shot.y>API.world().H)shot.active=false;
+    }
+    if(!coreCollectedProxy())return;
+    if(m.windup>0){
+      m.windup--;
+      if(m.windup===0){
+        const speed=3.25;
+        m.shot={active:true,x:m.x,y:m.y,vx:m.aimX*speed,vy:m.aimY*speed,life:115};
+        API.createParticles(m.x,m.y,"#c084fc",10);
+      }
+      return;
+    }
+    if(m.cooldown>0)m.cooldown--;
+    if(d<125){
+      const nx=m.x-dx/d*.55,ny=m.y-dy/d*.55;
+      if(API.canMoveTo(nx,m.y))m.x=nx;
+      if(API.canMoveTo(m.x,ny))m.y=ny;
+    }else if(d>265){
+      const nx=m.x+dx/d*m.speed,ny=m.y+dy/d*m.speed;
+      if(API.canMoveTo(nx,ny)){m.x=nx;m.y=ny}
+    }
+    if(m.cooldown<=0&&d<330&&!m.shot.active){
+      m.aimX=dx/d;m.aimY=dy/d;m.windup=42;m.cooldown=190;
+      const msg=document.getElementById("message");if(msg)msg.textContent="⚠ O ARQUEIRO ESTÁ MIRANDO! MUDE DE DIREÇÃO!";
+      API.playSound("warning");
+    }
+  }
+
+  function coreCollectedProxy(){return !!window.caosCoreCollected}
+
   API.sync=function(){
     if(level()>=CONFIG.unlockLevel)createVigia();
+    createArcher();
   };
 
   API.updateMonster=function(monster){
-    if(monster.kind!=="vigia")return false;
-    updateVigia(monster);
-    return true;
+    if(monster.kind==="vigia"){updateVigia(monster);return true;}
+    if(monster.kind==="voidArcher"){updateArcher(monster);return true;}
+    return false;
   };
 
   API.sync();
