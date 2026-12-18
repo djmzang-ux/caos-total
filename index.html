@@ -1648,7 +1648,7 @@ function drawOnlineArena(){
   }
   ctx.strokeStyle="#a8b58b55";ctx.lineWidth=3;ctx.setLineDash([8,12]);ctx.beginPath();ctx.arc(cx,cy,218,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
   for(let i=0;i<10;i++){
-    const a=i*Math.PI/5-Math.PI/2,x=cx+Math.cos(a)*190,y=cy+Math.sin(a)*190;
+    const a=i*Math.PI/5,x=cx+Math.cos(a)*190,y=cy+Math.sin(a)*190;
     ctx.fillStyle="#111d1a99";ctx.beginPath();ctx.arc(x,y,23,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="#c6b98a99";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle="#e7d8ae88";ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
@@ -1882,6 +1882,15 @@ function drawMonster(monster){
 
 function drawCore(){
   if(coreCollected||(window.caosOnlineState&&window.caosOnlineState.active&&window.caosOnlineState.core_holder_player_id))return;
+  if(window.caosOnlineState&&window.caosOnlineState.active){
+    const pulse=1+Math.sin((typeof frame!=="undefined"?frame:0)*.09)*.12;
+    ctx.save();ctx.shadowColor="#ffe36a";ctx.shadowBlur=30;
+    ctx.strokeStyle="#fff0a8aa";ctx.lineWidth=3;ctx.beginPath();ctx.arc(core.x,core.y,core.r+13*pulse,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.arc(core.x,core.y,core.r*1.35*pulse,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffb51b";ctx.beginPath();ctx.arc(core.x,core.y,core.r*.72,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle="#fff7d6";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("NÚCLEO CENTRAL",core.x,core.y-31);
+    ctx.restore();ctx.textAlign="left";return;
+  }
   ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
 }
 function drawExit(){
