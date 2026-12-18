@@ -1954,7 +1954,7 @@ function moveMonster(monster){
       const nx=monster.x+monster.chargeDirX*speed,ny=monster.y+monster.chargeDirY*speed,b=bridgeBounds();
       const onBridge=nx>=b.left&&nx<=b.right&&ny>=b.top&&ny<=b.bottom;
       if(Math.abs(ny-riverY(nx))>34||onBridge){monster.x=nx;monster.y=ny}
-      if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r+3)endGame(false);
+      if(!monster.chargeHit&&distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r+3){monster.chargeHit=true;endGame(false)}
       return;
     }
     if(monster.chargeWindup>0){
@@ -1965,7 +1965,7 @@ function moveMonster(monster){
     monster.chargeCooldown--;
     if(monster.chargeCooldown<=0&&d<300){
       monster.chargeDirX=dx/d;monster.chargeDirY=dy/d;
-      monster.chargeWindup=42;monster.chargeCooldown=270;
+      monster.chargeWindup=42;monster.chargeCooldown=270;monster.chargeHit=false;
       message.textContent="⚠ O BRUTAMONTE ESTÁ PREPARANDO UMA INVESTIDA!";
       playSound("warning");return;
     }
