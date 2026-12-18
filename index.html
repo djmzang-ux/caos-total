@@ -1120,6 +1120,7 @@ let mapRelics=[];
 let mapShrine=null;
 let mapTraveler=null;
 let activeRiftEncounter="";
+let expeditionDiscoveries=0;
 let shrineChoiceOpen=false;
 let shrineSpeedFrames=0;
 let mapLayout=null;
@@ -1235,6 +1236,7 @@ function generateMap(){
   mapRelics=[];
   mapShrine=null;
   mapTraveler=null;
+  expeditionDiscoveries=0;
   shrineSpeedFrames=0;
 
   // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
@@ -2110,12 +2112,13 @@ function endGame(won){
   }else{
     gameOver=true;playSound("defeat");message.textContent="VOCÊ FOI ELIMINADO!";restartButton.textContent="RENASCER";
   }
+  if(won&&expeditionDiscoveries>=2){addScore(400);addXP(150,"EXPEDIÇÃO COMPLETA!");message.textContent="EXPEDIÇÃO LENDÁRIA! VOCÊ DESCOBRIU OS SEGREDOS DESTE MUNDO!";}
   saveBestScore();keys={};resetJoystick();
   resultTitle.textContent=won?"MISSI\u00C3O CONCLU\u00CDDA!":"VOC\u00CA FOI ELIMINADO!";
   resultTitle.style.color=won?"#9cff76":"#ff7777";
   resultScore.textContent="PONTUAÇÃO: "+currentScore;
   resultRecord.textContent="RECORDE: "+bestScore;
-  resultSubtitle.textContent=won?"Voc\u00EA venceu o CHAOS RIFT!":"Tente novamente e supere seu recorde!";
+  resultSubtitle.textContent=(won?"Você venceu o CHAOS RIFT!":"Tente novamente e supere seu recorde!")+" Segredos descobertos nesta expedição: "+expeditionDiscoveries+". "+(won&&expeditionDiscoveries>=2?"BÔNUS DE EXPLORAÇÃO CONQUISTADO!":"");
   restartPanel.classList.add("show");
 }
 
@@ -2146,7 +2149,7 @@ function restartGame(){
     restartStage="reinicialização dos eventos";
     specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
     eventHazards=[];eventTreasure=null;eventFlash=0;
-    gameTime=0;meteorTimer=0;coreCollected=false;window.caosCoreCollected=false;shrineChoiceOpen=false;activeRiftEncounter="";shrineSpeedFrames=0;document.getElementById("shrineOverlay")?.classList.remove("active");document.getElementById("shrineInteract")?.classList.remove("visible");
+    gameTime=0;meteorTimer=0;coreCollected=false;window.caosCoreCollected=false;shrineChoiceOpen=false;activeRiftEncounter="";expeditionDiscoveries=0;shrineSpeedFrames=0;document.getElementById("shrineOverlay")?.classList.remove("active");document.getElementById("shrineInteract")?.classList.remove("visible");
     victory=false;gameOver=false;
     restartStage="fechamento da tela de resultado";
     restartButton.textContent="RENASCER";
@@ -3437,14 +3440,14 @@ function openRiftShrine(){
 function chooseRiftBlessing(choice){
   if(!shrineChoiceOpen)return;
   if(activeRiftEncounter==="traveler"&&mapTraveler&&!mapTraveler.helped){
-    shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapTraveler.helped=true;
+    shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapTraveler.helped=true;activeRiftEncounter="";expeditionDiscoveries++;
     let rescues=0;try{rescues=Math.max(0,Number(localStorage.getItem("chaosRift_travelers_v1"))||0)}catch(e){}
     if(choice==="wind"){rescues++;try{localStorage.setItem("chaosRift_travelers_v1",String(rescues))}catch(e){}addScore(450);addXP(180,"VIAJANTE RESGATADO");message.textContent="VOCÊ SALVOU UM VIAJANTE! ELE PROMETEU CONTAR SUA HISTÓRIA.";}
     else{addScore(300);addXP(110,"SEGREDO DO VIAJANTE");message.textContent="O VIAJANTE REVELOU UM CAMINHO ANTIGO. +110 XP!";}
     createParticles(mapTraveler.x,mapTraveler.y,"#93c5fd",34);playSound("core");return;
   }
   if(activeRiftEncounter!=="shrine"||!mapShrine||mapShrine.used)return;
-  shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapShrine.used=true;activeRiftEncounter="";
+  shrineChoiceOpen=false;shrineOverlay.classList.remove("active");mapShrine.used=true;activeRiftEncounter="";expeditionDiscoveries++;
   let found=[];try{const saved=JSON.parse(localStorage.getItem("chaosRift_lore_v1")||"[]");if(Array.isArray(saved))found=saved;}catch(e){}
   const firstDiscovery=!found.includes(mapShrine.loreIndex);
   if(firstDiscovery){found.push(mapShrine.loreIndex);try{localStorage.setItem("chaosRift_lore_v1",JSON.stringify(found))}catch(e){}updateRiftChronicles();}
