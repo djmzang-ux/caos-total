@@ -363,6 +363,34 @@ body.game-mode #action{width:clamp(64px,19vh,82px);height:clamp(64px,19vh,82px)}
 body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{width:clamp(54px,15vh,68px);height:clamp(54px,15vh,68px)}
 }
 
+
+/* AJUSTE FINO DOS CONTROLES E REMOÇÃO DE DIVISÃO VISUAL CENTRAL */
+body.game-mode #gameScreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;background:#071019!important}
+body.game-mode #gameScreen:after{content:none!important;display:none!important}
+body.game-mode #gameArea{position:absolute!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;overflow:hidden!important}
+body.game-mode #game{position:absolute!important;inset:0!important;display:block!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;object-fit:fill!important;touch-action:none!important}
+body.game-mode #controls{position:absolute!important;inset:0!important;left:0!important;bottom:auto!important;transform:none!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;z-index:25!important;pointer-events:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+body.game-mode #controls>*{position:absolute!important;display:flex!important;align-items:center!important;justify-content:center!important;pointer-events:auto!important;margin:0!important;grid-column:auto!important;grid-row:auto!important}
+body.game-mode #joystick{left:max(24px,env(safe-area-inset-left))!important;right:auto!important;bottom:max(22px,env(safe-area-inset-bottom))!important;top:auto!important;width:clamp(104px,18vh,142px)!important;height:clamp(104px,18vh,142px)!important;min-width:0!important;min-height:0!important;border:3px solid #b7d0df!important;border-radius:50%!important;background:radial-gradient(circle,#49677eeb,#12283beF)!important;box-shadow:0 5px 24px #0009,inset 0 0 20px #0009!important;touch-action:none!important}
+body.game-mode #joystickKnob{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:44%!important;height:44%!important;transform:translate(-50%,-50%)!important;border:3px solid #e0f2fe!important;border-radius:50%!important}
+body.game-mode #action,body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{width:clamp(62px,10vh,82px)!important;height:clamp(62px,10vh,82px)!important;min-width:0!important;min-height:0!important;padding:5px!important;border:3px solid #ffffffb0!important;border-radius:50%!important;color:#fff!important;font-size:clamp(9px,1.8vh,12px)!important;font-weight:900!important;line-height:1.05!important;white-space:normal!important;box-shadow:0 5px 17px #000a!important;touch-action:none!important}
+body.game-mode #action{right:max(24px,env(safe-area-inset-right))!important;bottom:max(24px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:clamp(76px,12vh,96px)!important;height:clamp(76px,12vh,96px)!important;background:radial-gradient(circle at 35% 25%,#f47769,#a91e25)!important;border-color:#ffc1b8!important}
+body.game-mode #skillDash{right:calc(max(24px,env(safe-area-inset-right)) + clamp(82px,13vh,105px))!important;bottom:max(28px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;background:#17466b!important;border-color:#60cafa!important}
+body.game-mode #skillShield{right:calc(max(24px,env(safe-area-inset-right)) + clamp(40px,6vh,48px))!important;bottom:calc(max(28px,env(safe-area-inset-bottom)) + clamp(82px,13vh,105px))!important;left:auto!important;top:auto!important;background:#176044!important;border-color:#75e6a9!important}
+body.game-mode #skillBurst{right:calc(max(24px,env(safe-area-inset-right)) + clamp(124px,19vh,152px))!important;bottom:calc(max(28px,env(safe-area-inset-bottom)) + clamp(82px,13vh,105px))!important;left:auto!important;top:auto!important;background:#713b12!important;border-color:#ffc078!important}
+body.game-mode #message{position:absolute!important;top:max(8px,env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:35!important;width:min(54%,520px)!important;min-height:0!important;margin:0!important;padding:7px 12px!important;border:1px solid #fbbf2470!important;border-radius:10px!important;background:#081522d9!important;color:#fff1bd!important;text-align:center!important;font-size:clamp(10px,1.7vh,13px)!important;pointer-events:none!important}
+body.game-mode #restartPanel{position:absolute!important;inset:0!important;z-index:50!important}
+body.game-mode #orientationHint{z-index:100!important}
+body.game-mode #liveLeaderboard,body.game-mode #seasonLeaderboard{display:none!important}
+@media(orientation:portrait){
+ body.game-mode #orientationHint{display:flex!important;position:absolute!important;inset:0!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;width:100%!important;height:100%!important;padding:24px!important;background:#071019f5!important;color:#fff!important;font-size:22px!important;text-align:center!important;pointer-events:auto!important}
+}
+@media(orientation:landscape) and (max-height:430px){
+ body.game-mode #joystick{width:clamp(90px,23vh,112px)!important;height:clamp(90px,23vh,112px)!important}
+ body.game-mode #action{width:clamp(66px,18vh,78px)!important;height:clamp(66px,18vh,78px)!important}
+ body.game-mode #action,body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{font-size:10px!important}
+}
+
 </style>
 </head>
 <body>
