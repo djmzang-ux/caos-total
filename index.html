@@ -1172,10 +1172,13 @@ function distanceFromRoute(x,y){
 function generateMap(){
   biome=biomes[Math.floor(Math.random()*biomes.length)];
   const layouts=[
-    {name:"CAMINHO SINUOSO",style:"winding",amplitude:52,steps:5},
-    {name:"CAMINHOS DIVIDIDOS",style:"branch",amplitude:38,steps:4},
-    {name:"CORREDORES ESTREITOS",style:"narrow",amplitude:66,steps:6},
-    {name:"TERRENO ABERTO",style:"open",amplitude:22,steps:2}
+    {name:"CAMINHO SINUOSO",style:"winding",amplitude:58,steps:6},
+    {name:"CAMINHOS DIVIDIDOS",style:"branch",amplitude:44,steps:5},
+    {name:"CORREDORES ESTREITOS",style:"narrow",amplitude:72,steps:7},
+    {name:"TERRENO ABERTO",style:"open",amplitude:26,steps:3},
+    {name:"RUÍNAS PERDIDAS",style:"ruins",amplitude:62,steps:6},
+    {name:"TRILHAS DA SELVA",style:"branch",amplitude:76,steps:7},
+    {name:"LABIRINTO NATURAL",style:"maze",amplitude:84,steps:8}
   ];
   mapLayout=layouts[Math.floor(Math.random()*layouts.length)];
   environmentParticles=[];
@@ -1237,20 +1240,20 @@ function generateMap(){
   addWindingLeg(afterBridge,last,amplitude,steps);
 
   // Algumas fases recebem trilhas secundárias, becos sem saída e bifurcações visuais.
-  const branchCount=mapLayout.style==="branch"?4:(mapLayout.style==="narrow"?2:(mapLayout.style==="open"?1:2));
+  const branchCount=mapLayout.style==="branch"?5:(mapLayout.style==="maze"?6:(mapLayout.style==="ruins"?4:(mapLayout.style==="narrow"?3:(mapLayout.style==="open"?2:3))));
   for(let i=0;i<branchCount;i++){
     const segmentIndex=1+Math.floor(Math.random()*Math.max(1,routePoints.length-3));
     const a=routePoints[segmentIndex],b=routePoints[segmentIndex+1];
     const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     const angle=Math.atan2(b.y-a.y,b.x-a.x)+(Math.random()>0.5?1:-1)*random(0.65,1.35);
-    const length=mapLayout.style==="narrow"?random(55,95):random(75,145);
+    const length=mapLayout.style==="maze"?random(105,175):(mapLayout.style==="narrow"?random(65,110):random(90,175));
     const end={x:Math.max(35,Math.min(W-35,mid.x+Math.cos(angle)*length)),y:Math.max(55,Math.min(H-35,mid.y+Math.sin(angle)*length))};
     if(Math.abs(end.y-riverY(end.x))<48)end.y=riverY(end.x)+(end.y<riverY(end.x)?-58:58);
     branchPaths.push([mid,{x:Math.max(35,Math.min(W-35,mid.x+(end.x-mid.x)*0.55)),y:Math.max(55,Math.min(H-35,mid.y+(end.y-mid.y)*0.55))},end]);
   }
 
   // Algumas trilhas laterais escondem baús de exploração em locais diferentes a cada partida.
-  const treasureCount=branchPaths.length>=3&&Math.random()<0.72?2:(branchPaths.length>0&&Math.random()<0.78?1:0);
+  const treasureCount=branchPaths.length>=5&&Math.random()<0.78?3:(branchPaths.length>=3&&Math.random()<0.78?2:(branchPaths.length>0&&Math.random()<0.82?1:0));
   const shuffledBranches=branchPaths.slice().sort(()=>Math.random()-0.5);
   for(let i=0;i<treasureCount;i++){
     const branch=shuffledBranches[i];
@@ -1264,7 +1267,7 @@ function generateMap(){
 
   trees=[];rocks=[];decorations=[];
   let attempts=0;
-  while(trees.length<29&&attempts<1500){
+  while(trees.length<(mapLayout.style==="open"?24:38)&&attempts<1900){
     attempts++;
     const x=random(35,W-35),y=random(75,H-35);
     if(Math.abs(y-riverY(x))<55)continue;
@@ -1279,7 +1282,7 @@ function generateMap(){
     trees.push({x,y});
   }
   attempts=0;
-  while(rocks.length<15&&attempts<1200){
+  while(rocks.length<(mapLayout.style==="open"?12:21)&&attempts<1500){
     attempts++;
     const x=random(35,W-35),y=random(75,H-35),size=random(9,15);
     if(Math.abs(y-riverY(x))<52)continue;
@@ -1292,7 +1295,7 @@ function generateMap(){
     if(blocked)continue;
     rocks.push({x,y,s:size});
   }
-  for(let i=0;i<55;i++){
+  for(let i=0;i<78;i++){
     decorations.push({x:random(10,W-10),y:random(10,H-10),size:random(2,5),angle:random(0,Math.PI*2),color:Math.random()>0.5?biome.ground2:biome.ground3});
   }
   const monsterZones=[
