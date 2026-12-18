@@ -277,6 +277,92 @@ body.game-mode #orientationHint{display:none}
 #lobbyClassChoices{display:flex;justify-content:center;gap:8px;margin:9px auto 8px}
 .lobbyClassChoice{min-width:0;flex:1;max-width:190px;padding:10px 8px;border:1px solid #64748b;border-radius:10px;background:#172b3d;color:#cbd5e1;font-size:11px;font-weight:900}
 .lobbyClassChoice.selected{border:2px solid #facc15;background:#3b321d;color:#fef3c7;box-shadow:0 0 14px #facc1533}
+
+/* LOBBY REORGANIZADO */
+#lobbyScreen{width:min(100%,1040px);margin:0 auto;padding:12px 14px 34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+#lobbyHero{grid-column:1/-1;width:100%;min-height:220px;margin:0;padding:17px 22px;display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto;column-gap:18px;align-items:center;text-align:left;border:1px solid #9b783e;border-radius:20px;background:radial-gradient(ellipse at 18% 30%,#45536a 0%,#24354b 40%,#101b2a 100%);box-shadow:0 16px 38px #0007}
+#lobbyHero:before{left:-95px;top:-115px}#lobbyHero:after{right:-105px;bottom:-130px}
+#lobbyHero .lobbyEyebrow{grid-column:2;grid-row:1;margin-bottom:4px}
+#lobbyCharacter{grid-column:1;grid-row:1/8;width:128px;height:128px;margin:0 auto;font-size:68px;border-width:3px;box-shadow:0 0 34px #d6a84b55}
+#lobbyClassLabel{grid-column:2;grid-row:2}
+#lobbyClassChoices{grid-column:2;grid-row:3;justify-content:flex-start;margin:7px 0;max-width:390px;width:100%}
+#lobbyClassChoices .lobbyClassChoice{flex:1;max-width:none;min-height:38px}
+#lobbyHero h2{grid-column:2;grid-row:4;margin:3px 0 4px;font-size:clamp(19px,3vw,27px)}
+#lobbyHero p{grid-column:2;grid-row:5;max-width:none;margin:0 0 9px;font-size:12px}
+#playButton{grid-column:2;grid-row:6;width:min(100%,390px);min-height:54px;margin:2px 0 4px;font-size:20px}
+#lobbyHero .lobbyHint{grid-column:2;grid-row:7;margin:2px 0 0}
+#lobbyScreen h1{grid-column:1/-1;margin:0;font-size:25px}
+#lobbyScreen #info{grid-column:1/-1;margin:0 0 2px}
+#lobbyScreen #publicStats{grid-column:1/-1;width:100%;max-width:none;margin:0}
+#lobbyScreen #soundButton,#lobbyScreen #tutorialButton{grid-column:1/-1;margin:0 auto}
+#lobbyScreen #profile,#lobbyScreen #equipmentPanel,#lobbyScreen #achievementPanel,#lobbyScreen #specialEventPanel{width:100%;max-width:none;margin:0;align-self:stretch}
+#lobbyScreen #profile{grid-column:1/-1;padding:12px 15px}
+#lobbyScreen #equipmentPanel{grid-column:1/-1;padding:13px 15px}
+#lobbyScreen #equipmentButtons{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#lobbyScreen #equipmentButtons button{min-height:65px;font-size:11px}
+#lobbyScreen #achievementPanel{grid-column:1/-1;padding:12px}
+#lobbyScreen #achievementList:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lobbyScreen #specialEventPanel{grid-column:1/-1}
+#lobbyScreen #liveLeaderboard,#lobbyScreen #seasonLeaderboard{width:100%;max-width:none;margin:0}
+@media(max-width:640px){
+#lobbyScreen{display:flex;flex-direction:column;gap:9px;padding:9px 10px 28px}
+#lobbyHero{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto auto auto;gap:3px 11px;min-height:0;padding:13px 12px;text-align:left}
+#lobbyHero .lobbyEyebrow{grid-column:2;grid-row:1;font-size:9px;letter-spacing:2px}
+#lobbyCharacter{grid-column:1;grid-row:1/5;width:72px;height:72px;font-size:39px}
+#lobbyClassLabel{grid-column:2;grid-row:2;font-size:10px}
+#lobbyClassChoices{grid-column:1/-1;grid-row:5;max-width:none;margin:7px 0 4px}
+#lobbyClassChoices .lobbyClassChoice{padding:8px 5px;font-size:10px}
+#lobbyHero h2{grid-column:1/-1;grid-row:6;font-size:18px;text-align:center;margin:3px 0}
+#lobbyHero p{grid-column:1/-1;grid-row:7;text-align:center;font-size:11px;margin:0 0 5px}
+#playButton{grid-column:1/-1;grid-row:8;width:100%;min-height:51px;margin:3px 0;font-size:19px}
+#lobbyHero .lobbyHint{grid-column:1/-1;grid-row:9;text-align:center;font-size:9px}
+#lobbyScreen h1{font-size:22px;margin-top:1px}
+#lobbyScreen #info{font-size:11px;text-align:center}
+#lobbyScreen #publicStats{padding:7px 5px;font-size:10px}
+#lobbyScreen #publicStats strong{font-size:15px}
+#lobbyScreen #soundButton,#lobbyScreen #tutorialButton{min-height:38px}
+#lobbyScreen #profile{padding:10px 11px}
+#lobbyScreen #equipmentPanel{padding:10px}
+#lobbyScreen #equipmentButtons{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#lobbyScreen #equipmentButtons button{min-height:54px;font-size:10px}
+#lobbyScreen #achievementList:not([hidden]){grid-template-columns:1fr}
+}
+@media(min-width:641px){
+#lobbyScreen #profile{grid-column:1}
+#lobbyScreen #achievementPanel{grid-column:2}
+#lobbyScreen #equipmentPanel{grid-column:1/-1}
+}
+/* PARTIDA PAISAGEM COM HUD INTEGRADO */
+html:has(body.game-mode),body.game-mode{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none;padding:0}
+body.game-mode #gameScreen{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#071019}
+body.game-mode #gameArea{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.game-mode #game{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;margin:0;border:0;touch-action:none}
+body.game-mode #controls{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;display:block;z-index:15;pointer-events:none;background:linear-gradient(90deg,#07101938,transparent 22%,transparent 75%,#07101938)}
+body.game-mode #controls>*{pointer-events:auto;position:absolute}
+body.game-mode #joystick{left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(104px,18vh,150px);height:clamp(104px,18vh,150px);margin:0;border:3px solid #a6bdc9;background:radial-gradient(circle,#415b70dd,#142637e8);box-shadow:0 5px 24px #0009,inset 0 0 18px #0008}
+body.game-mode #joystickKnob{width:43%;height:43%;border-width:3px}
+body.game-mode #action,body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{position:absolute;width:clamp(58px,10vh,82px);height:clamp(58px,10vh,82px);min-width:0;padding:4px;border-radius:50%;font-size:clamp(9px,1.8vh,12px);white-space:normal;line-height:1.05;border-width:3px;box-shadow:0 5px 18px #0009;display:flex;align-items:center;justify-content:center}
+body.game-mode #action{right:max(20px,env(safe-area-inset-right));bottom:max(25px,env(safe-area-inset-bottom));width:clamp(72px,12vh,100px);height:clamp(72px,12vh,100px);background:radial-gradient(circle at 35% 28%,#ed6758,#9f211d);border-color:#ffb1a8;font-size:clamp(11px,2vh,14px)}
+body.game-mode #skillDash{right:calc(max(20px,env(safe-area-inset-right)) + clamp(78px,13vh,108px));bottom:calc(max(25px,env(safe-area-inset-bottom)) + 4px);background:#163a5b;border-color:#38bdf8}
+body.game-mode #skillShield{right:calc(max(20px,env(safe-area-inset-right)) + clamp(40px,6.5vh,54px));bottom:calc(max(25px,env(safe-area-inset-bottom)) + clamp(82px,13vh,108px));background:#164b3a;border-color:#4ade80}
+body.game-mode #skillBurst{right:calc(max(20px,env(safe-area-inset-right)) + clamp(116px,19vh,158px));bottom:calc(max(25px,env(safe-area-inset-bottom)) + clamp(82px,13vh,108px));background:#63320e;border-color:#fb923c}
+body.game-mode #restartPanel{position:absolute;inset:0;z-index:30;padding:12px;background:#020812ef}
+body.game-mode #restartButton{min-height:54px;width:min(70%,360px);font-size:20px;border-width:3px;border-radius:16px}
+body.game-mode #returnLobbyButton{min-height:44px;width:min(70%,360px);font-size:13px;border-radius:12px}
+body.game-mode #message{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:18;width:min(52%,540px);min-height:0;padding:7px 12px;border:1px solid #fbbf2470;border-radius:10px;background:#081522bd;color:#fff1bd;font-size:clamp(10px,1.8vh,13px);text-align:center;pointer-events:none}
+body.game-mode #liveLeaderboard,body.game-mode #seasonLeaderboard{display:none}
+body.game-mode #orientationHint{display:none}
+body.game-mode #gameScreen:after{content:"";position:absolute;inset:0;z-index:10;pointer-events:none;border:1px solid #ffffff22}
+@media(orientation:portrait){
+body.game-mode #orientationHint{display:flex;position:absolute;inset:0;z-index:100;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;transform:none;left:0;top:0;padding:25px;text-align:center;border:0;border-radius:0;background:#071019f5;color:#fff;font-size:clamp(19px,5vw,28px);font-weight:900;pointer-events:auto}
+body.game-mode #orientationHint:after{content:"↻";display:block;margin-top:15px;color:#facc15;font-size:70px;line-height:1}
+}
+@media(orientation:landscape) and (max-height:480px){
+body.game-mode #joystick{width:clamp(92px,25vh,124px);height:clamp(92px,25vh,124px)}
+body.game-mode #action{width:clamp(64px,19vh,82px);height:clamp(64px,19vh,82px)}
+body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{width:clamp(54px,15vh,68px);height:clamp(54px,15vh,68px)}
+}
+
 </style>
 </head>
 <body>
@@ -364,8 +450,8 @@ body.game-mode #orientationHint{display:none}
   <div id="specialEventProgressBar"><div id="specialEventProgressFill"></div></div>
   <div id="specialEventProgressText"><span id="specialEventProgressValue">0 / 0</span><span id="specialEventReward">Recompensa: —</span></div>
 </section>
-</main><main id="gameScreen"><div id="orientationHint">📱 Para uma visão melhor, gire o aparelho na horizontal.</div><div id="gameArea">
-  <canvas id="game" width="800" height="540"></canvas>
+</main><main id="gameScreen"><div id="orientationHint">GIRE O CELULAR PARA JOGAR NA HORIZONTAL</div><div id="gameArea">
+  <canvas id="game" width="960" height="540"></canvas>
   <div id="restartPanel">
     <div id="resultTitle">FIM DE JOGO</div>
     <div id="resultScore"></div>
@@ -374,6 +460,7 @@ body.game-mode #orientationHint{display:none}
     <button id="restartButton">RENASCER</button><button id="returnLobbyButton" type="button">↩ VOLTAR AO LOBBY</button>
   </div>
 </div>
+
 
 <div id="controls">
   <div id="joystick"><div id="joystickKnob"></div></div>
@@ -2929,7 +3016,7 @@ function selectLobbyClass(chosen){
  const radio=document.querySelector('input[name="playerClass"][value="'+chosen+'"]');if(radio)radio.checked=true;
  renderEquipment();updateLobbyCharacter();
 }
-function updateOrientationHint(){const hint=document.getElementById("orientationHint");if(hint)hint.style.display=(window.innerWidth>window.innerHeight||window.innerWidth>700)?"none":"block"}
+function updateOrientationHint(){const hint=document.getElementById("orientationHint");if(hint)hint.style.display=window.innerWidth>window.innerHeight?"none":"flex"}
 async function enterGame(){
  lobbyWaiting=false;document.body.classList.add("game-mode");updateOrientationHint();
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}
