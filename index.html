@@ -3201,8 +3201,10 @@ caosSetupSkills();
       state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};
       core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);
       const local=(state.players||[]).find(p=>p.player_id===playerId);
-      if(!local||!Number.isFinite(Number(local.spawn_x))||!Number.isFinite(Number(local.spawn_y)))throw new Error("O servidor não definiu seu ponto de partida.");
-      player.x=Number(local.spawn_x);player.y=Number(local.spawn_y);
+      if(!local)throw new Error("O servidor não encontrou seu personagem na sala.");
+      if(Number.isFinite(Number(local.x))&&Number.isFinite(Number(local.y))){player.x=Number(local.x);player.y=Number(local.y);}
+      else if(Number.isFinite(Number(local.spawn_x))&&Number.isFinite(Number(local.spawn_y))){player.x=Number(local.spawn_x);player.y=Number(local.spawn_y);}
+      else throw new Error("O servidor não definiu seu ponto de partida.");
       await callSecurity("room_position",{room_id:riftRoomId,x:player.x,y:player.y});
       riftOnlineLaunched=true;
       window.caosPlayerClass=caosPlayerClass;window.caosPlayerName=displayName;
@@ -3230,6 +3232,7 @@ caosSetupSkills();
       riftShowQueue(joined,joined);
       await riftConnectChannel(riftRoomId);
       await riftRefreshRoom();
+      if(window.caosOnlineState&&window.caosOnlineState.status==="finished")return true;
       if(riftRoomPoll)clearInterval(riftRoomPoll);
       if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
       riftRoomPoll=setInterval(riftRefreshRoom,1200);
