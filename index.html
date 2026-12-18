@@ -2067,6 +2067,7 @@ function updateMeteors(){
 }
 
 function updateGame(){
+  if(window.caosOnlineState&&window.caosOnlineState.active){if(window.caosUpdateOnlineGame)window.caosUpdateOnlineGame();return;}
   if(shrineChoiceOpen)return;
   if(caosRemoteSettings.maintenance_mode){
     if(message.textContent!==caosRemoteSettings.maintenance_message)message.textContent=caosRemoteSettings.maintenance_message;
@@ -3104,6 +3105,174 @@ caosSetupSkills();
     if(!r.ok)throw new Error(data.error||"Falha na validação do servidor.");
     return data;
   }
+
+  let riftClient=null,riftRoomChannel=null,riftRoomId="",riftRoomPoll=null,riftQueueHeartbeat=null,riftOnlineLaunched=false;
+  const riftMatchOverlay=document.getElementById("riftMatchmaking");
+  function riftShowQueue(join,state){
+    if(!riftMatchOverlay)return;
+    const status=state?.status||join?.status||"waiting";
+    const players=state?.players||join?.players||[];
+    const count=players.filter(p=>p.status==="active").length||Number(join?.player_count)||0;
+    const title=document.getElementById("riftMatchTitle"),desc=document.getElementById("riftMatchDescription");
+    const countEl=document.getElementById("riftMatchCount"),statusEl=document.getElementById("riftMatchStatus");
+    const list=document.getElementById("riftMatchPlayers");
+    if(title)title.textContent=status==="in_progress"?"SALA PRONTA!":"BUSCANDO COMPETIDORES";
+    if(desc)desc.textContent=status==="in_progress"?"A arena está pronta. Prepare-se para disputar o núcleo!":"Você entrou na fila automática. A sala começa com 5 jogadores e pode reunir até 10.";
+    if(countEl)countEl.textContent=count+" / 10 JOGADORES"+(count<5?" • FALTAM "+(5-count):"");
+    if(statusEl)statusEl.textContent=status==="in_progress"?"PARTIDA INICIANDO...":"Aguardando jogadores. Não feche esta tela.";
+    if(list)list.innerHTML=players.map(p=>'<div class="riftMatchPlayer">'+(p.character_class==="mage"?"🧙‍♀️":"⚔️")+" "+String(p.display_name||"Aventureiro").replace(/[<>&"]/g,"")+"</div>").join("");
+    riftMatchOverlay.classList.toggle("active",status!=="in_progress");
+    if(playButton){playButton.disabled=status==="waiting";playButton.textContent=status==="waiting"?"AGUARDANDO SALA...":"JOGAR AGORA";}
+  }
+  function riftMergePlayer(p){
+    const st=window.caosOnlineState;if(!st||!p||!p.player_id)return;
+    st.players=st.players||[];const i=st.players.findIndex(x=>x.player_id===p.player_id);
+    if(i>=0)st.players[i]={...st.players[i],...p};else st.players.push(p);
+  }
+  async function riftBroadcast(event,payload){
+    if(!riftRoomChannel)return false;
+    try{const result=await riftRoomChannel.send({type:"broadcast",event,payload});return result==="ok"||result?.status==="ok";}catch(e){return false;}
+  }
+  async function riftConnectChannel(roomId){
+    if(!window.supabase?.createClient||!playerAuthToken)return;
+    try{
+      if(!riftClient)riftClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:30}}});
+      await riftClient.realtime.setAuth(playerAuthToken);
+      if(riftRoomChannel)await riftClient.removeChannel(riftRoomChannel);
+      riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false},presence:{key:playerId}}});
+      riftRoomChannel.on("broadcast",{event:"position"},({payload})=>riftMergePlayer(payload));
+      riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState)window.caosOnlineState.core_holder_player_id=payload?.holder||null;});
+      riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out)message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";});
+      riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(window.caosOnlineState&&payload?.status==="finished"){window.caosOnlineState.status="finished";window.caosOnlineState.winner_player_id=payload.winner;if(payload.winner!==playerId&&!gameOver&&!victory)endGame(false);}});
+      riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")riftBroadcast("presence",{player_id:playerId,display_name:displayName});});
+    }catch(e){console.warn("Realtime indisponível; usando sincronização de segurança:",e.message);}
+  }
+  async function riftRefreshRoom(){
+    if(!riftRoomId||!playerAuthToken)return;
+    try{
+      const response=await callSecurity("room_state",{room_id:riftRoomId});
+      const next=response.state;if(!next)return;
+      const previous=window.caosOnlineState;
+      const localBefore=(previous?.players||[]).find(p=>p.player_id===playerId);
+      window.caosOnlineState={...next,active:next.status==="in_progress",local_player_id:playerId};
+      riftShowQueue(null,next);
+      const localNow=(next.players||[]).find(p=>p.player_id===playerId);
+      if(riftOnlineLaunched&&localBefore&&localNow&&Number(localBefore.hp)<100&&Number(localNow.hp)===100&&Number.isFinite(Number(localNow.x))){player.x=Number(localNow.x);player.y=Number(localNow.y);}
+      if(next.status==="in_progress"&&!riftOnlineLaunched)await riftPrepareOnlineMatch(next);
+      if(next.status==="finished"&&next.winner_player_id&&next.winner_player_id!==playerId&&!gameOver&&!victory)endGame(false);
+    }catch(e){console.warn("Falha ao sincronizar sala:",e.message);const statusEl=document.getElementById("riftMatchStatus");if(statusEl)statusEl.textContent="Reconectando à sala...";}
+  }
+  function riftFindSpawn(slot){
+    const base={x:player.x,y:player.y};
+    for(let ring=0;ring<4;ring++)for(let step=0;step<12;step++){
+      const angle=(slot/10)*Math.PI*2+step*.19,radius=34+ring*20;
+      const x=base.x+Math.cos(angle)*radius,y=base.y+Math.sin(angle)*radius;
+      if(canMoveTo(x,y))return{x,y};
+    }
+    return base;
+  }
+  async function riftPrepareOnlineMatch(state){
+    if(riftOnlineLaunched)return;
+    riftOnlineLaunched=true;
+    window.caosOnlineMapSeed=Number(state.map_seed)||1;
+    window.caosOnlineState.active=true;
+    restartGame();
+    if(state.core_x!=null&&state.exit_x!=null){
+      core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);
+    }else{
+      await callSecurity("room_set_map",{room_id:riftRoomId,core_x:core.x,core_y:core.y,exit_x:exit.x,exit_y:exit.y}).catch(e=>console.warn(e));
+      const fresh=await callSecurity("room_state",{room_id:riftRoomId}).catch(()=>null);
+      if(fresh?.state){
+        state=fresh.state;window.caosOnlineState={...state,active:true,local_player_id:playerId};
+        if(state.core_x!=null){core.x=Number(state.core_x);core.y=Number(state.core_y);exit.x=Number(state.exit_x);exit.y=Number(state.exit_y);}
+      }
+    }
+    const local=(state.players||[]).find(p=>p.player_id===playerId);
+    const spawn=riftFindSpawn(Number(local?.slot)||0);player.x=spawn.x;player.y=spawn.y;
+    await callSecurity("room_position",{room_id:riftRoomId,x:player.x,y:player.y}).catch(e=>console.warn("Posição inicial:",e.message));
+    await riftBroadcast("position",{player_id:playerId,x:player.x,y:player.y,display_name:displayName,character_class:caosPlayerClass,hp:100});
+    if(playButton){playButton.disabled=false;playButton.textContent="JOGAR AGORA";}
+    riftMatchOverlay?.classList.remove("active");
+    message.textContent="⚔️ SALA ONLINE! "+(state.players||[]).length+" JOGADORES. PEGUE O NÚCLEO E ESCAPE!";
+    await enterGame();
+  }
+  async function joinCompetitiveQueue(){
+    try{
+      const joined=await callSecurity("room_join",{character_class:caosPlayerClass});
+      riftRoomId=joined.room_id;window.caosPlayerName=displayName;
+      if(!riftRoomId)throw new Error("O servidor não retornou uma sala.");
+      window.caosOnlineState={...joined,active:joined.status==="in_progress",local_player_id:playerId};
+      riftShowQueue(joined,joined);
+      await riftConnectChannel(riftRoomId);
+      await riftRefreshRoom();
+      if(riftRoomPoll)clearInterval(riftRoomPoll);
+      if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
+      riftRoomPoll=setInterval(riftRefreshRoom,1000);
+      riftQueueHeartbeat=setInterval(async()=>{
+        try{
+          const j=await callSecurity("room_join",{character_class:caosPlayerClass});
+          if(j.room_id!==riftRoomId){riftRoomId=j.room_id;await riftConnectChannel(riftRoomId);}
+          riftShowQueue(j,window.caosOnlineState||j);
+        }catch(e){}
+      },7000);
+      return true;
+    }catch(e){
+      console.warn("Matchmaking indisponível:",e.message);
+      const statusEl=document.getElementById("riftMatchStatus");
+      if(statusEl)statusEl.textContent="Não foi possível entrar na fila online: "+e.message;
+      riftMatchOverlay?.classList.add("active");return false;
+    }
+  }
+  window.caosOnlineApi={
+    position:(x,y)=>callSecurity("room_position",{room_id:riftRoomId,x,y}),
+    claimCore:()=>callSecurity("room_claim_core",{room_id:riftRoomId}),
+    tryWin:()=>callSecurity("room_try_win",{room_id:riftRoomId}),
+    attack:(target)=>callSecurity("room_attack",{room_id:riftRoomId,target_player_id:target}),
+    broadcast:riftBroadcast,refresh:riftRefreshRoom,
+    leave:()=>riftRoomId?callSecurity("room_leave",{room_id:riftRoomId}):Promise.resolve({ok:true})
+  };
+  window.caosOnlineAttack=async function(){
+    const state=window.caosOnlineState;if(!state?.active||!window.caosOnlineApi)return;
+    const mage=caosPlayerClass==="mage",range=mage?210:66;
+    let target=null,nearest=range;
+    for(const p of (state.players||[])){
+      if(p.player_id===playerId||p.status!=="active"||!Number.isFinite(Number(p.x)))continue;
+      const d=distance(player.x,player.y,Number(p.x),Number(p.y));
+      if(d<=nearest){nearest=d;target=p;}
+    }
+    player.attackCooldown=mage?48:28;player.attackAnimation=12;playSound("attack");
+    if(!target){message.textContent="NENHUM RIVAL NO ALCANCE!";return;}
+    const dx=Number(target.x)-player.x,dy=Number(target.y)-player.y,len=Math.hypot(dx,dy)||1;
+    player.facingX=dx/len;player.facingY=dy/len;
+    createParticles(player.x+player.facingX*22,player.y+player.facingY*22,mage?"#c084fc":"#facc15",12);
+    try{
+      const result=await window.caosOnlineApi.attack(target.player_id);
+      if(result?.ok){
+        message.textContent=result.knocked_out?"RIVAL DERRUBADO! O NÚCLEO FOI SOLTO SE ELE ESTAVA COM ELE.":"RIVAL ATINGIDO! VIDA: "+result.target_hp+"/100";
+        playSound("hit");
+        await riftBroadcast("attack",{attacker:playerId,target:target.player_id,knocked_out:!!result.knocked_out});
+        await riftRefreshRoom();
+      }else message.textContent=result?.reason==="cooldown"?"AGUARDE PARA ATACAR NOVAMENTE.":"O RIVAL SAIU DO ALCANCE.";
+    }catch(e){message.textContent="FALHA AO REGISTRAR ATAQUE. TENTE NOVAMENTE.";}
+  };
+  window.caosOnlineRestart=async function(){
+    if(riftRoomPoll)clearInterval(riftRoomPoll);
+    if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
+    if(riftRoomChannel&&riftClient){await riftClient.removeChannel(riftRoomChannel).catch(()=>{});riftRoomChannel=null;}
+    riftRoomId="";window.caosOnlineState=null;window.caosOnlineMapSeed=null;riftOnlineLaunched=false;
+    document.body.classList.remove("game-mode");lobbyWaiting=true;
+    await startSecureMatch();await joinCompetitiveQueue();
+  };
+  document.getElementById("riftCancelQueue")?.addEventListener("click",async()=>{
+    await window.caosOnlineApi.leave().catch(()=>{});
+    if(riftRoomPoll)clearInterval(riftRoomPoll);
+    if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
+    riftMatchOverlay?.classList.remove("active");
+    if(playButton){playButton.disabled=false;playButton.textContent="JOGAR SOLO";}
+    window.caosOnlineState=null;riftOnlineLaunched=false;
+    message.textContent="Você saiu da fila online. Toque em JOGAR para continuar no modo solo.";
+  });
+  window.addEventListener("pagehide",()=>{if(riftRoomId)callSecurity("room_leave",{room_id:riftRoomId}).catch(()=>{});});
   window.caosPurchaseUpgrade=async function(type){
     const feedback=document.getElementById("equipmentFeedback");
     const say=(text)=>{if(feedback)feedback.textContent=text;if(message)message.textContent=text;};
@@ -3413,7 +3582,7 @@ caosSetupSkills();
       nicknameGate.classList.remove("active");
       if(authReady){
         const registered=await savePlayerRecord();
-        if(registered){await heartbeat();await syncProfileFromServer();refreshStats();await startSecureMatch()}
+        if(registered){await heartbeat();await syncProfileFromServer();refreshStats();await startSecureMatch();await joinCompetitiveQueue()}
         else {message.textContent="NÃO FOI POSSÍVEL VINCULAR SEU PERFIL. Atualize a página e tente novamente.";}
       }else {nicknameFeedback.textContent="Modo offline: autenticação não disponível. O ranking e a presença online não serão atualizados.";message.textContent="MODO OFFLINE: ranking protegido aguardando autenticação.";}
     }else{
