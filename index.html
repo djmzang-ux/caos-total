@@ -1099,6 +1099,7 @@ let decorations=[];
 let routePoints=[];
 let branchPaths=[];
 let mapTreasures=[];
+let mapLandmarks=[];
 let mapLayout=null;
 let environmentParticles=[];
 let environmentWind=0;
@@ -1208,6 +1209,7 @@ function generateMap(){
   routePoints=[{x:player.x,y:player.y}];
   branchPaths=[];
   mapTreasures=[];
+  mapLandmarks=[];
 
   // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
   function addWindingLeg(from,to,amplitude,steps){
@@ -1294,6 +1296,23 @@ function generateMap(){
     for(const t of trees){if(distance(x,y,t.x,t.y)<28){blocked=true;break}}
     if(blocked)continue;
     rocks.push({x,y,s:size});
+  }
+  // Marcos visuais únicos dão identidade a cada mapa sem bloquear caminhos ou controles.
+  const landmarkTypes=mapLayout.style==="ruins"?["obelisk","altar","obelisk","crystal"]:(
+    biome.decoration==="lava"?["ember","obelisk","crystal","ember"]:
+    biome.decoration==="snow"?["ice","obelisk","ice","crystal"]:
+    biome.decoration==="cactus"?["obelisk","fossil","crystal","fossil"]:
+    ["crystal","altar","obelisk","crystal"]
+  );
+  let landmarkAttempts=0;
+  while(mapLandmarks.length<4&&landmarkAttempts<500){
+    landmarkAttempts++;
+    const x=random(55,W-55),y=random(80,H-55);
+    if(Math.abs(y-riverY(x))<72||distanceFromRoute(x,y)<72)continue;
+    if(distance(x,y,bridge.x,bridgeY)<115||distance(x,y,core.x,core.y)<85||distance(x,y,exit.x,exit.y)<90||distance(x,y,player.x,player.y)<105)continue;
+    if(trees.some(t=>distance(x,y,t.x,t.y)<48)||rocks.some(r=>distance(x,y,r.x,r.y)<38))continue;
+    if(mapLandmarks.some(p=>distance(x,y,p.x,p.y)<105))continue;
+    mapLandmarks.push({x,y,type:landmarkTypes[mapLandmarks.length%landmarkTypes.length],phase:random(0,Math.PI*2)});
   }
   for(let i=0;i<78;i++){
     decorations.push({x:random(10,W-10),y:random(10,H-10),size:random(2,5),angle:random(0,Math.PI*2),color:Math.random()>0.5?biome.ground2:biome.ground3});
@@ -1723,7 +1742,16 @@ function drawMonster(monster){
   if(!monster.alive||monster.teleporting)return;
   let alpha=1;if(specialEvent==="blizzard"){const d=distance(player.x,player.y,monster.x,monster.y);if(d>150)alpha=.16;else if(d>95)alpha=.5}
   const x=monster.x,y=monster.y,r=monster.r,flash=monster.hitFlash>0;
-  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle="#020807aa";ctx.beginPath();ctx.ellipse(x+3,y+r*.65,r*1.15,6,.1,0,Math.PI*2);ctx.fill();
+  ctx.save();
+  if(monster.name==="BRUTAMONTE"&&monster.chargeWindup>0){
+    const dx=monster.chargeDirX||0,dy=monster.chargeDirY||0;
+    ctx.strokeStyle="#fb923c";ctx.fillStyle="#fb923c22";ctx.lineWidth=4;
+    ctx.globalAlpha=.35+.45*Math.sin((monster.chargeWindup||0)*.22);
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx*92,y+dy*92);ctx.stroke();
+    ctx.beginPath();ctx.arc(x+dx*92,y+dy*92,13,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  if(monster.name==="BRUTAMONTE"&&monster.chargeFrames>0){ctx.shadowColor="#fb923c";ctx.shadowBlur=17;ctx.strokeStyle="#fdba74";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+7,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}ctx.globalAlpha=alpha;ctx.fillStyle="#020807aa";ctx.beginPath();ctx.ellipse(x+3,y+r*.65,r*1.15,6,.1,0,Math.PI*2);ctx.fill();
   const body=ctx.createRadialGradient(x-r*.35,y-r*.65,2,x,y,r*1.4);
   if(monster.name==="BRUTAMONTE"){body.addColorStop(0,flash?"#fff":"#c08b55");body.addColorStop(.55,flash?"#fff":"#80502f");body.addColorStop(1,"#2d211b")}
   else if(monster.kind==="saltador"){body.addColorStop(0,flash?"#fff":"#d6a0ef");body.addColorStop(.55,flash?"#fff":"#873ab0");body.addColorStop(1,"#29143c")}
@@ -1916,7 +1944,32 @@ function moveMonster(monster){
     monster.x+=Math.sin((gameTime+monster.patrolOffset)/40)*0.35;
     monster.y+=Math.cos((gameTime+monster.patrolOffset)/45)*0.35;return;
   }
-  const dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy);
+  const dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy)||1;
+  // O Brutamonte anuncia a investida antes de avançar: desafio legível, com tempo para esquivar.
+  if(monster.name==="BRUTAMONTE"){
+    if(monster.chargeCooldown===undefined)monster.chargeCooldown=150+Math.floor(Math.random()*70);
+    if(monster.chargeFrames>0){
+      monster.chargeFrames--;
+      const speed=2.65*caosDifficultyMultiplier();
+      const nx=monster.x+monster.chargeDirX*speed,ny=monster.y+monster.chargeDirY*speed,b=bridgeBounds();
+      const onBridge=nx>=b.left&&nx<=b.right&&ny>=b.top&&ny<=b.bottom;
+      if(Math.abs(ny-riverY(nx))>34||onBridge){monster.x=nx;monster.y=ny}
+      if(distance(player.x,player.y,monster.x,monster.y)<player.r+monster.r+3)endGame(false);
+      return;
+    }
+    if(monster.chargeWindup>0){
+      monster.chargeWindup--;
+      if(monster.chargeWindup===0){monster.chargeFrames=22;message.textContent="⚠ BRUTAMONTE AVANÇOU! DESVIE!";playSound("warning")}
+      return;
+    }
+    monster.chargeCooldown--;
+    if(monster.chargeCooldown<=0&&d<300){
+      monster.chargeDirX=dx/d;monster.chargeDirY=dy/d;
+      monster.chargeWindup=42;monster.chargeCooldown=270;
+      message.textContent="⚠ O BRUTAMONTE ESTÁ PREPARANDO UMA INVESTIDA!";
+      playSound("warning");return;
+    }
+  }
   if(d>0){
     const difficultySpeed=caosDifficultyMultiplier();
     const nx=monster.x+dx/d*monster.speed*difficultySpeed,ny=monster.y+dy/d*monster.speed*difficultySpeed,b=bridgeBounds();
@@ -2062,6 +2115,38 @@ function drawEventStatus(){
   ctx.font="bold 12px Arial";ctx.fillStyle="white";ctx.fillText("DURAÇÃO: "+Math.ceil(specialEventTimer/60)+"s",W/2,46);ctx.restore();
 }
 
+function drawMapLandmarks(){
+  const t=typeof frame!=="undefined"?frame:0;
+  for(const p of mapLandmarks){
+    const pulse=.72+.28*Math.sin(t*.045+p.phase);
+    ctx.save();ctx.translate(p.x,p.y);
+    ctx.fillStyle="#07110d66";ctx.beginPath();ctx.ellipse(3,17,25,9,0,0,Math.PI*2);ctx.fill();
+    if(p.type==="crystal"||p.type==="ice"){
+      const c=p.type==="ice"?"#bae6fd":"#67e8f9";
+      ctx.shadowColor=c;ctx.shadowBlur=13*pulse;ctx.fillStyle=p.type==="ice"?"#dbeafe":"#0e7490";
+      ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(13,-5);ctx.lineTo(8,17);ctx.lineTo(-9,17);ctx.lineTo(-14,-5);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffffff99";ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(2,5);ctx.lineTo(-8,12);ctx.lineTo(-10,-5);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();
+    }else if(p.type==="altar"){
+      ctx.fillStyle="#51443a";ctx.fillRect(-20,-8,40,22);ctx.fillStyle="#a78bfa";ctx.shadowColor="#a78bfa";ctx.shadowBlur=12*pulse;
+      ctx.beginPath();ctx.arc(0,-11,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e9d5ff";ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#c4b5fd";ctx.fillRect(-14,12,28,4);
+    }else if(p.type==="ember"){
+      ctx.fillStyle="#30231f";ctx.beginPath();ctx.moveTo(-20,12);ctx.lineTo(-14,-10);ctx.lineTo(-3,-17);ctx.lineTo(4,-7);ctx.lineTo(15,-15);ctx.lineTo(21,12);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#fb923c";ctx.shadowColor="#f97316";ctx.shadowBlur=14*pulse;ctx.beginPath();ctx.moveTo(0,8);ctx.quadraticCurveTo(-13,-8,0,-20);ctx.quadraticCurveTo(15,-5,0,8);ctx.fill();
+    }else if(p.type==="fossil"){
+      ctx.strokeStyle="#d6c49a";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
+      ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-17,-4);ctx.lineTo(17,4);ctx.moveTo(-10,-14);ctx.lineTo(10,14);ctx.stroke();
+      ctx.fillStyle="#a58b61";ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.fillStyle="#37443b";ctx.beginPath();ctx.moveTo(-17,14);ctx.lineTo(-13,-17);ctx.lineTo(-4,-27);ctx.lineTo(5,-18);ctx.lineTo(16,14);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#a3e635";ctx.lineWidth=2;ctx.shadowColor="#a3e635";ctx.shadowBlur=10*pulse;ctx.stroke();
+      ctx.fillStyle="#d9f99d";ctx.fillRect(-2,-14,4,17);ctx.fillRect(-7,-7,14,3);
+    }
+    ctx.restore();
+  }
+}
+
 function drawMapTreasures(){
   for(const chest of mapTreasures){
     if(chest.claimed)continue;
@@ -2130,7 +2215,7 @@ function drawVisualPolish(){
 }
 
 function draw(){
-  drawBackground();drawTrees();drawRocks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
