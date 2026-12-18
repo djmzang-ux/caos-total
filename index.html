@@ -2372,7 +2372,7 @@ function updateOnlineGame(){
   gameTime++;if(player.attackCooldown>0)player.attackCooldown--;if(player.attackAnimation>0)player.attackAnimation--;
   movePlayer();
   const now=performance.now();
-  if(window.caosOnlineApi&&now-onlineLastPosition>280){onlineLastPosition=now;window.caosOnlineApi.position(player.x,player.y).catch(()=>{});}
+  if(window.caosOnlineApi&&now-onlineLastPosition>400){onlineLastPosition=now;window.caosOnlineApi.position(player.x,player.y).catch(()=>{});}
   if(window.caosOnlineApi&&now-onlineLastBroadcast>90){onlineLastBroadcast=now;window.caosOnlineApi.broadcast("position",{player_id:state.local_player_id,x:player.x,y:player.y,facingX:player.facingX,facingY:player.facingY,character_class:window.caosPlayerClass||"warrior",display_name:window.caosPlayerName||"JOGADOR",hp:100}).catch(()=>{});}
   const holder=state.core_holder_player_id;coreCollected=!!holder;window.caosCoreCollected=!!holder;
   if(!holder&&distance(player.x,player.y,core.x,core.y)<player.r+core.r+8&&now-onlineLastClaim>850){
@@ -3232,7 +3232,7 @@ caosSetupSkills();
       await riftRefreshRoom();
       if(riftRoomPoll)clearInterval(riftRoomPoll);
       if(riftQueueHeartbeat)clearInterval(riftQueueHeartbeat);
-      riftRoomPoll=setInterval(riftRefreshRoom,1000);
+      riftRoomPoll=setInterval(riftRefreshRoom,1200);
       riftQueueHeartbeat=setInterval(async()=>{
         try{
           const j=await callSecurity("room_join",{character_class:caosPlayerClass});
