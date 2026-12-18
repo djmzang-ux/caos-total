@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>CHAOS RIFT</title>
 <style>
+#riftMatchmaking{display:none;position:fixed;inset:0;z-index:12000;align-items:center;justify-content:center;padding:18px;background:#020617ef;backdrop-filter:blur(8px)}
+#riftMatchmaking.active{display:flex}
+#riftMatchCard{width:min(100%,430px);padding:22px 18px;border:1px solid #67e8f9;border-radius:20px;background:radial-gradient(circle at 50% 0%,#164e63,#101b31 70%);box-shadow:0 18px 60px #000c;text-align:center;color:#f8fafc}
+#riftMatchCard h2{margin:0 0 8px;color:#a5f3fc;font-size:22px;letter-spacing:1px}
+#riftMatchCard p{color:#cbd5e1;font-size:13px;line-height:1.45}
+#riftMatchCount{font-size:27px;font-weight:1000;color:#facc15;margin:12px 0}
+#riftMatchPlayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;text-align:left}
+.riftMatchPlayer{padding:8px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff0c;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#riftCancelQueue{margin-top:10px;padding:10px 18px;border:1px solid #94a3b8;border-radius:10px;background:#1e293b;color:#e2e8f0;font-weight:800;touch-action:manipulation}
+#playButton:disabled{opacity:.65;filter:saturate(.7)}
+</style>
 html{width:100%;min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100%;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -627,6 +638,8 @@ button{touch-action: manipulation}
 </section>
 <div id="message">Recupere o nucleo, ataque os monstros e alcance a saida!</div></main>
 
+<div id="riftMatchmaking" role="dialog" aria-modal="true" aria-labelledby="riftMatchTitle"><div id="riftMatchCard"><div style="font-size:34px">⚔️</div><h2 id="riftMatchTitle">BUSCANDO COMPETIDORES</h2><p id="riftMatchDescription">Você será colocado automaticamente em uma sala. A partida começa quando houver pelo menos 5 jogadores.</p><div id="riftMatchCount">1 / 5 JOGADORES</div><div id="riftMatchPlayers"></div><p id="riftMatchStatus">Conectando ao servidor...</p><button id="riftCancelQueue" type="button">SAIR DA FILA</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
@@ -843,6 +856,8 @@ let victory=false;
 let coreCollected=false;
 let gameTime=0;
 window.caosNicknameReady=false;
+window.caosOnlineState=null;
+window.caosOnlineMapSeed=null;
 let meteorTimer=0;
 let meteors=[];
 let particles=[];
@@ -1835,7 +1850,7 @@ function drawMonster(monster){
 }
 
 function drawCore(){
-  if(coreCollected)return;
+  if(coreCollected||(window.caosOnlineState&&window.caosOnlineState.active&&window.caosOnlineState.core_holder_player_id))return;
   ctx.fillStyle="#ffdb32";ctx.shadowColor="#fff000";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(core.x,core.y,core.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
 }
 function drawExit(){
@@ -1898,6 +1913,7 @@ function registerCombatCombo(){
 }
 function attack(){
   if(gameOver||victory||player.attackCooldown>0)return;
+  if(window.caosOnlineState&&window.caosOnlineState.active&&window.caosOnlineAttack){window.caosOnlineAttack();return;}
   if(caosPlayerClass==="mage"){
     let target=null,nearest=230;
     for(const monster of monsters){if(!monster.alive||monster.teleporting)continue;const d=distance(player.x,player.y,monster.x,monster.y);if(d<nearest){nearest=d;target=monster;}}
@@ -2125,6 +2141,7 @@ function endGame(won){
 let restartBusy=false;
 let restartStage="inicialização";
 function restartGame(){
+  if(window.caosOnlineState&&window.caosOnlineState.status==="finished"&&window.caosOnlineRestart){window.caosOnlineRestart();return;}
   if(restartBusy)return;
   restartBusy=true;
   restartStage="limpeza dos controles";
@@ -2313,15 +2330,63 @@ function drawVisualPolish(){
 
 function draw(){
   drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapShrine();drawMapTraveler();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
-  for(const monster of monsters)drawMonster(monster);
-  drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
-  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
+  if(!(window.caosOnlineState&&window.caosOnlineState.active))for(const monster of monsters)drawMonster(monster);
+  drawMagicProjectiles();drawPlayer();if(window.caosDrawOnlinePlayers)window.caosDrawOnlinePlayers();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
+  const onlineHolder=window.caosOnlineState&&window.caosOnlineState.active?window.caosOnlineState.core_holder_player_id:null;
+  const holderName=onlineHolder?(window.caosOnlineState.players||[]).find(p=>p.player_id===onlineHolder)?.display_name||"JOGADOR":"PENDENTE";
+  ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(window.caosOnlineState&&window.caosOnlineState.active?(onlineHolder?"NUCLEO: "+holderName:"NUCLEO: LIVRE"):(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE"),15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
   ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
   ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);
   drawScoreHUD();drawFinalResult();
 }
+
+
+function drawOnlinePlayers(){
+  const state=window.caosOnlineState;if(!state||!state.active)return;
+  const holder=state.core_holder_player_id;
+  for(const p of (state.players||[])){
+    if(p.player_id===state.local_player_id||p.status==="disconnected"||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))continue;
+    const x=Number(p.x),y=Number(p.y),mage=p.character_class==="mage";
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle="#020617aa";ctx.beginPath();ctx.ellipse(2,15,16,6,0,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor=mage?"#c084fc":"#38bdf8";ctx.shadowBlur=12;
+    ctx.fillStyle=mage?"#6d28d9":"#1d4ed8";ctx.beginPath();ctx.ellipse(0,2,12,15,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=mage?"#f5d0fe":"#f2c6a5";ctx.beginPath();ctx.arc(0,-12,7,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=mage?"#e9d5ff":"#bfdbfe";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,2,13,0,Math.PI*2);ctx.stroke();
+    ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(String(p.display_name||"JOGADOR").slice(0,16),0,31);
+    ctx.fillStyle="#111827";ctx.fillRect(-14,35,28,4);ctx.fillStyle="#4ade80";ctx.fillRect(-14,35,28*Math.max(0,Math.min(1,(Number(p.hp)||100)/100)),4);
+    if(holder===p.player_id){ctx.shadowColor="#facc15";ctx.shadowBlur=18;ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(-9,-62);ctx.lineTo(9,-62);ctx.closePath();ctx.fill();ctx.fillStyle="#fff7cc";ctx.font="bold 9px Arial";ctx.fillText("NÚCLEO",0,-67);}
+    ctx.restore();
+  }
+  if(holder===state.local_player_id){ctx.save();ctx.translate(player.x,player.y);ctx.shadowColor="#facc15";ctx.shadowBlur=20;ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(0,-39);ctx.lineTo(-10,-55);ctx.lineTo(10,-55);ctx.closePath();ctx.fill();ctx.fillStyle="#fff7cc";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("VOCÊ ESTÁ COM O NÚCLEO",0,-61);ctx.restore();}
+}
+window.caosDrawOnlinePlayers=drawOnlinePlayers;
+let onlineLastPosition=0,onlineLastBroadcast=0,onlineLastClaim=0,onlineLastWin=0;
+function updateOnlineGame(){
+  const state=window.caosOnlineState;if(!state||!state.active||state.status!=="in_progress"||gameOver||victory)return;
+  gameTime++;if(player.attackCooldown>0)player.attackCooldown--;if(player.attackAnimation>0)player.attackAnimation--;
+  movePlayer();
+  const now=performance.now();
+  if(window.caosOnlineApi&&now-onlineLastPosition>280){onlineLastPosition=now;window.caosOnlineApi.position(player.x,player.y).catch(()=>{});}
+  if(window.caosOnlineApi&&now-onlineLastBroadcast>90){onlineLastBroadcast=now;window.caosOnlineApi.broadcast("position",{player_id:state.local_player_id,x:player.x,y:player.y,facingX:player.facingX,facingY:player.facingY,character_class:window.caosPlayerClass||"warrior",display_name:window.caosPlayerName||"JOGADOR",hp:100}).catch(()=>{});}
+  const holder=state.core_holder_player_id;coreCollected=!!holder;window.caosCoreCollected=!!holder;
+  if(!holder&&distance(player.x,player.y,core.x,core.y)<player.r+core.r+8&&now-onlineLastClaim>850){
+    onlineLastClaim=now;
+    window.caosOnlineApi.claimCore().then(result=>{
+      if(result&&result.ok){state.core_holder_player_id=state.local_player_id;coreCollected=true;window.caosCoreCollected=true;message.textContent="⚠️ VOCÊ PEGOU O NÚCLEO! TODOS AGORA SABEM ONDE VOCÊ ESTÁ!";playSound("core");window.caosOnlineApi.broadcast("core",{holder:state.local_player_id}).catch(()=>{});}
+      else if(result&&result.reason==="core_taken")state.core_holder_player_id=result.holder||state.core_holder_player_id;
+    }).catch(()=>{});
+  }
+  if(holder===state.local_player_id&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r+8&&now-onlineLastWin>900){
+    onlineLastWin=now;
+    window.caosOnlineApi.tryWin().then(result=>{
+      if(result&&result.ok){state.status="finished";state.winner_player_id=state.local_player_id;message.textContent="VOCÊ ESCAPOU COM O NÚCLEO!";endGame(true);window.caosOnlineApi.broadcast("room",{status:"finished",winner:state.local_player_id}).catch(()=>{});}
+    }).catch(()=>{});
+  }
+}
+window.caosUpdateOnlineGame=updateOnlineGame;
 
 function loop(){if(!lobbyWaiting){updateGame();draw()}requestAnimationFrame(loop)}
 
@@ -2807,6 +2872,11 @@ function caosDrawClimate(){
 // Reposiciona os objetivos em cada mapa mantendo o núcleo antes do rio e a saída depois da ponte.
 const caosOriginalGenerateMap=generateMap;
 generateMap=function(){
+  if(window.caosOnlineMapSeed!==null&&window.caosOnlineMapSeed!==undefined){
+    const originalRandom=Math.random;let seed=(Number(window.caosOnlineMapSeed)>>>0)||1;
+    Math.random=function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    try{return caosOriginalGenerateMap.apply(this,arguments);}finally{Math.random=originalRandom;}
+  }
   if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
   caosOriginalGenerateMap();
   caosCreateMission();
@@ -3406,6 +3476,7 @@ function selectLobbyClass(chosen){
 }
 function updateOrientationHint(){const hint=document.getElementById("orientationHint");if(hint)hint.style.display=window.innerWidth>window.innerHeight?"none":"flex"}
 async function enterGame(){
+ if(window.caosOnlineState&&window.caosOnlineState.status==="waiting"){message.textContent="AGUARDE A SALA FICAR PRONTA. A PARTIDA COMEÇA AUTOMATICAMENTE.";return;}
  lobbyWaiting=false;document.body.classList.add("game-mode");updateOrientationHint();
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}
