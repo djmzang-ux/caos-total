@@ -3152,7 +3152,7 @@ caosSetupSkills();
       if(riftRoomChannel)await riftClient.removeChannel(riftRoomChannel);
       riftRoomChannel=riftClient.channel("rift-room:"+roomId,{config:{private:true,broadcast:{ack:true,self:false}}});
       riftRoomChannel.on("broadcast",{event:"position"},({payload})=>riftMergePlayer(payload));
-      riftRoomChannel.on("broadcast",{event:"core"},({payload})=>{if(window.caosOnlineState&&payload?.actor_id&&payload.actor_id===payload.holder)window.caosOnlineState.core_holder_player_id=payload.holder;});
+      riftRoomChannel.on("broadcast",{event:"core"},()=>riftRefreshRoom());
       riftRoomChannel.on("broadcast",{event:"attack"},({payload})=>{if(payload?.target===playerId&&payload.knocked_out){message.textContent="VOCÊ FOI DERRUBADO! O NÚCLEO PODE TER SIDO SOLTO.";riftRefreshRoom();}});
       riftRoomChannel.on("broadcast",{event:"room"},({payload})=>{if(payload?.status==="finished")riftRefreshRoom();});
       riftRoomChannel.subscribe(status=>{if(status==="SUBSCRIBED")console.info("Conectado à sala privada do Rift.");});
