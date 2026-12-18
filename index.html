@@ -407,6 +407,97 @@ body.game-mode #liveLeaderboard,body.game-mode #seasonLeaderboard{display:none!i
 @media(max-width:900px) and (orientation:landscape){#game{border-radius:9px!important;box-shadow:0 5px 22px #0007!important}#controls{background:linear-gradient(145deg,rgba(12,25,34,.94),rgba(22,39,48,.96))!important;border-color:#9fb8c5!important}}
 @media(prefers-reduced-motion:reduce){#controls button{transition:none}}
 
+
+
+/* RESPONSIVIDADE UNIVERSAL — celulares pequenos, grandes, tablets e telas com recorte */
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
+html{min-height:100%;min-height:100dvh}
+body{min-width:0;overscroll-behavior:none}
+#gameArea,#gameScreen{min-width:0;min-height:0}
+#game{aspect-ratio:16/9!important;width:100%;height:auto;max-width:100%;object-fit:contain}
+button{touch-action: manipulation}
+#joystick,#controls button{touch-action:none;-webkit-user-select:none;user-select:none}
+@supports(height:100dvh){
+ body.game-mode #gameScreen{height:100dvh}
+}
+
+/* Partida horizontal: campo central e controles nas laterais, sem cobrir o mapa. */
+@media (orientation:landscape) and (max-width:1100px){
+ body.game-mode{position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;overflow:hidden;padding:0;touch-action:none}
+ body.game-mode #gameScreen{position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;overflow:hidden}
+ body.game-mode #gameArea{
+   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+   width:100vw;height:100dvh;max-width:none;margin:0;padding:0;overflow:hidden
+ }
+ body.game-mode #game{
+   display:block;width:min(calc(100vw - 172px - var(--safe-left) - var(--safe-right)),calc((100dvh - 12px)*16/9));
+   height:auto;max-width:none;max-height:calc(100dvh - 12px);aspect-ratio:16/9;
+   object-fit:contain;margin:auto;border:1px solid rgba(170,205,180,.45);border-radius:8px
+ }
+ body.game-mode #controls{
+   position:fixed;inset:0;left:0;bottom:auto;transform:none;z-index:1000;
+   display:block;width:100vw;height:100dvh;max-width:none;margin:0;padding:0;
+   border:0;border-radius:0;background:transparent;box-shadow:none;
+   pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none
+ }
+ body.game-mode #joystick{
+   position:absolute;left:calc(9px + var(--safe-left));bottom:calc(10px + var(--safe-bottom));
+   width:clamp(66px,17svh,104px);height:clamp(66px,17svh,104px);
+   min-width:0;min-height:0;margin:0;pointer-events:auto
+ }
+ body.game-mode #joystickKnob{width:42%;height:42%}
+ body.game-mode #controls button{
+   position:absolute;right:calc(9px + var(--safe-right));width:clamp(48px,12svh,68px);
+   height:clamp(48px,12svh,68px);min-height:0;padding:3px;border-radius:50%;
+   font-size:clamp(8px,2.1svh,12px);line-height:1.05;white-space:normal;
+   pointer-events:auto;display:flex;align-items:center;justify-content:center
+ }
+ body.game-mode #action{right:calc(9px + var(--safe-right));bottom:calc(10px + var(--safe-bottom));left:auto;top:auto;grid-column:auto;grid-row:auto}
+ body.game-mode #skillDash{right:calc(9px + var(--safe-right));bottom:calc(78px + var(--safe-bottom));left:auto;top:auto;grid-column:auto;grid-row:auto}
+ body.game-mode #skillShield{right:calc(78px + var(--safe-right));bottom:calc(10px + var(--safe-bottom));left:auto;top:auto;grid-column:auto;grid-row:auto}
+ body.game-mode #skillBurst{display:flex;right:calc(78px + var(--safe-right));bottom:calc(78px + var(--safe-bottom));left:auto;top:auto;grid-column:auto;grid-row:auto}
+ body.game-mode #message{
+   position:fixed;top:calc(4px + var(--safe-top));left:50%;transform:translateX(-50%);
+   z-index:1001;width:min(54vw,420px);max-width:54vw;margin:0;padding:4px 7px;
+   border-radius:8px;background:rgba(7,17,29,.82);font-size:clamp(9px,2.2svh,12px);
+   line-height:1.2;pointer-events:none
+ }
+ body.game-mode #orientationHint{display:none!important}
+ body.game-mode #liveLeaderboard,body.game-mode #seasonLeaderboard{display:none}
+ body.game-mode #restartPanel{position:absolute;inset:0}
+}
+
+/* Aparelhos muito estreitos ou baixos em modo horizontal */
+@media (orientation:landscape) and (max-width:700px){
+ body.game-mode #game{width:min(calc(100vw - 142px - var(--safe-left) - var(--safe-right)),calc((100dvh - 8px)*16/9));max-height:calc(100dvh - 8px)}
+ body.game-mode #joystick{width:clamp(58px,16svh,82px);height:clamp(58px,16svh,82px);left:calc(5px + var(--safe-left));bottom:calc(6px + var(--safe-bottom))}
+ body.game-mode #controls button{width:clamp(42px,11svh,54px);height:clamp(42px,11svh,54px);right:calc(5px + var(--safe-right));font-size:clamp(7px,2svh,10px)}
+ body.game-mode #action{bottom:calc(6px + var(--safe-bottom))}
+ body.game-mode #skillDash{bottom:calc(56px + var(--safe-bottom))}
+ body.game-mode #skillShield{right:calc(56px + var(--safe-right));bottom:calc(6px + var(--safe-bottom))}
+ body.game-mode #skillBurst{right:calc(56px + var(--safe-right));bottom:calc(56px + var(--safe-bottom))}
+}
+
+/* Em retrato, mantém o mapa inteiro visível e os quatro comandos acessíveis. */
+@media (orientation:portrait) and (max-width:700px){
+ body.game-mode #gameScreen{height:100dvh}
+ body.game-mode #gameArea{height:calc(100dvh - 150px);padding:32px 0 4px}
+ body.game-mode #game{width:100%;height:auto;max-width:100vw;max-height:calc(100dvh - 170px);aspect-ratio:16/9}
+ body.game-mode #controls{bottom:calc(5px + var(--safe-bottom));width:min(100vw,520px);height:auto;inset:auto auto calc(5px + var(--safe-bottom)) 50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(72px,.85fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,clamp(38px,7.2svh,52px));gap:5px;padding:6px 8px;border:1px solid #78909f88;border-radius:14px;background:rgba(10,18,28,.94);pointer-events:auto}
+ body.game-mode #joystick{position:relative;left:auto;right:auto;top:auto;bottom:auto;grid-column:1;grid-row:1/span 2;width:clamp(68px,19vw,92px);height:clamp(68px,19vw,92px);align-self:center;justify-self:center}
+ body.game-mode #controls button{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;height:100%;min-height:36px;border-radius:13px;font-size:clamp(8px,2.7vw,11px);padding:2px;grid-column:auto;grid-row:auto}
+ body.game-mode #action{grid-column:2;grid-row:1}
+ body.game-mode #skillDash{grid-column:3;grid-row:1}
+ body.game-mode #skillShield{grid-column:2;grid-row:2}
+ body.game-mode #skillBurst{display:flex;grid-column:3;grid-row:2}
+ body.game-mode #message{top:calc(4px + var(--safe-top));width:94%;max-width:94%}
+}
+@media (max-height:360px) and (orientation:landscape){
+ body.game-mode #controls button{width:42px;height:42px}
+ body.game-mode #skillDash,body.game-mode #skillBurst{bottom:calc(52px + var(--safe-bottom))}
+ body.game-mode #skillShield,body.game-mode #skillBurst{right:calc(52px + var(--safe-right))}
+}
+
 </style>
 </head>
 <body>
