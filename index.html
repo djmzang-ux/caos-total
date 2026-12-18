@@ -213,9 +213,19 @@ button,select,input{max-width:100%}
   #game{max-height:70svh}
 }
 
+
+#tutorialButton{display:block;width:min(92%,340px);min-height:38px;margin:6px auto;padding:7px 12px;border:1px solid #93c5fd;border-radius:10px;background:#1e3a5f;color:#eff6ff;font-size:12px;font-weight:800;touch-action:manipulation}
+#tutorialOverlay{display:none;position:fixed;inset:0;z-index:99997;align-items:center;justify-content:center;padding:16px;background:#020617ef;backdrop-filter:blur(6px)}
+#tutorialOverlay.active{display:flex}
+#tutorialCard{width:min(100%,480px);max-height:min(88svh,720px);overflow:auto;padding:18px;border:1px solid #60a5fa;border-radius:17px;background:linear-gradient(145deg,#172b42,#0b1422);text-align:left;box-shadow:0 18px 55px #000b}
+#tutorialCard h2{margin:0 0 8px;color:#bfdbfe;text-align:center;font-size:21px}
+#tutorialCard p{font-size:12px;line-height:1.5;color:#e2e8f0;margin:8px 0}
+#tutorialCard h3{font-size:13px;color:#fde68a;margin:13px 0 4px}
+#tutorialClose{display:block;width:100%;min-height:44px;margin-top:14px;background:#15803d;border:1px solid #86efac;font-size:14px}
 </style>
 </head>
 <body>
+<div id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle"><div id="tutorialCard"><h2 id="tutorialTitle">📖 GUIA DE SOBREVIVÊNCIA</h2><p>Seu objetivo é recuperar o núcleo e levá-lo até a saída enquanto sobrevive aos monstros e aos eventos do mundo.</p><h3>🎮 CONTROLES</h3><p><b>Joystick:</b> mova o personagem. <b>ATAQUE:</b> use a espada com o guerreiro ou magia à distância com a feiticeira. Os controles ficam na parte inferior da tela.</p><h3>⚔️ ESCOLHA SEU PERSONAGEM</h3><p><b>Guerreiro:</b> combate corpo a corpo. <b>Feiticeira:</b> projéteis mágicos de longo alcance. Cada classe usa sua própria melhoria na Forja.</p><h3>💎 PROGRESSÃO E FORJA</h3><p>Ganhe XP, suba de nível, conquiste fragmentos e melhore seu equipamento. Confira o custo e o efeito de cada melhoria antes de comprar.</p><h3>🗺️ EXPLORAÇÃO</h3><p>Os mundos mudam entre partidas. Explore os caminhos laterais e procure baús; atravesse o rio pela ponte e fique atento aos perigos e eventos especiais.</p><h3>👹 AMEAÇAS</h3><p>Os chefões aparecem conforme sua progressão. A dificuldade aumenta com os níveis. A partir do nível 20, cuidado com O Vigia: ele avança quando você não está olhando para ele.</p><h3>🏆 DICA</h3><p>Não corra diretamente para a saída: recupere o núcleo primeiro, observe o cenário e use as melhorias para se preparar para partidas mais difíceis.</p><button id="tutorialClose" type="button">ENTENDI — VAMOS JOGAR!</button></div></div>
 <div id="maintenanceOverlay" role="alert" aria-live="assertive"><div class="maintenanceCard"><div class="maintenanceIcon">🛠️</div><h2>PAUSA PARA MANUTENÇÃO / ATUALIZAÇÃO</h2><p id="maintenanceOverlayMessage">O CHAOS RIFT está passando por uma atualização.</p><small>Estamos trabalhando para voltar o mais rápido possível. Obrigado pela paciência!</small></div></div>
 <div id="nicknameGate" class="active" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle">
   <div id="nicknameCard">
@@ -247,6 +257,7 @@ button,select,input{max-width:100%}
 </div>
 
 <button id="soundButton" type="button">ATIVAR SOM</button>
+<button id="tutorialButton" type="button" aria-haspopup="dialog">📖 COMO JOGAR — GUIA RÁPIDO</button>
 
 <div id="profile">
   <div id="profileTop">
@@ -2831,6 +2842,9 @@ caosSetupSkills();
     };
   }
 })();
+
+// GUIA DE SOBREVIVÊNCIA — pode ser reaberto a qualquer momento.
+(()=>{const overlay=document.getElementById("tutorialOverlay"),open=document.getElementById("tutorialButton"),close=document.getElementById("tutorialClose");if(!overlay||!open||!close)return;const show=()=>{overlay.classList.add("active");close.focus()};const hide=()=>{overlay.classList.remove("active");open.focus()};open.addEventListener("click",show);close.addEventListener("click",hide);overlay.addEventListener("click",e=>{if(e.target===overlay)hide()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("active"))hide()}})();
 
 // PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
