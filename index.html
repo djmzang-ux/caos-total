@@ -3131,7 +3131,14 @@ caosSetupSkills();
   function riftMergePlayer(p){
     const st=window.caosOnlineState;if(!st||!p||!p.player_id)return;
     st.players=st.players||[];const i=st.players.findIndex(x=>x.player_id===p.player_id);
-    if(i>=0)st.players[i]={...st.players[i],...p};else st.players.push(p);
+    if(i<0)return;
+    const current=st.players[i],now=Date.now();
+    if(Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))&&Number.isFinite(Number(current.x))&&Number.isFinite(Number(current.y))){
+      const elapsed=Math.max(90,Math.min(1000,now-(current._realtimeAt||now-90)));
+      const maxDistance=30+elapsed*.42;
+      if(distance(Number(current.x),Number(current.y),Number(p.x),Number(p.y))>maxDistance)return;
+    }
+    st.players[i]={...current,...p,_realtimeAt:now};
   }
   async function riftBroadcast(event,payload){
     if(!riftRoomChannel)return false;
@@ -3202,6 +3209,7 @@ caosSetupSkills();
       await riftBroadcast("position",{player_id:playerId,x:player.x,y:player.y,display_name:displayName,character_class:caosPlayerClass,hp:100});
       if(playButton){playButton.disabled=false;playButton.textContent="JOGAR AGORA";}
       riftMatchOverlay?.classList.remove("active");
+      if(info)info.textContent="SALA COMPETITIVA — PEGUE O NÚCLEO, DERROTE OS RIVAIS E ALCANCE A SAÍDA!";
       message.textContent="⚔️ SALA ONLINE! "+(state.players||[]).length+" JOGADORES. PEGUE O NÚCLEO E ESCAPE!";
       await enterGame();
     }catch(e){
