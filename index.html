@@ -1100,6 +1100,7 @@ let routePoints=[];
 let branchPaths=[];
 let mapTreasures=[];
 let mapLandmarks=[];
+let mapRelics=[];
 let mapLayout=null;
 let environmentParticles=[];
 let environmentWind=0;
@@ -1210,6 +1211,7 @@ function generateMap(){
   branchPaths=[];
   mapTreasures=[];
   mapLandmarks=[];
+  mapRelics=[];
 
   // Cria curvas intermediárias sem alterar o caminho obrigatório até a saída.
   function addWindingLeg(from,to,amplitude,steps){
@@ -1313,6 +1315,14 @@ function generateMap(){
     if(trees.some(t=>distance(x,y,t.x,t.y)<48)||rocks.some(r=>distance(x,y,r.x,r.y)<38))continue;
     if(mapLandmarks.some(p=>distance(x,y,p.x,p.y)<105))continue;
     mapLandmarks.push({x,y,type:landmarkTypes[mapLandmarks.length%landmarkTypes.length],phase:random(0,Math.PI*2)});
+  }
+  // Uma relíquia opcional fica fora da rota principal para recompensar exploração.
+  for(let attempt=0;attempt<350&&mapRelics.length<1;attempt++){
+    const x=random(55,W-55),y=random(80,H-55);
+    if(Math.abs(y-riverY(x))<70||distanceFromRoute(x,y)<82)continue;
+    if(distance(x,y,bridge.x,bridgeY)<105||distance(x,y,core.x,core.y)<90||distance(x,y,exit.x,exit.y)<90||distance(x,y,player.x,player.y)<110)continue;
+    if(trees.some(t=>distance(x,y,t.x,t.y)<38)||rocks.some(r=>distance(x,y,r.x,r.y)<32))continue;
+    mapRelics.push({x,y,phase:random(0,Math.PI*2)});
   }
   for(let i=0;i<78;i++){
     decorations.push({x:random(10,W-10),y:random(10,H-10),size:random(2,5),angle:random(0,Math.PI*2),color:Math.random()>0.5?biome.ground2:biome.ground3});
@@ -1770,6 +1780,19 @@ function drawMonster(monster){
   ctx.fillStyle="#f8e8b0";ctx.beginPath();ctx.ellipse(x-r*.23,y-r*.5,3,4,0,0,Math.PI*2);ctx.ellipse(x+r*.23,y-r*.5,3,4,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#b21f24";ctx.beginPath();ctx.arc(x-r*.23,y-r*.5,1.5,0,Math.PI*2);ctx.arc(x+r*.23,y-r*.5,1.5,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#241719";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-5,y-r*.12);ctx.quadraticCurveTo(x,y-r*.02,x+5,y-r*.12);ctx.stroke();
+  if(monster.kind==="voidArcher"){
+    ctx.fillStyle=flash?"#fff":"#31204f";ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.45);ctx.lineTo(x,y-r*1.35);ctx.lineTo(x+r*.7,y-r*.45);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#c4b5fd";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x+r*.7,y-r*.05,r*.75,-1.2,1.2);ctx.stroke();
+    if(monster.windup>0){
+      ctx.globalAlpha=.35+.4*Math.sin(monster.windup*.25);ctx.strokeStyle="#f0abfc";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(monster.aimX||0)*105,y+(monster.aimY||0)*105);ctx.stroke();ctx.globalAlpha=1;
+    }
+    if(monster.shot&&monster.shot.active){
+      ctx.save();ctx.translate(monster.shot.x,monster.shot.y);ctx.rotate(Math.atan2(monster.shot.vy,monster.shot.vx));
+      ctx.strokeStyle="#e9d5ff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(10,0);ctx.stroke();
+      ctx.fillStyle="#c084fc";ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(5,-4);ctx.lineTo(5,4);ctx.closePath();ctx.fill();ctx.restore();
+    }
+  }
   // Barra de vida com contorno.
   ctx.fillStyle="#101615";ctx.fillRect(x-21,y-r-17,42,6);ctx.fillStyle="#e7b84e";ctx.fillRect(x-20,y-r-16,40*Math.max(0,monster.health/monster.maxHealth),4);
   ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.shadowColor="#000";ctx.shadowBlur=3;ctx.fillText(monster.name,x,y-r-21);
@@ -2024,7 +2047,7 @@ function updateGame(){
     if(gameOver)return;
   }
   if(!coreCollected&&distance(player.x,player.y,core.x,core.y)<player.r+core.r){
-    coreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
+    coreCollected=true;window.caosCoreCollected=true;playSound("core");addScore(250);addXP(50,"NÚCLEO RECUPERADO!");
     message.textContent="NÚCLEO RECUPERADO! +250 PONTOS E +50 XP! OS MONSTROS ESTÃO ATRÁS DE VOCÊ!";
   }
   if(coreCollected&&distance(player.x,player.y,exit.x,exit.y)<player.r+exit.r){endGame(true);return}
@@ -2085,7 +2108,7 @@ function restartGame(){
     restartStage="reinicialização dos eventos";
     specialEvent=null;specialEventTimer=0;eventWarning=null;eventWarningTimer=0;
     eventHazards=[];eventTreasure=null;eventFlash=0;
-    gameTime=0;meteorTimer=0;coreCollected=false;
+    gameTime=0;meteorTimer=0;coreCollected=false;window.caosCoreCollected=false;
     victory=false;gameOver=false;
     restartStage="fechamento da tela de resultado";
     restartButton.textContent="RENASCER";
@@ -2143,6 +2166,20 @@ function drawMapLandmarks(){
       ctx.strokeStyle="#a3e635";ctx.lineWidth=2;ctx.shadowColor="#a3e635";ctx.shadowBlur=10*pulse;ctx.stroke();
       ctx.fillStyle="#d9f99d";ctx.fillRect(-2,-14,4,17);ctx.fillRect(-7,-7,14,3);
     }
+    ctx.restore();
+  }
+}
+
+function drawRiftRelics(){
+  const t=typeof frame!=="undefined"?frame:0;
+  for(const relic of mapRelics){
+    const pulse=.7+.3*Math.sin(t*.09+relic.phase);
+    ctx.save();ctx.translate(relic.x,relic.y);ctx.rotate(t*.012);
+    ctx.fillStyle="#07182777";ctx.beginPath();ctx.ellipse(2,17,19,7,0,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor="#facc15";ctx.shadowBlur=17*pulse;
+    ctx.strokeStyle="#fde68a";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,15+3*pulse,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(10,-3);ctx.lineTo(7,13);ctx.lineTo(-7,13);ctx.lineTo(-10,-3);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fff7cc";ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(2,4);ctx.lineTo(-5,10);ctx.lineTo(-7,-3);ctx.closePath();ctx.fill();
     ctx.restore();
   }
 }
@@ -2215,7 +2252,7 @@ function drawVisualPolish(){
 }
 
 function draw(){
-  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
@@ -2750,6 +2787,15 @@ updateGame=function(){
           createParticles(relic.x,relic.y,"#67e8f9",18);playSound("core");
           if(caosMission.progress>=caosMission.target)caosMissionComplete();
         }
+      }
+    }
+    for(let i=mapRelics.length-1;i>=0;i--){
+      const relic=mapRelics[i];
+      if(distance(player.x,player.y,relic.x,relic.y)<player.r+19){
+        mapRelics.splice(i,1);
+        addScore(350);addXP(100,"RELÍQUIA DO CAOS ENCONTRADA!");
+        createParticles(relic.x,relic.y,"#facc15",34);playSound("event");
+        message.textContent="✦ RELÍQUIA DO CAOS! +350 PONTOS E +100 XP!";
       }
     }
     caosUpdateMission();
