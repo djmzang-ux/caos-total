@@ -391,6 +391,22 @@ body.game-mode #liveLeaderboard,body.game-mode #seasonLeaderboard{display:none!i
  body.game-mode #action,body.game-mode #skillDash,body.game-mode #skillShield,body.game-mode #skillBurst{font-size:10px!important}
 }
 
+
+
+/* POLIMENTO VISUAL CHAOS RIFT — atualização de cenário e interface */
+#game{border:1px solid rgba(190,225,205,.45)!important;border-radius:13px!important;box-shadow:0 10px 34px rgba(0,0,0,.34),0 0 22px rgba(91,180,130,.12)!important;background:#14251c}
+#gameArea{isolation:isolate}
+#controls button,#action,#skillDash,#skillShield,#skillBurst{border:1px solid rgba(255,255,255,.62)!important;border-radius:17px!important;text-shadow:0 1px 3px #0009;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 13px rgba(0,0,0,.38)!important;transition:filter .15s,transform .15s}
+#controls button:active{filter:brightness(1.22);transform:translateY(1px) scale(.97)}
+#action{background:linear-gradient(145deg,#fb625b,#a91f32)!important;border-color:#ffb0a8!important}
+#skillDash{background:linear-gradient(145deg,#49b9ee,#155e9b)!important;border-color:#a5e5ff!important}
+#skillShield{background:linear-gradient(145deg,#39d6a0,#087b62)!important;border-color:#a7f3d0!important}
+#skillBurst{background:linear-gradient(145deg,#ffb34f,#a64b18)!important;border-color:#ffe0a3!important}
+#profile,#equipmentPanel,#achievementPanel,#specialEventPanel,#publicStats,#liveLeaderboard,#seasonLeaderboard{box-shadow:0 7px 20px rgba(0,0,0,.2)}
+#lobbyHero{box-shadow:0 14px 35px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12)}
+@media(max-width:900px) and (orientation:landscape){#game{border-radius:9px!important;box-shadow:0 5px 22px #0007!important}#controls{background:linear-gradient(145deg,rgba(12,25,34,.94),rgba(22,39,48,.96))!important;border-color:#9fb8c5!important}}
+@media(prefers-reduced-motion:reduce){#controls button{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1987,10 +2003,38 @@ function drawFinalResult(){
   ctx.save();ctx.fillStyle="#00000099";ctx.fillRect(0,0,W,H);ctx.restore();
 }
 
+function drawVisualPolish(){
+  const t=(typeof frame!=="undefined"?frame:0);
+  ctx.save();
+  // Luz ambiente suave: preserva a leitura do mapa e reduz o aspecto chapado.
+  const ambient=ctx.createRadialGradient(W*.48,H*.34,25,W*.48,H*.48,Math.max(W,H)*.78);
+  ambient.addColorStop(0,"rgba(255,239,190,.045)");
+  ambient.addColorStop(.58,"rgba(9,24,20,.025)");
+  ambient.addColorStop(1,"rgba(2,8,13,.30)");
+  ctx.fillStyle=ambient;ctx.fillRect(0,0,W,H);
+  // Luz de contato do herói, discreta e colorida conforme a classe.
+  const heroColor=caosPlayerClass==="mage"?"168,85,247":"96,165,250";
+  const heroGlow=ctx.createRadialGradient(player.x,player.y,2,player.x,player.y,92);
+  heroGlow.addColorStop(0,"rgba("+heroColor+",.15)");
+  heroGlow.addColorStop(.42,"rgba("+heroColor+",.055)");
+  heroGlow.addColorStop(1,"rgba("+heroColor+",0)");
+  ctx.fillStyle=heroGlow;ctx.fillRect(player.x-95,player.y-95,190,190);
+  // Pequenos pontos de luz flutuando no ambiente.
+  for(let i=0;i<18;i++){
+    const x=(i*173.7+Math.sin(t*.018+i*2.1)*19+W)%W;
+    const y=(i*97.3+Math.cos(t*.022+i*1.7)*13+H)%H;
+    const pulse=.18+.22*(.5+.5*Math.sin(t*.055+i));
+    ctx.globalAlpha=pulse;ctx.fillStyle=i%4===0?"#fde68a":"#d9f99d";
+    ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;
+    ctx.beginPath();ctx.arc(x,y,1.1+(i%3)*.45,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.restore();
+}
+
 function draw(){
   drawBackground();drawTrees();drawRocks();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
-  drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();
+  drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE",15,25);
   ctx.font="12px Arial";
   ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
