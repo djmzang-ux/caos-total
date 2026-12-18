@@ -2330,16 +2330,16 @@ function drawVisualPolish(){
 }
 
 function draw(){
-  drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapShrine();drawMapTraveler();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
+  const onlineMode=!!(window.caosOnlineState&&window.caosOnlineState.active);
+  drawBackground();drawTrees();drawRocks();drawMapLandmarks();if(!onlineMode){drawMapShrine();drawMapTraveler();drawRiftRelics();drawMapTreasures();}drawEnvironmentEffects();drawExit();drawCore();if(!onlineMode){drawMeteors();drawParticles();}
   if(!(window.caosOnlineState&&window.caosOnlineState.active))for(const monster of monsters)drawMonster(monster);
-  drawMagicProjectiles();drawPlayer();if(window.caosDrawOnlinePlayers)window.caosDrawOnlinePlayers();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
+  drawMagicProjectiles();drawPlayer();if(window.caosDrawOnlinePlayers)window.caosDrawOnlinePlayers();if(!onlineMode){drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();}drawVisualPolish();
   const onlineHolder=window.caosOnlineState&&window.caosOnlineState.active?window.caosOnlineState.core_holder_player_id:null;
   const holderName=onlineHolder?(window.caosOnlineState.players||[]).find(p=>p.player_id===onlineHolder)?.display_name||"JOGADOR":"PENDENTE";
   ctx.fillStyle="white";ctx.font="bold 15px Arial";ctx.fillText(window.caosOnlineState&&window.caosOnlineState.active?(onlineHolder?"NUCLEO: "+holderName:"NUCLEO: LIVRE"):(coreCollected?"NUCLEO: OK":"NUCLEO: PENDENTE"),15,25);
   ctx.font="12px Arial";
-  ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
-  ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);
-  ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);
+  if(!onlineMode)ctx.fillText("RASTEJANTE: "+(monsters[0].alive?monsters[0].health+"/3":"DERROTADO"),15,65);
+  if(!onlineMode){ctx.fillText("BRUTAMONTE: "+(monsters[1].alive?monsters[1].health+"/5":"DERROTADO"),15,82);ctx.fillText("SALTADOR: "+(monsters[2].alive?(monsters[2].teleporting?"SUMIDO":monsters[2].health+"/2"):"DERROTADO"),15,99);}
   drawScoreHUD();drawFinalResult();
 }
 
@@ -2873,21 +2873,23 @@ function caosDrawClimate(){
 // Reposiciona os objetivos em cada mapa mantendo o núcleo antes do rio e a saída depois da ponte.
 const caosOriginalGenerateMap=generateMap;
 generateMap=function(){
-  if(window.caosOnlineMapSeed!==null&&window.caosOnlineMapSeed!==undefined){
-    const originalRandom=Math.random;let seed=(Number(window.caosOnlineMapSeed)>>>0)||1;
+  const originalRandom=Math.random;
+  const useSeed=window.caosOnlineMapSeed!==null&&window.caosOnlineMapSeed!==undefined;
+  if(useSeed){
+    let seed=(Number(window.caosOnlineMapSeed)>>>0)||1;
     Math.random=function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-    try{return caosOriginalGenerateMap.apply(this,arguments);}finally{Math.random=originalRandom;}
   }
-  if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
-  caosOriginalGenerateMap();
-  caosCreateMission();
-  caosArmorSaves=0;caosFreezeFrames=0;window.caosFreezeFrames=0;
-  // Mantém as curvas e bifurcações criadas pelo gerador original.
-  caosCreatePassages();
-  caosBoss=null;
-  caosEnsureBoss();
-  caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];caosPassageCooldown=0;
-  caosSkillState={dash:0,dashCooldown:0,shield:0,shieldHits:0,shieldCooldown:0,burstCooldown:0};
+  try{
+    if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
+    caosOriginalGenerateMap();
+    caosCreateMission();
+    caosArmorSaves=0;caosFreezeFrames=0;window.caosFreezeFrames=0;
+    caosCreatePassages();
+    caosBoss=null;
+    caosEnsureBoss();
+    caosCycleFrame=0;caosWeatherTimer=0;caosWeather="clear";caosRain=[];caosPassageCooldown=0;
+    caosSkillState={dash:0,dashCooldown:0,shield:0,shieldHits:0,shieldCooldown:0,burstCooldown:0};
+  }finally{Math.random=originalRandom;}
 };
 const caosOriginalMovePlayer=movePlayer;
 movePlayer=function(){
