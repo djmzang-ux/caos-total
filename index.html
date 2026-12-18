@@ -274,6 +274,9 @@ body.game-mode #action,body.game-mode #skillDash,body.game-mode #skillShield{hei
 body.game-mode #orientationHint{display:none}
 }
 @media(min-width:901px){body.game-mode #gameArea{height:calc(100svh - 86px)}body.game-mode #game{max-height:calc(100svh - 100px)}body.game-mode #controls{bottom:8px}}
+#lobbyClassChoices{display:flex;justify-content:center;gap:8px;margin:9px auto 8px}
+.lobbyClassChoice{min-width:0;flex:1;max-width:190px;padding:10px 8px;border:1px solid #64748b;border-radius:10px;background:#172b3d;color:#cbd5e1;font-size:11px;font-weight:900}
+.lobbyClassChoice.selected{border:2px solid #facc15;background:#3b321d;color:#fef3c7;box-shadow:0 0 14px #facc1533}
 </style>
 </head>
 <body>
@@ -303,7 +306,11 @@ body.game-mode #orientationHint{display:none}
 <main id="lobbyScreen">
 <section id="lobbyHero" aria-label="Portal principal">
 <div class="lobbyEyebrow">⚡ PORTAL DA RUPTURA</div><div id="lobbyCharacter" aria-hidden="true">⚔️</div>
-<div id="lobbyClassLabel">GUERREIRO DO CAOS</div><h2>O MUNDO ESTÁ À SUA ESPERA</h2>
+<div id="lobbyClassLabel">GUERREIRO DO CAOS</div>
+<div id="lobbyClassChoices" aria-label="Escolha seu personagem">
+<button type="button" class="lobbyClassChoice selected" data-class="warrior">⚔️ GUERREIRO</button>
+<button type="button" class="lobbyClassChoice" data-class="mage">🪄 FEITICEIRA</button>
+</div><h2>O MUNDO ESTÁ À SUA ESPERA</h2>
 <p>Prepare seu equipamento, fortaleça seu personagem e entre na próxima expedição.</p>
 <button id="playButton" type="button">▶ JOGAR AGORA</button>
 <div class="lobbyHint">Partidas em tela ampla • controles adaptados para celular</div>
@@ -2709,6 +2716,7 @@ caosSetupSkills();
     }
     caosClassChosen=true;
     try{localStorage.setItem("chaosRift_playerClass_v1",caosPlayerClass)}catch(e){}
+    if(typeof updateLobbyCharacter==="function")updateLobbyCharacter();
     renderEquipment();
 
     if(chosen.length<3||chosen.length>16){
@@ -2909,9 +2917,17 @@ const returnLobbyButton=document.getElementById("returnLobbyButton");
 const lobbyCharacter=document.getElementById("lobbyCharacter");
 const lobbyClassLabel=document.getElementById("lobbyClassLabel");
 function updateLobbyCharacter(){
- let chosen="warrior";try{chosen=localStorage.getItem("chaosRift_playerClass_v1")||"warrior"}catch(e){}
- const mage=chosen==="mage";if(lobbyCharacter)lobbyCharacter.textContent=mage?"🧙‍♀️":"⚔️";
+ const chosen=caosPlayerClass==="mage"?"mage":"warrior",mage=chosen==="mage";
+ if(lobbyCharacter)lobbyCharacter.textContent=mage?"🧙‍♀️":"⚔️";
  if(lobbyClassLabel)lobbyClassLabel.textContent=mage?"FEITICEIRA ARCANA":"GUERREIRO DO CAOS";
+ document.querySelectorAll(".lobbyClassChoice").forEach(button=>button.classList.toggle("selected",button.dataset.class===chosen));
+}
+function selectLobbyClass(chosen){
+ if(chosen!=="mage"&&chosen!=="warrior")return;
+ caosPlayerClass=chosen;
+ try{localStorage.setItem("chaosRift_playerClass_v1",chosen)}catch(e){}
+ const radio=document.querySelector('input[name="playerClass"][value="'+chosen+'"]');if(radio)radio.checked=true;
+ renderEquipment();updateLobbyCharacter();
 }
 function updateOrientationHint(){const hint=document.getElementById("orientationHint");if(hint)hint.style.display=(window.innerWidth>window.innerHeight||window.innerWidth>700)?"none":"block"}
 async function enterGame(){
@@ -2926,6 +2942,7 @@ function returnToLobby(){
  updateLobbyCharacter();window.scrollTo({top:0,behavior:"smooth"});
 }
 if(playButton)playButton.addEventListener("click",enterGame);
+document.querySelectorAll(".lobbyClassChoice").forEach(button=>button.addEventListener("click",()=>selectLobbyClass(button.dataset.class)));
 if(returnLobbyButton)returnLobbyButton.addEventListener("click",returnToLobby);
 window.addEventListener("resize",updateOrientationHint);window.addEventListener("orientationchange",updateOrientationHint);
 updateLobbyCharacter();
