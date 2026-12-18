@@ -2918,7 +2918,7 @@ async function enterGame(){
  lobbyWaiting=false;document.body.classList.add("game-mode");updateOrientationHint();
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}
- if(gameOver||victory)restartGame();else{draw();if(!secureMatchToken&&window.caosStartSecureMatch)window.caosStartSecureMatch()}
+ if(gameOver||victory)restartGame();else{draw();if(window.caosStartSecureMatch)window.caosStartSecureMatch()}
 }
 function returnToLobby(){
  lobbyWaiting=true;resetJoystick();document.body.classList.remove("game-mode");
@@ -2930,7 +2930,7 @@ if(returnLobbyButton)returnLobbyButton.addEventListener("click",returnToLobby);
 window.addEventListener("resize",updateOrientationHint);window.addEventListener("orientationchange",updateOrientationHint);
 updateLobbyCharacter();
 // GUIA DE SOBREVIVÊNCIA — pode ser reaberto a qualquer momento.
-(()=>{const overlay=document.getElementById("tutorialOverlay"),open=document.getElementById("tutorialButton"),close=document.getElementById("tutorialClose");if(!overlay||!open||!close)return;const show=()=>{overlay.classList.add("active");close.focus()};const hide=()=>{overlay.classList.remove("active");open.focus()};open.addEventListener("click",show);close.addEventListener("click",hide);overlay.addEventListener("click",e=>{if(e.target===overlay)hide()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("active"))hide()}})();
+(()=>{const overlay=document.getElementById("tutorialOverlay"),open=document.getElementById("tutorialButton"),close=document.getElementById("tutorialClose");if(!overlay||!open||!close)return;const show=()=>{overlay.classList.add("active");close.focus()};const hide=()=>{overlay.classList.remove("active");open.focus()};open.addEventListener("click",show);close.addEventListener("click",hide);overlay.addEventListener("click",e=>{if(e.target===overlay)hide()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("active"))hide()});})();
 
 // PRIMEIRO MUNDO ALEATÓRIO
 generateMap();
