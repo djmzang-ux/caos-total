@@ -121,6 +121,41 @@ button:active{background:#52758b}
 #classInfoTitle{font-size:11px;font-weight:800;color:#bfdbfe;display:flex;align-items:center;gap:6px}
 .classInfoLine{font-size:10px;line-height:1.35;color:#e2e8f0}
 .classInfoLine b{color:#fef08a}
+
+/* CONTROLES FIXOS MOBILE CHAOS RIFT */
+@media(max-width:600px){
+  body{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
+  #controls{
+    position:fixed;
+    left:50%;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%);
+    z-index:1000;
+    width:min(100%,500px);
+    max-width:500px;
+    margin:0;
+    padding:8px 12px;
+    grid-template-columns:minmax(108px,1.05fr) repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(2,58px);
+    gap:7px;
+    border:1px solid #78909f88;
+    border-radius:18px;
+    background:linear-gradient(180deg,rgba(16,24,32,.88),rgba(16,24,32,.97));
+    box-shadow:0 -5px 22px #0008;
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+  #joystick{width:min(29vw,116px);height:min(29vw,116px);min-width:104px;min-height:104px}
+  #joystickKnob{width:48px;height:48px}
+  #action,#skillDash,#skillShield,#skillBurst{height:54px;min-height:48px;padding:4px 2px;font-size:clamp(10px,2.8vw,13px)}
+}
+@media(max-width:360px){
+  #controls{padding:7px 8px;grid-template-columns:minmax(96px,1fr) repeat(2,minmax(0,1fr));gap:5px}
+  #joystick{min-width:96px;min-height:96px}
+  #joystickKnob{width:44px;height:44px}
+  #action,#skillDash,#skillShield,#skillBurst{font-size:10px}
+}
+
 </style>
 </head>
 <body>
