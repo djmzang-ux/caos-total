@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>CHAOS RIFT</title>
 <style>
 #riftMatchmaking{display:none;position:fixed;inset:0;z-index:12000;align-items:center;justify-content:center;padding:18px;background:#020617ef;backdrop-filter:blur(8px)}
@@ -1922,7 +1925,11 @@ function updateParticles(){
 }
 
 function canMoveTo(x,y){
-  if(window.caosOnlineState&&window.caosOnlineState.active&&distance(x,y,W/2,H/2)>232)return false;
+  // Na arena competitiva, somente o limite circular bloqueia o jogador.
+  // Árvores, pedras e rios do mapa solo não devem criar paredes invisíveis.
+  if(window.caosOnlineState&&window.caosOnlineState.active){
+    return x>=player.r&&x<=W-player.r&&y>=player.r&&y<=H-player.r&&distance(x,y,W/2,H/2)<=232-player.r;
+  }
   if(x<25||x>W-25||y<25||y>H-25)return false;
   for(const t of trees){if(distance(x,y,t.x,t.y-4)<player.r+13)return false}
   for(const r of rocks){if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false}
