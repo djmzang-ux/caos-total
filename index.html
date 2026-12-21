@@ -1636,38 +1636,7 @@ function drawSpecialEventEffects(){
 }
 
 // CENÁRIO
-function drawOnlineArena(){
-  const cx=W/2,cy=H/2,outer=246;
-  const ground=ctx.createRadialGradient(cx-35,cy-45,25,cx,cy,outer);
-  ground.addColorStop(0,"#526b43");ground.addColorStop(.58,"#344c35");ground.addColorStop(1,"#182b25");
-  ctx.fillStyle="#101b18";ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.beginPath();ctx.arc(cx,cy,outer,0,Math.PI*2);ctx.clip();
-  ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
-  for(let i=0;i<520;i++){
-    const a=i*2.399,r=35+Math.sqrt(i/520)*205,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
-    ctx.fillStyle=i%3===0?"#b9c78b18":i%3===1?"#0a171b33":"#d4c49a20";
-    ctx.beginPath();ctx.ellipse(x,y,2+(i%4),1+(i%3),a,0,Math.PI*2);ctx.fill();
-  }
-  ctx.strokeStyle="#a8b58b55";ctx.lineWidth=3;ctx.setLineDash([8,12]);ctx.beginPath();ctx.arc(cx,cy,218,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-  for(let i=0;i<10;i++){
-    const a=i*Math.PI/5,x=cx+Math.cos(a)*190,y=cy+Math.sin(a)*190;
-    ctx.fillStyle="#111d1a99";ctx.beginPath();ctx.arc(x,y,23,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#c6b98a99";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle="#e7d8ae88";ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
-  }
-  const dais=ctx.createRadialGradient(cx-12,cy-16,4,cx,cy,82);
-  dais.addColorStop(0,"#d2c59a");dais.addColorStop(.55,"#8d805c");dais.addColorStop(1,"#394338");
-  ctx.fillStyle="#17221e";ctx.beginPath();ctx.arc(cx+3,cy+7,82,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=dais;ctx.beginPath();ctx.arc(cx,cy,76,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#e4d6a5";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,69,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle="#fff1c044";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,56,0,Math.PI*2);ctx.stroke();
-  ctx.restore();
-  ctx.save();ctx.strokeStyle="#d7c28b";ctx.lineWidth=13;ctx.shadowColor="#d7b96b";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(cx,cy,outer-5,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
-  ctx.strokeStyle="#3b3020";ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,outer-15,0,Math.PI*2);ctx.stroke();ctx.restore();
-}
-
 function drawBackground(){
-  if(window.caosOnlineState&&window.caosOnlineState.active){drawOnlineArena();return;}
   const base=biome.ground;ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
   // Granulação orgânica determinística: terra, musgo e pequenas folhas.
   for(let i=0;i<950;i++){
@@ -1925,11 +1894,6 @@ function updateParticles(){
 }
 
 function canMoveTo(x,y){
-  // Na arena competitiva, somente o limite circular bloqueia o jogador.
-  // Árvores, pedras e rios do mapa solo não devem criar paredes invisíveis.
-  if(window.caosOnlineState&&window.caosOnlineState.active){
-    return x>=player.r&&x<=W-player.r&&y>=player.r&&y<=H-player.r&&distance(x,y,W/2,H/2)<=232-player.r;
-  }
   if(x<25||x>W-25||y<25||y>H-25)return false;
   for(const t of trees){if(distance(x,y,t.x,t.y-4)<player.r+13)return false}
   for(const r of rocks){if(distance(x,y,r.x,r.y)<player.r+r.s*.65)return false}
@@ -2933,14 +2897,6 @@ generateMap=function(){
   try{
     if(caosBoss){const oldIndex=monsters.indexOf(caosBoss);if(oldIndex>=0)monsters.splice(oldIndex,1)}
     caosOriginalGenerateMap();
-    if(useSeed){
-      const cx=W/2,cy=H/2;
-      player.x=cx;player.y=cy;core.x=cx;core.y=cy;exit.x=cx;exit.y=cy-175;
-      trees=[];rocks=[];decorations=[];routePoints=[{x:cx,y:cy}];branchPaths=[];
-      mapLandmarks=[];mapRelics=[];mapTreasures=[];mapShrine=null;mapTraveler=null;
-      environmentParticles=[];eventHazards=[];specialEvent=null;eventWarning=null;
-      info.textContent="ARENA CIRCULAR • PEGUE O NÚCLEO E ESCAPE DOS RIVAIS!";
-    }
     caosCreateMission();
     caosArmorSaves=0;caosFreezeFrames=0;window.caosFreezeFrames=0;
     caosCreatePassages();
