@@ -512,6 +512,7 @@ button{touch-action: manipulation}
  body.game-mode #skillShield,body.game-mode #skillBurst{right:calc(52px + var(--safe-right))}
 }
 
+#onlinePlayButton{display:block;width:min(100%,360px);min-height:52px;margin:9px auto 5px;padding:10px;border:1px solid #67e8f9;border-radius:13px;background:linear-gradient(135deg,#075985,#164e63);color:#ecfeff;font-size:15px;font-weight:900;touch-action:manipulation}#onlinePlayButton:disabled{opacity:.55}#onlineQueuePanel{display:none;position:fixed;inset:0;z-index:99996;align-items:center;justify-content:center;padding:16px;background:#020617ef;backdrop-filter:blur(7px)}#onlineQueuePanel.active{display:flex}#onlineQueueCard{width:min(100%,430px);padding:20px 17px;border:1px solid #38bdf8;border-radius:18px;background:linear-gradient(145deg,#1e4962,#0b1522);box-shadow:0 18px 55px #000b;text-align:center}#onlineQueueCard h2{color:#e0f2fe;font-size:20px}#onlineQueueCard p,#onlineQueueCard small{color:#cbd5e1;font-size:12px;line-height:1.5}#onlineQueueCount{margin:14px auto;padding:12px;border:1px solid #38bdf8;border-radius:11px;background:#082f49;color:#bae6fd;font-weight:900;font-size:18px}#onlineQueuePlayers{display:grid;gap:6px;max-height:180px;overflow:auto;text-align:left}.online-queue-player{padding:8px;border:1px solid #36566b;border-radius:8px;background:#172b3d;color:#e2e8f0;font-size:12px}#onlineCancelButton{width:100%;min-height:44px;margin-top:12px;border:1px solid #64748b;border-radius:10px;background:#26384a;color:#fff;font-weight:800}
 </style>
 </head>
 <body>
@@ -548,9 +549,16 @@ button{touch-action: manipulation}
 <button type="button" class="lobbyClassChoice" data-class="mage">🪄 FEITICEIRA</button>
 </div><h2>O MUNDO ESTÁ À SUA ESPERA</h2>
 <p>Prepare seu equipamento, fortaleça seu personagem e entre na próxima expedição.</p>
-<button id="playButton" type="button">▶ JOGAR AGORA</button>
-<div class="lobbyHint">Partidas em tela ampla • controles adaptados para celular</div>
-</section><h1>CHAOS RIFT</h1>
+<button id="playButton" type="button">▶ JOGAR SOLO</button>
+<button id="onlinePlayButton" type="button">🌐 ENTRAR EM PARTIDA ONLINE</button>
+<div class="lobbyHint">Solo ou salas competitivas • 2 a 10 jogadores</div>
+</section>
+<section id="onlineQueuePanel" role="dialog" aria-modal="true">
+ <div id="onlineQueueCard"><div class="onlineQueueEyebrow">PORTAL MULTIJOGADOR</div><h2>BUSCANDO COMPETIDORES</h2>
+ <p id="onlineQueueStatus">Conectando à sala...</p><div id="onlineQueueCount">0 / 10 JOGADORES</div><div id="onlineQueuePlayers"></div>
+ <small>A partida começa automaticamente com pelo menos 2 jogadores.</small><button id="onlineCancelButton" type="button">CANCELAR BUSCA</button></div>
+</section>
+<h1>CHAOS RIFT</h1>
 <div id="info">MUNDO ALEATÓRIO — SOBREVIVA AO CAOS!</div>
 <div id="publicStats" aria-live="polite">
   <div class="stat">JOGANDO AGORA<strong id="onlinePlayers">—</strong></div>
@@ -842,6 +850,7 @@ let gameOver=false;
 let victory=false;
 let coreCollected=false;
 let gameTime=0;
+let onlineArena=null,onlineQueueTimer=null,onlinePollBusy=false,onlinePositionBusy=false,onlineLastPositionAt=0,onlineLastQueueHeartbeat=0;
 window.caosNicknameReady=false;
 let meteorTimer=0;
 let meteors=[];
@@ -1897,6 +1906,7 @@ function registerCombatCombo(){
   return Math.min(2,Math.floor(caosCombatCombo/3));
 }
 function attack(){
+  if(onlineArena&&onlineArena.started){attackOnlineArena();return;}
   if(gameOver||victory||player.attackCooldown>0)return;
   if(caosPlayerClass==="mage"){
     let target=null,nearest=230;
@@ -2057,6 +2067,7 @@ function updateGame(){
     return;
   }
   if(gameOver||victory)return;
+  if(onlineArena&&onlineArena.started){updateOnlineArena();return;}
   gameTime++;if(shrineSpeedFrames>0){shrineSpeedFrames--;if(shrineSpeedFrames===0)message.textContent="A bênção do vento terminou.";}if(caosCombatComboTimer>0){caosCombatComboTimer--;if(caosCombatComboTimer===0)caosCombatCombo=0;}updateEnvironment();updateSpecialEvent();
   if(gameOver)return;
   if(player.attackCooldown>0)player.attackCooldown--;
@@ -2312,6 +2323,7 @@ function drawVisualPolish(){
 }
 
 function draw(){
+  if(onlineArena&&onlineArena.started){drawOnlineArena();return;}
   drawBackground();drawTrees();drawRocks();drawMapLandmarks();drawMapShrine();drawMapTraveler();drawRiftRelics();drawMapTreasures();drawEnvironmentEffects();drawExit();drawCore();drawMeteors();drawParticles();
   for(const monster of monsters)drawMonster(monster);
   drawMagicProjectiles();drawPlayer();drawSpecialEventEffects();drawEventHazards();drawEventWarning();drawEventStatus();drawTreasureChest();drawVisualPolish();
@@ -2376,6 +2388,7 @@ function handleRestartInput(e){
   if(now-lastRestartInput<900||restartBusy)return;
   if(!restartPanel.classList.contains("show")&&!gameOver&&!victory)return;
   lastRestartInput=now;
+  if(onlineArena){returnToLobby();return;}
   restartGame();
 }
 window.caosTotalRestart=restartGame;
@@ -3336,6 +3349,7 @@ caosSetupSkills();
   }
   async function recordMatch(won){return submitSecureResult(!!won)}
   window.caosStartSecureMatch=startSecureMatch;
+  window.caosOnlineAPI={call:(action,payload={})=>callSecurity(action,payload),identity:()=>({player_id:playerId,display_name:displayName,character_class:caosPlayerClass})};
   async function initializeGameIdentity(){
     const authReady=await ensurePlayerAuth();
     if(displayName.length>=3&&caosClassChosen){
@@ -3391,6 +3405,84 @@ const playButton=document.getElementById("playButton");
 const returnLobbyButton=document.getElementById("returnLobbyButton");
 const lobbyCharacter=document.getElementById("lobbyCharacter");
 const lobbyClassLabel=document.getElementById("lobbyClassLabel");
+
+async function startOnlineMatch(){
+ const panel=document.getElementById("onlineQueuePanel"),status=document.getElementById("onlineQueueStatus"),button=document.getElementById("onlinePlayButton");
+ if(!window.caosNicknameReady||!window.caosOnlineAPI){status.textContent="Seu perfil ainda está conectando. Aguarde e tente novamente.";panel.classList.add("active");return}
+ if(onlineArena)return;
+ button.disabled=true;panel.classList.add("active");status.textContent="Entrando na fila segura...";
+ try{
+  if(window.caosStartSecureMatch)await window.caosStartSecureMatch();
+  const id=window.caosOnlineAPI.identity();
+  const joined=await window.caosOnlineAPI.call("room_join",{character_class:id.character_class});
+  if(!joined.room_id)throw Error("O servidor não retornou uma sala.");
+  onlineArena={roomId:joined.room_id,players:joined.players||[],status:joined.status,started:false,coreHolder:null,coreX:480,coreY:270,exitX:null,exitY:null,localHp:100,mapReady:false,claimBusy:false,attackBusy:false,winBusy:false};
+  renderOnlineQueue(joined);await pollOnlineRoom();
+  if(onlineArena&&!onlineArena.started)onlineQueueTimer=setInterval(pollOnlineRoom,500);
+ }catch(e){onlineArena=null;status.textContent=e.message||"Não foi possível entrar na sala.";button.disabled=false}
+}
+function renderOnlineQueue(data){
+ const ps=Array.isArray(data.players)?data.players:[],list=document.getElementById("onlineQueuePlayers");
+ document.getElementById("onlineQueueCount").textContent=(Number(data.player_count)||ps.filter(p=>p.status==="active").length)+" / 10 JOGADORES";
+ list.replaceChildren();ps.forEach(p=>{const d=document.createElement("div");d.className="online-queue-player";d.textContent=(p.character_class==="mage"?"🪄 ":"⚔️ ")+(p.display_name||"Aventureiro")+" • "+(p.status==="active"?"conectado":"reconectando");list.appendChild(d)});
+}
+async function pollOnlineRoom(){
+ if(!onlineArena||onlinePollBusy)return;onlinePollBusy=true;
+ try{
+  if(Date.now()-onlineLastQueueHeartbeat>12000){onlineLastQueueHeartbeat=Date.now();const id=window.caosOnlineAPI.identity();await window.caosOnlineAPI.call("room_join",{character_class:id.character_class})}
+  let r=await window.caosOnlineAPI.call("room_state",{room_id:onlineArena.roomId}),st=r.state||{};
+  onlineArena.lastState=st;onlineArena.players=Array.isArray(st.players)?st.players:[];
+  renderOnlineQueue({players:onlineArena.players});
+  if(st.status==="waiting"){document.getElementById("onlineQueueStatus").textContent="Aguardando competidores • a sala inicia com 2 jogadores.";return}
+  if(st.status==="in_progress"){
+   if(!onlineArena.mapReady){const a=Math.random()*Math.PI*2;await window.caosOnlineAPI.call("room_set_map",{room_id:onlineArena.roomId,start_x:480,start_y:270,core_x:480,core_y:270,exit_x:480+Math.cos(a)*190,exit_y:270+Math.sin(a)*190});onlineArena.mapReady=true;r=await window.caosOnlineAPI.call("room_state",{room_id:onlineArena.roomId});st=r.state||st;onlineArena.lastState=st;onlineArena.players=Array.isArray(st.players)?st.players:[]}
+   const me=onlineArena.players.find(p=>p.player_id===window.caosOnlineAPI.identity().player_id);
+   if(me){player.x=Number(me.x??me.spawn_x??480);player.y=Number(me.y??me.spawn_y??270);onlineArena.localHp=Number(me.hp)||100}
+   onlineArena.coreX=Number(st.core_x)||480;onlineArena.coreY=Number(st.core_y)||270;
+   onlineArena.exitX=Number.isFinite(Number(st.exit_x))?Number(st.exit_x):null;onlineArena.exitY=Number.isFinite(Number(st.exit_y))?Number(st.exit_y):null;onlineArena.coreHolder=st.core_holder_player_id||null;
+   onlineArena.started=true;lobbyWaiting=false;document.getElementById("onlineQueuePanel").classList.remove("active");document.getElementById("onlinePlayButton").disabled=false;document.body.classList.add("game-mode");updateOrientationHint();
+   try{if(screen.orientation?.lock)await screen.orientation.lock("landscape")}catch(e){}
+   message.textContent="ARENA ONLINE! Pegue o núcleo e leve-o ao portal. Ataque os rivais!";draw();
+  }else if(st.status==="finished"&&st.winner_player_id){endGame(st.winner_player_id===window.caosOnlineAPI.identity().player_id)}
+  else if(st.status==="cancelled")throw Error("Sala encerrada por falta de jogadores. Entre novamente.");
+ }catch(e){if(onlineArena&&!onlineArena.started){document.getElementById("onlineQueueStatus").textContent=e.message||"Falha na conexão.";if(onlineQueueTimer)clearInterval(onlineQueueTimer);onlineQueueTimer=null;onlineArena=null;document.getElementById("onlinePlayButton").disabled=false}else if(onlineArena)message.textContent="Conexão instável. Tentando sincronizar..."}
+ finally{onlinePollBusy=false}
+}
+function updateOnlineArena(){
+ if(!onlineArena||!onlineArena.started||gameOver||victory)return;
+ let dx=joystickX,dy=joystickY,m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+ if(Math.abs(dx)>.04||Math.abs(dy)>.04){player.facingX=dx;player.facingY=dy}
+ player.x=Math.max(28,Math.min(932,player.x+dx*player.speed));player.y=Math.max(28,Math.min(512,player.y+dy*player.speed));
+ const now=Date.now();
+ if(now-onlineLastPositionAt>170&&!onlinePositionBusy){onlineLastPositionAt=now;onlinePositionBusy=true;window.caosOnlineAPI.call("room_position",{room_id:onlineArena.roomId,x:player.x,y:player.y}).catch(()=>{}).finally(()=>onlinePositionBusy=false)}
+ if(!onlineArena.coreHolder&&Math.hypot(player.x-onlineArena.coreX,player.y-onlineArena.coreY)<43&&!onlineArena.claimBusy){onlineArena.claimBusy=true;window.caosOnlineAPI.call("room_claim_core",{room_id:onlineArena.roomId}).then(v=>{if(v.ok){onlineArena.coreHolder=v.holder;onlineArena.exitX=Number(v.exit_x);onlineArena.exitY=Number(v.exit_y);message.textContent="VOCÊ PEGOU O NÚCLEO! CORRA ATÉ O PORTAL!";playSound("core")}else if(v.reason==="core_taken")message.textContent="OUTRO COMPETIDOR PEGOU O NÚCLEO!"}).catch(()=>{}).finally(()=>onlineArena.claimBusy=false)}
+ if(onlineArena.coreHolder===window.caosOnlineAPI.identity().player_id&&onlineArena.exitX!==null&&Math.hypot(player.x-onlineArena.exitX,player.y-onlineArena.exitY)<45&&!onlineArena.winBusy){onlineArena.winBusy=true;window.caosOnlineAPI.call("room_try_win",{room_id:onlineArena.roomId}).then(v=>{if(v.ok)endGame(true);else onlineArena.winBusy=false}).catch(()=>onlineArena.winBusy=false)}
+ if(now-(onlineArena.lastPoll||0)>450){onlineArena.lastPoll=now;pollOnlineRoom()}
+}
+function attackOnlineArena(){
+ if(!onlineArena||onlineArena.attackBusy||gameOver||victory)return;
+ const id=window.caosOnlineAPI.identity(),range=caosPlayerClass==="mage"?210:66;
+ const rivals=onlineArena.players.filter(p=>p.player_id!==id.player_id&&p.status==="active"&&Number(p.hp)>0);
+ let target=null,nearest=range;for(const p of rivals){const d=Math.hypot(Number(p.x)-player.x,Number(p.y)-player.y);if(d<nearest){nearest=d;target=p}}
+ if(!target){message.textContent="NENHUM RIVAL AO ALCANCE!";return}
+ onlineArena.attackBusy=true;playSound("attack");window.caosOnlineAPI.call("room_attack",{room_id:onlineArena.roomId,target_player_id:target.player_id}).then(v=>{if(v.ok&&v.hit){message.textContent=v.knocked_out?"RIVAL DERRUBADO!":"ACERTOU "+(target.display_name||"O RIVAL")+"! -"+v.damage+" HP";playSound("hit")}else message.textContent="O RIVAL SAIU DO ALCANCE OU ESTÁ EM RECARGA."}).catch(e=>message.textContent=e.message||"Falha no ataque.").finally(()=>onlineArena.attackBusy=false)
+}
+function drawOnlineArena(){
+ ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0b1c2a");g.addColorStop(1,"#08131f");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="#67e8f922";ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ ctx.fillStyle="#1e3a4a";ctx.strokeStyle="#67e8f977";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(480,270,435,230,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ if(onlineArena.exitX!==null){ctx.save();ctx.shadowColor="#a78bfa";ctx.shadowBlur=22;ctx.fillStyle="#6d28d9";ctx.beginPath();ctx.arc(onlineArena.exitX,onlineArena.exitY,22,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ddd6fe";ctx.lineWidth=3;ctx.stroke();ctx.restore();ctx.fillStyle="#ede9fe";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("SAÍDA",onlineArena.exitX,onlineArena.exitY-30)}
+ if(!onlineArena.coreHolder){ctx.save();ctx.shadowColor="#facc15";ctx.shadowBlur=24;ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(onlineArena.coreX,onlineArena.coreY,13,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle="#fef3c7";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("NÚCLEO",onlineArena.coreX,onlineArena.coreY-23)}
+ const id=window.caosOnlineAPI.identity();for(const p of onlineArena.players){if(p.player_id===id.player_id||p.status!=="active")continue;const x=Number(p.x??p.spawn_x),y=Number(p.y??p.spawn_y);if(!Number.isFinite(x)||!Number.isFinite(y))continue;ctx.fillStyle=p.character_class==="mage"?"#c084fc":"#60a5fa";ctx.strokeStyle="#e0f2fe";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.font="10px Arial";ctx.textAlign="center";ctx.fillText((p.display_name||"Rival").slice(0,16),x,y-22);ctx.fillStyle="#334155";ctx.fillRect(x-16,y+19,32,4);ctx.fillStyle="#ef4444";ctx.fillRect(x-16,y+19,32*Math.max(0,Math.min(1,Number(p.hp)/100)),4);if(onlineArena.coreHolder===p.player_id){ctx.fillStyle="#facc15";ctx.font="bold 18px Arial";ctx.fillText("⬇",x,y-33)}}
+ drawPlayer();if(onlineArena.coreHolder===id.player_id){ctx.fillStyle="#facc15";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText("⬇",player.x,player.y-33)}
+ ctx.textAlign="left";ctx.fillStyle="#f8fafc";ctx.font="bold 15px Arial";ctx.fillText("ARENA ONLINE",16,24);ctx.font="12px Arial";ctx.fillStyle="#bae6fd";ctx.fillText("JOGADORES: "+onlineArena.players.filter(p=>p.status==="active").length+"/10",16,44);ctx.fillStyle="#fff";ctx.fillText("SUA VIDA: "+onlineArena.localHp+"%",16,62);ctx.fillStyle="#94a3b8";ctx.fillText("DISPUTE O NÚCLEO E ALCANCE O PORTAL",16,82);
+}
+function cancelOnlineQueue(){
+ const old=onlineArena;if(onlineQueueTimer)clearInterval(onlineQueueTimer);onlineQueueTimer=null;onlineArena=null;
+ if(old&&window.caosOnlineAPI)window.caosOnlineAPI.call("room_leave",{room_id:old.roomId}).catch(()=>{});
+ document.getElementById("onlineQueuePanel").classList.remove("active");document.getElementById("onlinePlayButton").disabled=false;
+}
+
 function updateLobbyCharacter(){
  const chosen=caosPlayerClass==="mage"?"mage":"warrior",mage=chosen==="mage";
  if(lobbyCharacter)lobbyCharacter.textContent=mage?"🧙‍♀️":"⚔️";
@@ -3412,11 +3504,14 @@ async function enterGame(){
  if(gameOver||victory)restartGame();else{draw();if(window.caosStartSecureMatch)window.caosStartSecureMatch()}
 }
 function returnToLobby(){
+ if(onlineArena)cancelOnlineQueue();
  lobbyWaiting=true;resetJoystick();document.body.classList.remove("game-mode");
  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}
  updateLobbyCharacter();window.scrollTo({top:0,behavior:"smooth"});
 }
 if(playButton)playButton.addEventListener("click",enterGame);
+document.getElementById("onlinePlayButton")?.addEventListener("click",startOnlineMatch);
+document.getElementById("onlineCancelButton")?.addEventListener("click",cancelOnlineQueue);
 document.querySelectorAll(".lobbyClassChoice").forEach(button=>button.addEventListener("click",()=>selectLobbyClass(button.dataset.class)));
 if(returnLobbyButton)returnLobbyButton.addEventListener("click",returnToLobby);
 window.addEventListener("resize",updateOrientationHint);window.addEventListener("orientationchange",updateOrientationHint);
