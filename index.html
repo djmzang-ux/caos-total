@@ -3416,10 +3416,22 @@ async function startOnlineMatch(){
   const id=window.caosOnlineAPI.identity();
   const joined=await window.caosOnlineAPI.call("room_join",{character_class:id.character_class});
   if(!joined.room_id)throw Error("O servidor não retornou uma sala.");
-  onlineArena={roomId:joined.room_id,players:joined.players||[],status:joined.status,started:false,coreHolder:null,coreX:480,coreY:270,exitX:null,exitY:null,localHp:100,mapReady:false,claimBusy:false,attackBusy:false,winBusy:false};
+  const selectedMap=chooseOnlineMap(joined.room_id);
+  onlineArena={roomId:joined.room_id,players:joined.players||[],status:joined.status,started:false,coreHolder:null,coreX:480,coreY:270,exitX:null,exitY:null,localHp:100,mapReady:false,claimBusy:false,attackBusy:false,winBusy:false,mapTheme:selectedMap};
   renderOnlineQueue(joined);await pollOnlineRoom();
   if(onlineArena&&!onlineArena.started)onlineQueueTimer=setInterval(pollOnlineRoom,500);
  }catch(e){onlineArena=null;status.textContent=e.message||"Não foi possível entrar na sala.";button.disabled=false}
+}
+function chooseOnlineMap(roomId){
+ const maps=[
+  {id:"classic",name:"ARENA CLÁSSICA",subtitle:"O mapa competitivo original",base:"#0b1c2a",ground:"#1e3a4a",line:"#67e8f9",accent:"#38bdf8"},
+  {id:"forest",name:"FLORESTA TROPICAL",subtitle:"Vegetação densa e clareiras",base:"#10251a",ground:"#244b2b",line:"#86efac",accent:"#22c55e"},
+  {id:"volcano",name:"TERRA VULCÂNICA",subtitle:"Rochas escuras e lava",base:"#2a1714",ground:"#4a2920",line:"#fb923c",accent:"#f97316"},
+  {id:"ice",name:"TERRA CONGELADA",subtitle:"Gelo e cristais",base:"#102638",ground:"#28506a",line:"#bae6fd",accent:"#38bdf8"},
+  {id:"desert",name:"DESERTO",subtitle:"Areia e ruínas antigas",base:"#302516",ground:"#70512b",line:"#fcd34d",accent:"#eab308"}
+ ];
+ let hash=0;for(let i=0;i<String(roomId).length;i++)hash=(hash*31+String(roomId).charCodeAt(i))>>>0;
+ return maps[hash%maps.length];
 }
 function renderOnlineQueue(data){
  const ps=Array.isArray(data.players)?data.players:[],list=document.getElementById("onlineQueuePlayers");
@@ -3442,7 +3454,7 @@ async function pollOnlineRoom(){
    onlineArena.exitX=Number.isFinite(Number(st.exit_x))?Number(st.exit_x):null;onlineArena.exitY=Number.isFinite(Number(st.exit_y))?Number(st.exit_y):null;onlineArena.coreHolder=st.core_holder_player_id||null;
    onlineArena.started=true;lobbyWaiting=false;document.getElementById("onlineQueuePanel").classList.remove("active");document.getElementById("onlinePlayButton").disabled=false;document.body.classList.add("game-mode");updateOrientationHint();
    try{if(screen.orientation?.lock)await screen.orientation.lock("landscape")}catch(e){}
-   message.textContent="ARENA ONLINE! Pegue o núcleo e leve-o ao portal. Ataque os rivais!";draw();
+   message.textContent=onlineArena.mapTheme.name+" • "+onlineArena.mapTheme.subtitle+" • PEGUE O NÚCLEO E ALCANCE O PORTAL!";draw();
   }else if(st.status==="finished"&&st.winner_player_id){endGame(st.winner_player_id===window.caosOnlineAPI.identity().player_id)}
   else if(st.status==="cancelled")throw Error("Sala encerrada por falta de jogadores. Entre novamente.");
  }catch(e){if(onlineArena&&!onlineArena.started){document.getElementById("onlineQueueStatus").textContent=e.message||"Falha na conexão.";if(onlineQueueTimer)clearInterval(onlineQueueTimer);onlineQueueTimer=null;onlineArena=null;document.getElementById("onlinePlayButton").disabled=false}else if(onlineArena)message.textContent="Conexão instável. Tentando sincronizar..."}
@@ -3468,14 +3480,28 @@ function attackOnlineArena(){
  onlineArena.attackBusy=true;playSound("attack");window.caosOnlineAPI.call("room_attack",{room_id:onlineArena.roomId,target_player_id:target.player_id}).then(v=>{if(v.ok&&v.hit){message.textContent=v.knocked_out?"RIVAL DERRUBADO!":"ACERTOU "+(target.display_name||"O RIVAL")+"! -"+v.damage+" HP";playSound("hit")}else message.textContent="O RIVAL SAIU DO ALCANCE OU ESTÁ EM RECARGA."}).catch(e=>message.textContent=e.message||"Falha no ataque.").finally(()=>onlineArena.attackBusy=false)
 }
 function drawOnlineArena(){
- ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0b1c2a");g.addColorStop(1,"#08131f");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.strokeStyle="#67e8f922";ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- ctx.fillStyle="#1e3a4a";ctx.strokeStyle="#67e8f977";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(480,270,435,230,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ const theme=onlineArena.mapTheme||chooseOnlineMap(onlineArena.roomId);
+ ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,theme.base);g.addColorStop(1,"#08131f");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.strokeStyle=theme.line+"22";ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.restore();
+ ctx.fillStyle=theme.ground;ctx.strokeStyle=theme.line+"99";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(480,270,435,230,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ // Elementos decorativos fixos por mapa, iguais para todos os jogadores da sala.
+ for(let i=0;i<22;i++){
+  const x=55+((i*173+71)%850),y=55+((i*97+43)%430);
+  if(Math.hypot(x-480,y-270)<72||Math.hypot(x-(onlineArena.exitX??900),y-(onlineArena.exitY??500))<35)continue;
+  ctx.save();
+  if(theme.id==="forest"){ctx.fillStyle=i%2?"#14532d":"#166534";ctx.strokeStyle="#86efac";ctx.beginPath();ctx.arc(x,y,10+(i%4)*2,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#854d0e";ctx.fillRect(x-2,y+5,4,12)}
+  else if(theme.id==="volcano"){ctx.fillStyle=i%2?"#292524":"#57534e";ctx.strokeStyle="#fb923c";ctx.beginPath();ctx.moveTo(x-13,y+8);ctx.lineTo(x-6,y-12);ctx.lineTo(x+9,y-8);ctx.lineTo(x+14,y+8);ctx.closePath();ctx.fill();ctx.stroke();if(i%3===0){ctx.strokeStyle="#f97316";ctx.beginPath();ctx.moveTo(x-7,y+3);ctx.lineTo(x+7,y-3);ctx.stroke()}}
+  else if(theme.id==="ice"){ctx.fillStyle="#bae6fd";ctx.strokeStyle="#e0f2fe";ctx.beginPath();ctx.moveTo(x,y-15);ctx.lineTo(x+10,y+8);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y+8);ctx.closePath();ctx.fill();ctx.stroke()}
+  else if(theme.id==="desert"){ctx.fillStyle="#a16207";ctx.strokeStyle="#fcd34d";ctx.fillRect(x-9,y-9,18,18);ctx.strokeRect(x-9,y-9,18,18);ctx.fillStyle="#d6a85f";ctx.fillRect(x-5,y-5,10,10)}
+  else {ctx.fillStyle="#334155";ctx.strokeStyle="#94a3b8";ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke()}
+  ctx.restore();
+ }
+
  if(onlineArena.exitX!==null){ctx.save();ctx.shadowColor="#a78bfa";ctx.shadowBlur=22;ctx.fillStyle="#6d28d9";ctx.beginPath();ctx.arc(onlineArena.exitX,onlineArena.exitY,22,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ddd6fe";ctx.lineWidth=3;ctx.stroke();ctx.restore();ctx.fillStyle="#ede9fe";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("SAÍDA",onlineArena.exitX,onlineArena.exitY-30)}
  if(!onlineArena.coreHolder){ctx.save();ctx.shadowColor="#facc15";ctx.shadowBlur=24;ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(onlineArena.coreX,onlineArena.coreY,13,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle="#fef3c7";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("NÚCLEO",onlineArena.coreX,onlineArena.coreY-23)}
  const id=window.caosOnlineAPI.identity();for(const p of onlineArena.players){if(p.player_id===id.player_id||p.status!=="active")continue;const x=Number(p.x??p.spawn_x),y=Number(p.y??p.spawn_y);if(!Number.isFinite(x)||!Number.isFinite(y))continue;ctx.fillStyle=p.character_class==="mage"?"#c084fc":"#60a5fa";ctx.strokeStyle="#e0f2fe";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.font="10px Arial";ctx.textAlign="center";ctx.fillText((p.display_name||"Rival").slice(0,16),x,y-22);ctx.fillStyle="#334155";ctx.fillRect(x-16,y+19,32,4);ctx.fillStyle="#ef4444";ctx.fillRect(x-16,y+19,32*Math.max(0,Math.min(1,Number(p.hp)/100)),4);if(onlineArena.coreHolder===p.player_id){ctx.fillStyle="#facc15";ctx.font="bold 18px Arial";ctx.fillText("⬇",x,y-33)}}
  drawPlayer();if(onlineArena.coreHolder===id.player_id){ctx.fillStyle="#facc15";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText("⬇",player.x,player.y-33)}
- ctx.textAlign="left";ctx.fillStyle="#f8fafc";ctx.font="bold 15px Arial";ctx.fillText("ARENA ONLINE",16,24);ctx.font="12px Arial";ctx.fillStyle="#bae6fd";ctx.fillText("JOGADORES: "+onlineArena.players.filter(p=>p.status==="active").length+"/10",16,44);ctx.fillStyle="#fff";ctx.fillText("SUA VIDA: "+onlineArena.localHp+"%",16,62);ctx.fillStyle="#94a3b8";ctx.fillText("DISPUTE O NÚCLEO E ALCANCE O PORTAL",16,82);
+ ctx.textAlign="left";ctx.fillStyle="#f8fafc";ctx.font="bold 15px Arial";ctx.fillText(theme.name,16,24);ctx.font="12px Arial";ctx.fillStyle="#bae6fd";ctx.fillText("JOGADORES: "+onlineArena.players.filter(p=>p.status==="active").length+"/10",16,44);ctx.fillStyle="#fff";ctx.fillText("SUA VIDA: "+onlineArena.localHp+"%",16,62);ctx.fillStyle="#94a3b8";ctx.fillText("DISPUTE O NÚCLEO E ALCANCE O PORTAL",16,82);
 }
 function cancelOnlineQueue(){
  const old=onlineArena;if(onlineQueueTimer)clearInterval(onlineQueueTimer);onlineQueueTimer=null;onlineArena=null;
