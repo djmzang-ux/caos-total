@@ -16,6 +16,8 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
 .player-entry strong{font-size:15px;color:#9ff2c4}.player-meta{color:#b8c5d1;font-size:12px}
 .player-entry button{margin-top:8px}.player-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.player-actions button{margin:0;font-size:12px}.player-actions .danger{grid-column:1/-1}.player-detail-title{font-size:16px;color:#9ff2c4;font-weight:bold;margin-bottom:8px}.player-entry .detail-line{margin:5px 0;color:#d7e2eb}
 .player-pages{display:grid;grid-template-columns:1fr 1fr;gap:8px}.player-pages button{margin:8px 0}
+
+.security-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.security-summary h2{font-size:20px;margin:5px 0;color:#f8fafc}.security-toolbar{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0}.security-toolbar label{font-size:12px;color:#b8c8d5}.security-toolbar select{width:100%;min-height:42px;padding:9px;border:1px solid #526b80;border-radius:9px;background:#102131;color:#fff;font-size:14px}.security-summary-text{font-size:12px;color:#aebdca;margin:8px 0}.security-list{display:grid;gap:8px;max-height:390px;overflow:auto;padding:2px 2px 6px}.security-entry{padding:10px;border:1px solid #496174;border-left:4px solid #64748b;border-radius:9px;background:#122333;text-align:left}.security-entry.severity-high{border-left-color:#ef6464}.security-entry.severity-warning{border-left-color:#eab308}.security-entry.severity-info{border-left-color:#60a5fa}.security-entry-head{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}.security-entry-head strong{text-transform:capitalize;font-size:13px}.security-tag{flex:none;padding:3px 7px;border-radius:20px;background:#334155;color:#e2e8f0;font-size:9px;font-weight:800}.severity-high .security-tag{background:#542b30;color:#fecaca}.severity-warning .security-tag{background:#51411d;color:#fde68a}.security-detail{margin:7px 0;color:#c4d0da;font-size:12px;line-height:1.45;overflow-wrap:anywhere}.security-meta{color:#91a4b3;font-size:10px;line-height:1.4;overflow-wrap:anywhere}.security-footnote{display:block;margin-top:10px;color:#91a4b3;font-size:10px;line-height:1.4}@media(max-width:380px){.security-summary{gap:4px}.security-summary h2{font-size:17px}.security-summary small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -119,16 +121,28 @@ small{color:#a9b8c5}.hidden{display:none!important}.row{display:flex;align-items
       <small>Progresso dos jogadores (atualizado automaticamente)</small>
       <div id="eventProgressList" class="note">Nenhum progresso para mostrar.</div>
     </div>
-    <div class="card">
-    <div class="card">
+    <div class="card security-card">
       <h2>🛡️ Central de segurança</h2>
-      <p>Registros automáticos de tentativas inválidas, partidas rápidas demais e pontuações fora dos limites do servidor.</p>
-      <div class="grid">
-        <div><small>Alertas recentes</small><h2 id="securityCount">—</h2></div>
-        <div><small>Proteção</small><h2 id="securityStatus">Ativa</h2></div>
+      <p>Monitoramento de tentativas inválidas, partidas rápidas demais e atividades fora dos limites do servidor. A proteção continua ativa mesmo quando o histórico é filtrado.</p>
+      <div class="grid security-summary">
+        <div><small>Registros carregados</small><h2 id="securityCount">—</h2></div>
+        <div><small>Proteção</small><h2 id="securityStatus">ATIVA</h2></div>
+        <div><small>Últimos 7 dias</small><h2 id="securityWeek">—</h2></div>
       </div>
-      <button id="refreshSecurity" class="secondary">ATUALIZAR ALERTAS</button>
-      <div id="securityList" class="note">Carregando registros...</div>
+      <div class="security-toolbar">
+        <label for="securityFilter">Filtrar histórico</label>
+        <select id="securityFilter">
+          <option value="all">Todos os alertas</option>
+          <option value="match">Partidas rápidas</option>
+          <option value="token">Tokens inválidos</option>
+          <option value="other">Outros alertas</option>
+        </select>
+        <button id="refreshSecurity" class="secondary">↻ ATUALIZAR ALERTAS</button>
+      </div>
+      <div id="securitySummaryText" class="security-summary-text">Carregando registros de segurança...</div>
+      <div id="securityList" class="security-list" aria-live="polite"></div>
+      <button id="securityMore" class="secondary" style="display:none">MOSTRAR MAIS ALERTAS</button>
+      <small class="security-footnote">O histórico mostra até 50 registros recentes. Filtrar ou recolher a lista não apaga dados nem desativa a proteção.</small>
     </div>
       <h2>🛠️ Manutenção e testes</h2>
       <p>Ao ativar, a partida fica pausada para todos os jogadores. Use durante atualizações grandes ou testes que exigem o jogo parado.</p>
@@ -230,18 +244,64 @@ async function stopSpecialEvent(){
  if(!confirm("Encerrar o evento especial para todos os jogadores?"))return;
  await update({special_event:{...settings.special_event,enabled:false}});
 }
+let securityRows=[],securityVisible=5;
+function securityKind(type){
+ const t=String(type||"").toLowerCase();
+ if(t.includes("match")||t.includes("fast"))return "match";
+ if(t.includes("token"))return "token";
+ return "other";
+}
+function securitySeverity(type){
+ const k=securityKind(type);
+ return k==="token"?"ALTA":k==="match"?"ATENÇÃO":"INFORMATIVO";
+}
+function renderSecurityEvents(){
+ const list=$("securityList"),filter=$("securityFilter").value;
+ const filtered=securityRows.filter(x=>filter==="all"||securityKind(x.event_type)===filter);
+ list.replaceChildren();
+ $("securitySummaryText").textContent=filtered.length
+  ? filtered.length+" alerta(s) nesta visualização • "+securityRows.length+" registro(s) carregado(s)."
+  : "Nenhum alerta encontrado para este filtro.";
+ const shown=filtered.slice(0,securityVisible);
+ shown.forEach((x,i)=>{
+  const kind=securityKind(x.event_type),item=document.createElement("article");
+  item.className="security-entry "+(kind==="token"?"severity-high":kind==="match"?"severity-warning":"severity-info");
+  const head=document.createElement("div");head.className="security-entry-head";
+  const title=document.createElement("strong");
+  title.textContent=String(x.event_type||"Alerta").replaceAll("_"," ");
+  const tag=document.createElement("span");tag.className="security-tag";
+  tag.textContent=securitySeverity(x.event_type);
+  head.append(title,tag);item.appendChild(head);
+  const detail=document.createElement("p");detail.className="security-detail";
+  detail.textContent=x.details||"Sem descrição adicional.";item.appendChild(detail);
+  const meta=document.createElement("small");meta.className="security-meta";
+  const d=new Date(x.created_at);
+  meta.textContent=(Number.isNaN(d.getTime())?"Data indisponível":d.toLocaleString("pt-BR"))+(x.player_id?" • Jogador: "+String(x.player_id).slice(0,8):"");
+  item.appendChild(meta);list.appendChild(item);
+ });
+ $("securityMore").style.display=filtered.length>securityVisible?"block":"none";
+ $("securityMore").textContent="MOSTRAR MAIS ("+(filtered.length-securityVisible)+")";
+}
 async function loadSecurityEvents(){
+ const list=$("securityList");
+ $("securityStatus").textContent="CONSULTANDO";
  try{
-  const r=await fetch(URL+"/rest/v1/game_security_events?select=id,player_id,event_type,details,created_at&order=created_at.desc&limit=20",{headers:headers(),cache:"no-store"});
+  const r=await fetch(URL+"/rest/v1/game_security_events?select=id,player_id,event_type,details,created_at&order=created_at.desc&limit=50",{headers:headers(),cache:"no-store"});
   if(!r.ok)throw new Error("HTTP "+r.status);
-  const rows=await r.json();
-  $("securityCount").textContent=rows.length.toLocaleString("pt-BR");
+  securityRows=await r.json();
+  securityVisible=5;
+  const weekAgo=Date.now()-7*24*60*60*1000;
+  $("securityCount").textContent=securityRows.length.toLocaleString("pt-BR");
+  $("securityWeek").textContent=securityRows.filter(x=>Date.parse(x.created_at)>=weekAgo).length.toLocaleString("pt-BR");
   $("securityStatus").textContent="ATIVA";
-  $("securityList").textContent=rows.length?rows.map((x,i)=>(i+1)+". "+String(x.event_type||"alerta").replaceAll("_"," ")+" — "+(x.details||"") +" ("+new Date(x.created_at).toLocaleString("pt-BR")+")").join("\n"):"Nenhuma tentativa suspeita registrada.";
+  renderSecurityEvents();
  }catch(e){
-  $("securityCount").textContent="—";
+  $("securityCount").textContent="—";$("securityWeek").textContent="—";
   $("securityStatus").textContent="ERRO";
-  $("securityList").textContent="Não foi possível consultar os alertas. Verifique o acesso ADM.";
+  list.replaceChildren();
+  const msg=document.createElement("p");msg.textContent="Não foi possível consultar os alertas. Verifique o acesso ADM e tente atualizar.";list.appendChild(msg);
+  $("securitySummaryText").textContent="";
+  $("securityMore").style.display="none";
  }
 }
 let registeredPlayersOffset=0,registeredPlayersTotal=0,registeredPlayersOpen=false,registeredPlayersSearch="";
@@ -404,6 +464,8 @@ $("disableMaintenance").onclick=action(()=>update({maintenance_mode:false}));
 $("activateSpecialEvent").onclick=action(createSpecialEvent);
 $("disableSpecialEvent").onclick=action(stopSpecialEvent);
 $("refreshSecurity").onclick=action(loadSecurityEvents);
+$("securityFilter").onchange=()=>{securityVisible=5;renderSecurityEvents()};
+$("securityMore").onclick=()=>{securityVisible+=5;renderSecurityEvents()};
 $("refreshAudit").onclick=action(loadAdminAuditLog);
 $("refreshDiagnostics").onclick=action(loadDiagnostics);
 $("togglePlayers").onclick=action(async()=>{
